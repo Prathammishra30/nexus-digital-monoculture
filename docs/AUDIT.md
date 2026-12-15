@@ -188,3 +188,38 @@ All 31 files below are 1-5 line re-export shims duplicating `ai_engine/` or `nex
 - `ai-engine/validation/schema_validator.py`
 
 *(Empty hyphenated directories `ai-engine/`, `discovery-engine/`, and `risk-engine/` will be removed once their moves/deletions complete.)*
+
+---
+
+## 7. Phase 0 Completion Verification
+
+The move/delete plan in section 6 has been completed. The current repository
+contains only the importable `ai_engine`, `discovery_engine`, and
+`risk_engine` packages. `nexus_domain` remains the canonical shared-contract
+package; it is not a duplicate package to merge.
+
+The graph boundary is now `graph.base.GraphStore`, with
+`graph.memory.NetworkXGraphStore` as the zero-infrastructure default and
+`graph.neo4j.Neo4jGraphStore` as an optional adapter. FastAPI dependency
+injection selects the configured store, defaulting to `GRAPH_BACKEND=memory`.
+
+The following checks were repeated against the completed Phase 0 structure on
+2026-12-15:
+
+| Check | Command | Result |
+| :--- | :--- | :--- |
+| Python test suite | `python -m pytest tests/unit tests/contract tests/integration backend/tests ai_engine/tests -v` | **22 passed**; one FastAPI/TestClient deprecation warning. |
+| Architecture validation | `python scripts/validation/validate_architecture.py` | Passed (`Architecture validation: OK`). |
+| Docker-free startup | `python scripts/demo.py --check` | Passed; backend `/health` and frontend `/` both returned HTTP 200 with `GRAPH_BACKEND=memory`, and both processes shut down cleanly. |
+| Frontend production build | `cd frontend && npm run build` | Passed. |
+| Frontend lint | `cd frontend && npm run lint` | **Fails**: the script calls `next lint`, which Next.js 16 no longer supports. This remains a known baseline issue. |
+
+`make demo` is defined in the repository Makefile and invokes the same
+Docker-free launcher. GNU Make and Docker are not installed on the audited
+Windows host, so the literal `make demo` command could not be executed there;
+`python scripts/demo.py --check` is the verified cross-platform equivalent.
+The README now documents both paths.
+
+No product features were added during Phase 0. The legacy discovery, risk,
+API, AI, seed-data, and frontend layers remain scaffolding as documented
+above; later phases must replace those stubs with the co-operative-bank MVP.

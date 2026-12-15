@@ -204,14 +204,41 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 3. Running Backend Locally
+### 3. Run the Docker-Free Demo (Recommended)
+
+Install the frontend dependencies once:
+
+```bash
+cd frontend
+npm ci
+cd ..
+```
+
+Then start both the FastAPI backend and Next.js frontend with the in-memory
+NetworkX graph store:
+
+```bash
+make demo
+```
+
+If GNU Make is not installed (for example, on a default Windows PowerShell
+installation), use the equivalent cross-platform launcher:
+
+```bash
+python scripts/demo.py
+```
+
+For a non-interactive startup verification, run `python scripts/demo.py --check`.
+Neither command requires Docker or Neo4j.
+
+### 4. Running Backend Locally
 
 ```bash
 uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 Interactive API documentation will be accessible at `http://localhost:8000/docs`.
 
-### 4. Running via Docker Compose
+### 5. Optional: Running via Docker Compose
 
 ```bash
 docker compose up -d neo4j
