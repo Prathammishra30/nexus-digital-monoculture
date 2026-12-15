@@ -161,8 +161,11 @@ def test_regulatory_map_has_verified_source_and_explicit_non_compliance_scope():
 
     assert regulatory_map["source_document"]["document_id"] == "RBI/DoS/2026-27/437"
     assert regulatory_map["source_document"]["verification_status"] == "verified_against_rbi_org_in"
+    assert regulatory_map["source_document"]["evidence_id"] == "regulatory:rbi-dos-2026-27-437"
     assert regulatory_map["source_document"]["official_url"].startswith("https://www.rbi.org.in/")
     assert {clause["clause"] for clause in regulatory_map["clauses"]} == {"72(3)", "79", "131"}
     assert all(clause["reference"].startswith("RBI/DoS/2026-27/437") for clause in regulatory_map["clauses"])
     assert all(clause["official_url"] == regulatory_map["source_document"]["official_url"] for clause in regulatory_map["clauses"])
+    assert all(clause["evidence_id"].startswith("regulatory:rbi-dos-2026-27-437:") for clause in regulatory_map["clauses"])
+    assert all(clause["verification_date"] == "2026-12-15" for clause in regulatory_map["clauses"])
     assert "not a fully validated end-to-end data-flow map" in regulatory_map["product_scope_disclaimer"]

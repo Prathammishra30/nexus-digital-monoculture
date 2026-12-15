@@ -22,7 +22,18 @@ is explicitly not real bank or vendor data. See
 [the register model and regulatory boundaries](docs/INSTITUTION_VENDOR_REGISTER.md)
 before using this mode with an institution-supplied register.
 
-### Core Pipeline
+## Engineering Status
+
+The verified NEXUS 2.0 implementation plan, current limitations, threat model,
+and research boundaries are documented in
+[NEXUS_V2_ARCHITECTURE.md](docs/NEXUS_V2_ARCHITECTURE.md),
+[THREAT_MODEL.md](docs/THREAT_MODEL.md), and
+[ENGINEERING_DECISIONS.md](docs/ENGINEERING_DECISIONS.md). The current product
+foundation is intentionally deterministic and offline-first; exact risk
+simulation, agent orchestration, AI observability, and the professional UI are
+planned work rather than completed features.
+
+### Planned Core Pipeline
 
 GitHub Repositories
 → Dependency Discovery
@@ -46,9 +57,9 @@ GitHub Repositories
 
 - Python
 - FastAPI
-- Neo4j
+- NetworkX (default) / optional Neo4j adapter
 - React / Next.js
-- Docker
+- Docker (optional)
 - GitHub API
 
 ---

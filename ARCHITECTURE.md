@@ -1,5 +1,12 @@
 # NEXUS — Digital Monoculture & Systemic Risk Observatory
-## Production Architecture Specification
+## Historical Scaffold Architecture Specification
+
+> **Current status (2026-12-15):** This document describes the original
+> architecture scaffold, not a production implementation. The verified NEXUS
+> 2.0 plan, current gaps, and implementation order are in
+> [`docs/NEXUS_V2_ARCHITECTURE.md`](docs/NEXUS_V2_ARCHITECTURE.md). NetworkX is
+> the current default graph backend; deterministic risk, agent, and frontend
+> capabilities described below are largely not implemented yet.
 
 NEXUS models, analyzes, and visualizes hidden dependency concentration and systemic/common-mode failure risks across modern software ecosystems.
 

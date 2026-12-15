@@ -1,0 +1,186 @@
+# Engineering Decisions
+
+**Status:** Phase 1.5 decision log. A decision marked *planned* describes an
+implementation gate, not code already present in the repository.
+
+## Decision standard
+
+Before a major feature is built, it must answer all of these questions:
+
+1. What real problem does it solve, and is a simpler deterministic algorithm enough?
+2. Why is AI required, if at all?
+3. What evidence grounds the output and how can it be evaluated?
+4. What happens when an AI provider is unavailable or input evidence is incomplete?
+5. How does it handle malicious instructions and independent challenge?
+6. Does it increase NEXUS's own concentration risk, and can it finish before the deadline?
+
+An unmet answer means defer, narrow, or reject the feature.
+
+## DEC-001 — Exact counterfactual analysis precedes AI
+
+**Decision:** Adopt in Phase 2.
+
+- **Problem / simpler method:** The demo needs exact affected institutions,
+  services, HHI, SPOF, and mitigation changes. Deterministic graph traversal
+  and arithmetic solve this directly; an LLM must not calculate them.
+- **AI need:** None for truth calculation. Later AI may turn a structured user
+  request into a typed request or narrate validated output.
+- **Evidence / evaluation:** Each result must include a snapshot hash, evidence
+  IDs, target IDs, formula denominator, and replayable unit test fixture.
+- **Provider loss / incomplete input:** Offline engine remains available. Missing
+  dependency semantics return a conditional/unknown result, not a guarantee.
+- **Adversarial / challenger:** Reject unknown IDs and malformed requests;
+  Challenger independently checks counts, paths, and shared backups.
+- **Monoculture / deadline:** Reduces reliance on a single model provider and is
+  feasible inside the first development day. No artificial risk score or
+  probability is permitted.
+
+## DEC-002 — Dependency semantics are explicit AND/OR groups
+
+**Decision:** Adopt in Phase 2.
+
+- **Problem / simpler method:** A raw edge list cannot distinguish required
+  dependencies from alternatives. A small `ALL_OF` / `ANY_OF` group model is
+  simpler and more auditable than probabilistic inference.
+- **AI need:** None. AI suggestions remain unverified candidates.
+- **Evidence / evaluation:** The group must cite the register/evidence record,
+  readiness state, and upstream chain. Tests cover independent, correlated, and
+  unknown backups.
+- **Provider loss / incomplete input:** No model is needed. Unknown group
+  membership makes the answer conditional.
+- **Adversarial / challenger:** A deterministic checker traverses the candidate
+  backup's upstream dependencies and regions before calling it independent.
+- **Monoculture / deadline:** Makes the core claim defensible and prevents a
+  flashy but wrong mitigation demo; it is mandatory before any UI animation.
+
+## DEC-003 — Snapshot hashes and provenance are non-negotiable
+
+**Decision:** Adopt in Phase 2.
+
+- **Problem / simpler method:** Mutable in-memory state makes an investigation
+  irreproducible. Canonical JSON plus SHA-256 is sufficient; no blockchain or
+  database is required.
+- **AI need:** None.
+- **Evidence / evaluation:** Stable serialisation tests prove identical graphs
+  yield identical hashes; every edge stores source and verification status.
+- **Provider loss / incomplete input:** Irrelevant to hashing; unknown evidence
+  remains marked unknown in the snapshot.
+- **Adversarial / challenger:** A validator rejects results whose snapshot or
+  evidence IDs do not match the tool input.
+- **Monoculture / deadline:** Avoids dependency on external telemetry/storage
+  and is small enough for the first implementation day.
+
+## DEC-004 — Aegis is a deterministic policy gate, not a second LLM
+
+**Decision:** Adopt in Phase 4A.
+
+- **Problem / simpler method:** Agent tools need authorization, schema, scope,
+  and budget enforcement. Pure Python policy checks are simpler and reliable.
+- **AI need:** None for the gate; a future planner may request a tool but cannot
+  override a deny result.
+- **Evidence / evaluation:** Log a structured allow/deny reason, actor/tool,
+  snapshot, budget, and validated argument IDs. Test every denied path.
+- **Provider loss / incomplete input:** The offline policy and deterministic
+  workflow work without a provider; incomplete evidence narrows tool output.
+- **Adversarial / challenger:** Treat all input as data, allow only approved
+  tools, and run final claims through the independent validator.
+- **Monoculture / deadline:** Prevents dangerous agent overreach and can be
+  built without external services or model coupling.
+
+## DEC-005 — Cortex is bounded orchestration, not autonomous analysis
+
+**Decision:** Adopt after the exact API workflow in Phase 4A.
+
+- **Problem / simpler method:** A fixed deterministic flow is sufficient for
+  the demo's common investigations. An optional planner adds natural-language
+  convenience only if it improves usability.
+- **AI need:** A model may help route a bounded intent and narrate evidence;
+  it is not required for calculations or final factual claims.
+- **Evidence / evaluation:** Typed state, maximum steps/tool calls/timeouts,
+  action summaries, and scenario completion tests determine value.
+- **Provider loss / incomplete input:** Fall back to structured offline intents
+  and template reports; label the execution mode visibly.
+- **Adversarial / challenger:** LangGraph nodes receive least-privilege tool
+  adapters; Aegis validates each invocation; Challenger verifies outcomes.
+- **Monoculture / deadline:** Multiple named agents do not equal multiple
+  independent models. Use one provider-agnostic adapter and do not claim
+  autonomy; defer extra agent personas if they do not improve the demo.
+
+## DEC-006 — Mirror must measure real fallback behavior
+
+**Decision:** Adopt in Phase 4B.
+
+- **Problem / simpler method:** NEXUS itself depends on tools/models. A local
+  trace ledger and an AI dependency graph are enough to demonstrate whether a
+  provider outage actually preserves core work.
+- **AI need:** None for tracing or fault injection.
+- **Evidence / evaluation:** Trace IDs, spans, mode, measured latency, errors,
+  retries, evidence IDs, and verification outcome are recorded from execution.
+  Provider-failure tests verify an offline investigation still completes.
+- **Provider loss / incomplete input:** This is the feature's primary case;
+  external export is optional and off by default.
+- **Adversarial / challenger:** Fault injection is isolated to the request and
+  cannot disable a real provider; trace redaction removes secrets/raw records.
+- **Monoculture / deadline:** Local conventions avoid a hosted telemetry
+  dependency. Do not add LangSmith until data-export authorization exists.
+
+## DEC-007 — Oracle is conditional experimental research
+
+**Decision:** Defer until mandatory workflow passes; target Phase 4C only if time permits.
+
+- **Problem / simpler method:** Degree and exact-engine ranking provide strong
+  baselines. A learned ranker is justified only if it prioritizes investigation
+  candidates better or faster on held-out topology families.
+- **AI need:** This is the only planned learned component; it proposes
+  candidates and never verifies a risk conclusion.
+- **Evidence / evaluation:** Reproducible seeded synthetic graph generation,
+  graph-level train/test split, trained weights/metadata, Recall@K, NDCG@K,
+  baseline comparison, and measured CPU latency are required.
+- **Provider loss / incomplete input:** Optional local inference; authoritative
+  workflow does not require it. It does not invent missing evidence.
+- **Adversarial / challenger:** Validate model output IDs against the current
+  snapshot and run exact simulation before surfacing a result.
+- **Monoculture / deadline:** PyTorch is optional. Random weights, fabricated
+  metrics, or no measured advantage mean the feature is disabled and honestly
+  labeled experimental.
+
+## DEC-008 — No vector database, Neo4j requirement, or hosted telemetry in the MVP
+
+**Decision:** Defer.
+
+- **Problem / simpler method:** Local JSON/config retrieval and NetworkX meet
+  the current synthetic demo needs. The graph is small and deterministic.
+- **AI need:** None.
+- **Evidence / evaluation:** Add heavier infrastructure only after profiling or
+  retrieval tests show a concrete requirement.
+- **Provider loss / incomplete input:** Local files and NetworkX keep the demo
+  offline; unknowns remain explicit.
+- **Adversarial / challenger:** Fewer networked services reduce attack surface
+  and secret/telemetry leakage.
+- **Monoculture / deadline:** This avoids new single points of failure and
+  protects the five-day deadline.
+
+## DEC-009 — Regulatory content is evidence retrieval, never compliance output
+
+**Decision:** Adopt and preserve the existing map.
+
+- **Problem / simpler method:** Product reports need traceable references.
+  A local verified regulatory map and direct links are sufficient for the MVP.
+- **AI need:** None. A model may format a report only from validated entries.
+- **Evidence / evaluation:** Clause, source URL, applicability, verification
+  date, evidence ID, product capability, and limitation must be present.
+- **Provider loss / incomplete input:** Local retrieval remains available. If
+  applicability is missing, show it as unknown and omit compliance conclusions.
+- **Adversarial / challenger:** Validate claims against local evidence IDs and
+  prohibit statements that a graph automatically proves a data-flow map or RBI
+  compliance.
+- **Monoculture / deadline:** Offline retrieval avoids a vector/database
+  dependency and preserves a defensible, narrow claim.
+
+## Decision gates for the next phase
+
+Phase 2 may begin only with tests for exact graph semantics, snapshot
+immutability, malformed/unknown input, cycles, duplicate records, shared
+upstreams, HHI denominator, and mitigation replay. Any feature that cannot
+answer the decision standard above is deferred rather than represented with a
+placeholder.
