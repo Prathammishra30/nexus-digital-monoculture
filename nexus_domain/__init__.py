@@ -8,6 +8,19 @@ from .contracts import (
     GraphRelationship,
     SnapshotMetadata,
 )
+from .institution_vendor import (
+    BankingService,
+    DataClassification,
+    InstitutionVendorNodeIds,
+    InstitutionVendorRegister,
+    InstitutionVendorRegisterRecord,
+    InstitutionVendorScenario,
+    RegisterGraphLoadSummary,
+    ScenarioReferencePath,
+    identifier_segment,
+    node_ids_for_record,
+    typed_node_id,
+)
 
 __all__ = [
     "CanonicalEntity",
@@ -16,4 +29,15 @@ __all__ = [
     "Evidence",
     "GraphRelationship",
     "SnapshotMetadata",
+    "BankingService",
+    "DataClassification",
+    "InstitutionVendorNodeIds",
+    "InstitutionVendorRegister",
+    "InstitutionVendorRegisterRecord",
+    "InstitutionVendorScenario",
+    "RegisterGraphLoadSummary",
+    "ScenarioReferencePath",
+    "identifier_segment",
+    "node_ids_for_record",
+    "typed_node_id",
 ]

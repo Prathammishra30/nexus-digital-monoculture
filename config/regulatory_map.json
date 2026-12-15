@@ -1,0 +1,43 @@
+{
+  "source_document": {
+    "document_id": "RBI/DoS/2026-27/437",
+    "title": "Reserve Bank of India (Urban Co-operative Banks – Cybersecurity, Technology: Risk, Resilience and Assurance Framework) Directions, 2026",
+    "issued_on": "2026-07-31",
+    "official_url": "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13616",
+    "verification_status": "verified_against_rbi_org_in",
+    "verified_on": "2026-12-15"
+  },
+  "product_scope_disclaimer": "NEXUS is an evidence-gathering prototype. An Institution Vendor Register dependency graph is not a fully validated end-to-end data-flow map and does not determine RBI compliance.",
+  "clauses": [
+    {
+      "clause": "72(3)",
+      "reference": "RBI/DoS/2026-27/437, paragraph 72(3)",
+      "official_url": "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13616",
+      "applicability": "Chapter III Level I baseline; applicable across UCB levels through the applicable Chapter III requirements.",
+      "requirement_summary": "Vendor-risk processes and controls should address concentration risk and support exit provisions that avoid lock-in to one vendor.",
+      "product_capability": "The register records institution-supplied service, direct-vendor, criticality, optional sub-vendor, and optional hosting-region observations for later concentration and mitigation analysis.",
+      "phase_1_status": "Inventory foundation only; it does not assess controls, contractual exit clauses, or compliance.",
+      "verification_status": "verified_against_rbi_org_in"
+    },
+    {
+      "clause": "79",
+      "reference": "RBI/DoS/2026-27/437, paragraph 79",
+      "official_url": "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13616",
+      "applicability": "Chapter III Level I baseline; applicable across UCB levels through the applicable Chapter III requirements.",
+      "requirement_summary": "UCBs must map end-to-end data flows involving the UCB, service providers, customers, and other interconnected nodes, including shared third-party infrastructure.",
+      "product_capability": "The register preserves declared dependency topology and optional hosting-region metadata as a starting inventory for evidence gathering.",
+      "phase_1_status": "Not a validated end-to-end data-flow map and not a compliance determination.",
+      "verification_status": "verified_against_rbi_org_in"
+    },
+    {
+      "clause": "131",
+      "reference": "RBI/DoS/2026-27/437, paragraph 131",
+      "official_url": "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13616",
+      "applicability": "Chapter IV Level II baseline; applicable to Level II and higher UCBs under the Directions' applicability table.",
+      "requirement_summary": "Level II requirements call for contingent resources to avoid single points of failure.",
+      "product_capability": "The graph can retain reported direct dependencies, future alternative-vendor metadata, and reported sub-vendors for planning analysis.",
+      "phase_1_status": "No outage simulation, availability claim, or adequacy assessment is implemented in Phase 1.",
+      "verification_status": "verified_against_rbi_org_in"
+    }
+  ]
+}

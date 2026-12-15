@@ -8,6 +8,20 @@ NEXUS analyzes hidden dependency concentration across modern software ecosystems
 
 > How independent is the digital ecosystem really?
 
+## Current Co-operative-Bank MVP Mode
+
+The primary input is a local **Institution Vendor Register**: institution,
+service, direct vendor, category, criticality, and optional sub-vendor or
+hosting-region observations. It loads deterministically into the default
+in-memory graph without scanning third-party systems or calculating risk
+scores. The legacy GitHub Software Supply Chain mode remains in place as a
+secondary scaffold.
+
+The supplied [synthetic co-operative-bank fixture](datasets/samples/coop_banks_demo.csv)
+is explicitly not real bank or vendor data. See
+[the register model and regulatory boundaries](docs/INSTITUTION_VENDOR_REGISTER.md)
+before using this mode with an institution-supplied register.
+
 ### Core Pipeline
 
 GitHub Repositories

@@ -1,0 +1,51 @@
+institution,service,vendor,vendor_category,criticality,hosting_region,sub_vendor,data_classification
+SYNTHETIC Co-operative Bank 01,CBS,CBS Provider A,Core Banking,5,SYNTHETIC-REGION-WEST,,SYNTHETIC
+SYNTHETIC Co-operative Bank 01,UPI,Shared TSP C,Technical Service Provider,5,SYNTHETIC-REGION-WEST,Cloud Hosting J,SYNTHETIC
+SYNTHETIC Co-operative Bank 02,CBS,CBS Provider A,Core Banking,5,SYNTHETIC-REGION-WEST,,SYNTHETIC
+SYNTHETIC Co-operative Bank 02,UPI,Shared TSP C,Technical Service Provider,5,SYNTHETIC-REGION-WEST,Cloud Hosting J,SYNTHETIC
+SYNTHETIC Co-operative Bank 03,CBS,CBS Provider A,Core Banking,5,SYNTHETIC-REGION-WEST,,SYNTHETIC
+SYNTHETIC Co-operative Bank 03,UPI,Shared TSP C,Technical Service Provider,5,SYNTHETIC-REGION-WEST,Cloud Hosting J,SYNTHETIC
+SYNTHETIC Co-operative Bank 04,CBS,CBS Provider A,Core Banking,5,SYNTHETIC-REGION-WEST,,SYNTHETIC
+SYNTHETIC Co-operative Bank 04,UPI,Shared TSP C,Technical Service Provider,5,SYNTHETIC-REGION-WEST,Cloud Hosting J,SYNTHETIC
+SYNTHETIC Co-operative Bank 05,CBS,CBS Provider A,Core Banking,5,SYNTHETIC-REGION-WEST,,SYNTHETIC
+SYNTHETIC Co-operative Bank 05,UPI,Shared TSP C,Technical Service Provider,5,SYNTHETIC-REGION-WEST,Cloud Hosting J,SYNTHETIC
+SYNTHETIC Co-operative Bank 06,CBS,CBS Provider A,Core Banking,5,SYNTHETIC-REGION-WEST,,SYNTHETIC
+SYNTHETIC Co-operative Bank 06,UPI,Shared TSP C,Technical Service Provider,5,SYNTHETIC-REGION-WEST,Cloud Hosting J,SYNTHETIC
+SYNTHETIC Co-operative Bank 07,CBS,CBS Provider A,Core Banking,5,SYNTHETIC-REGION-WEST,,SYNTHETIC
+SYNTHETIC Co-operative Bank 07,UPI,Shared TSP C,Technical Service Provider,5,SYNTHETIC-REGION-WEST,Cloud Hosting J,SYNTHETIC
+SYNTHETIC Co-operative Bank 08,CBS,CBS Provider A,Core Banking,5,SYNTHETIC-REGION-WEST,,SYNTHETIC
+SYNTHETIC Co-operative Bank 08,UPI,Shared TSP C,Technical Service Provider,5,SYNTHETIC-REGION-WEST,Cloud Hosting J,SYNTHETIC
+SYNTHETIC Co-operative Bank 09,CBS,CBS Provider A,Core Banking,5,SYNTHETIC-REGION-WEST,,SYNTHETIC
+SYNTHETIC Co-operative Bank 09,UPI,Shared TSP C,Technical Service Provider,5,SYNTHETIC-REGION-WEST,Cloud Hosting J,SYNTHETIC
+SYNTHETIC Co-operative Bank 10,CBS,CBS Provider A,Core Banking,5,SYNTHETIC-REGION-WEST,,SYNTHETIC
+SYNTHETIC Co-operative Bank 10,UPI,Shared TSP C,Technical Service Provider,5,SYNTHETIC-REGION-WEST,Cloud Hosting J,SYNTHETIC
+SYNTHETIC Co-operative Bank 11,CBS,CBS Provider A,Core Banking,5,SYNTHETIC-REGION-WEST,,SYNTHETIC
+SYNTHETIC Co-operative Bank 11,UPI,Shared TSP C,Technical Service Provider,5,SYNTHETIC-REGION-WEST,Cloud Hosting J,SYNTHETIC
+SYNTHETIC Co-operative Bank 12,CBS,CBS Provider A,Core Banking,5,SYNTHETIC-REGION-WEST,,SYNTHETIC
+SYNTHETIC Co-operative Bank 12,UPI,Shared TSP C,Technical Service Provider,5,SYNTHETIC-REGION-WEST,Cloud Hosting J,SYNTHETIC
+SYNTHETIC Co-operative Bank 13,CBS,CBS Provider A,Core Banking,5,SYNTHETIC-REGION-WEST,,SYNTHETIC
+SYNTHETIC Co-operative Bank 13,UPI,UPI Switch Provider B,Payment Switch,5,SYNTHETIC-REGION-CENTRAL,Messaging Provider K,SYNTHETIC
+SYNTHETIC Co-operative Bank 14,CBS,CBS Provider G,Core Banking,5,SYNTHETIC-REGION-CENTRAL,,SYNTHETIC
+SYNTHETIC Co-operative Bank 14,UPI,UPI Switch Provider B,Payment Switch,5,SYNTHETIC-REGION-CENTRAL,Messaging Provider K,SYNTHETIC
+SYNTHETIC Co-operative Bank 15,CBS,CBS Provider G,Core Banking,5,SYNTHETIC-REGION-CENTRAL,,SYNTHETIC
+SYNTHETIC Co-operative Bank 15,UPI,UPI Switch Provider B,Payment Switch,5,SYNTHETIC-REGION-CENTRAL,Messaging Provider K,SYNTHETIC
+SYNTHETIC Co-operative Bank 16,CBS,CBS Provider G,Core Banking,5,SYNTHETIC-REGION-CENTRAL,,SYNTHETIC
+SYNTHETIC Co-operative Bank 16,UPI,UPI Switch Provider B,Payment Switch,5,SYNTHETIC-REGION-CENTRAL,Messaging Provider K,SYNTHETIC
+SYNTHETIC Co-operative Bank 17,CBS,CBS Provider G,Core Banking,5,SYNTHETIC-REGION-CENTRAL,,SYNTHETIC
+SYNTHETIC Co-operative Bank 17,UPI,UPI Switch Provider B,Payment Switch,5,SYNTHETIC-REGION-CENTRAL,Messaging Provider K,SYNTHETIC
+SYNTHETIC Co-operative Bank 18,CBS,CBS Provider G,Core Banking,5,SYNTHETIC-REGION-CENTRAL,,SYNTHETIC
+SYNTHETIC Co-operative Bank 18,UPI,UPI Switch Provider B,Payment Switch,5,SYNTHETIC-REGION-CENTRAL,Messaging Provider K,SYNTHETIC
+SYNTHETIC Co-operative Bank 19,CBS,CBS Provider G,Core Banking,5,SYNTHETIC-REGION-CENTRAL,,SYNTHETIC
+SYNTHETIC Co-operative Bank 19,ATM,ATM Network Provider D,ATM Network,4,SYNTHETIC-REGION-SOUTH,ATM Processor I,SYNTHETIC
+SYNTHETIC Co-operative Bank 20,CBS,CBS Provider G,Core Banking,5,SYNTHETIC-REGION-CENTRAL,,SYNTHETIC
+SYNTHETIC Co-operative Bank 20,ATM,ATM Network Provider D,ATM Network,4,SYNTHETIC-REGION-SOUTH,ATM Processor I,SYNTHETIC
+SYNTHETIC Co-operative Bank 21,CBS,CBS Provider G,Core Banking,5,SYNTHETIC-REGION-CENTRAL,,SYNTHETIC
+SYNTHETIC Co-operative Bank 21,ATM,ATM Network Provider D,ATM Network,4,SYNTHETIC-REGION-SOUTH,ATM Processor I,SYNTHETIC
+SYNTHETIC Co-operative Bank 22,CBS,CBS Provider G,Core Banking,5,SYNTHETIC-REGION-CENTRAL,,SYNTHETIC
+SYNTHETIC Co-operative Bank 22,Mobile Banking,Mobile Banking Platform E,Digital Banking,4,SYNTHETIC-REGION-WEST,Identity Service L,SYNTHETIC
+SYNTHETIC Co-operative Bank 23,CBS,CBS Provider G,Core Banking,5,SYNTHETIC-REGION-CENTRAL,,SYNTHETIC
+SYNTHETIC Co-operative Bank 23,Mobile Banking,Mobile Banking Platform E,Digital Banking,4,SYNTHETIC-REGION-WEST,Identity Service L,SYNTHETIC
+SYNTHETIC Co-operative Bank 24,CBS,CBS Provider G,Core Banking,5,SYNTHETIC-REGION-CENTRAL,,SYNTHETIC
+SYNTHETIC Co-operative Bank 24,Email,Email Gateway F,Email Service,3,SYNTHETIC-REGION-CENTRAL,,SYNTHETIC
+SYNTHETIC Co-operative Bank 25,CBS,CBS Provider G,Core Banking,5,SYNTHETIC-REGION-CENTRAL,,SYNTHETIC
+SYNTHETIC Co-operative Bank 25,IMPS,IMPS Gateway H,Payment Gateway,5,SYNTHETIC-REGION-SOUTH,,SYNTHETIC
