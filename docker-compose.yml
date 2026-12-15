@@ -6,6 +6,7 @@ services:
   # ----------------------------------------------------------------------------
   neo4j:
     image: neo4j:5.18-community
+    profiles: ["neo4j"]
     container_name: nexus-neo4j
     restart: unless-stopped
     ports:
@@ -40,6 +41,7 @@ services:
       - DEBUG=true
       - API_HOST=0.0.0.0
       - API_PORT=8000
+      - GRAPH_BACKEND=${GRAPH_BACKEND:-memory}
       - NEO4J_URI=bolt://neo4j:7687
       - NEO4J_USER=neo4j
       - NEO4J_PASSWORD=nexus_secure_password
@@ -51,14 +53,12 @@ services:
       - AI_CONFIDENCE_THRESHOLD=${AI_CONFIDENCE_THRESHOLD:-0.75}
     volumes:
       - ./backend:/app/backend
-      - ./discovery-engine:/app/discovery-engine
-      - ./ai-engine:/app/ai-engine
-      - ./risk-engine:/app/risk-engine
+      - ./nexus_domain:/app/nexus_domain
+      - ./discovery_engine:/app/discovery_engine
+      - ./ai_engine:/app/ai_engine
+      - ./risk_engine:/app/risk_engine
       - ./graph:/app/graph
       - ./datasets:/app/datasets
-    depends_on:
-      neo4j:
-        condition: service_healthy
 
   # ----------------------------------------------------------------------------
   # NEXUS Observability Dashboard (Frontend)

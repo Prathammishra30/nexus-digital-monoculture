@@ -13,8 +13,8 @@ The repository uses strict branch isolation mapped to development roles:
 | `main` | **Tech Lead** | Production-stable codebase. Direct commits prohibited. |
 | `backend` | **Backend Developer** | `backend/`, `graph/`, Neo4j client & queries, REST API routes. |
 | `frontend` | **Frontend Developer** | `frontend/`, UI features, state hooks, graph visualization. |
-| `ai-engine` | **AI Developer** | `ai-engine/`, model router, providers, prompts, validation. |
-| `discovery-engine` | **AI / Backend Developer** | `discovery-engine/`, parsers, detectors, GitHub fetcher. |
+| `ai-engine` | **AI Developer** | `ai_engine/`, model router, providers, prompts, validation. |
+| `discovery-engine` | **AI / Backend Developer** | `discovery_engine/`, parsers, detectors, GitHub fetcher. |
 | `integration` | **Tech Lead** | Staging branch for cross-module testing before merging to `main`. |
 
 ### Branch Rules
@@ -28,8 +28,8 @@ The repository uses strict branch isolation mapped to development roles:
 ## 2. Cross-Module Contract Changes
 
 The following schema files define system-wide contracts:
+- `nexus_domain/contracts.py`
 - `backend/models/*.py`
-- `ai-engine/schemas/*.py`
 - `graph/neo4j/schema/*.cypher`
 - `frontend/src/types/index.ts`
 
@@ -43,11 +43,11 @@ The following schema files define system-wide contracts:
 Before opening a Pull Request:
 1. Ensure all code compiles cleanly:
    ```bash
-   python -m compileall backend discovery-engine ai-engine risk-engine graph tests scripts
+   python -m compileall backend nexus_domain discovery_engine ai_engine risk_engine graph tests scripts
    ```
 2. Run the test suite:
    ```bash
-   python -m pytest tests/unit tests/contract tests/integration backend/tests ai-engine/tests -v
+   python -m pytest tests/unit tests/contract tests/integration backend/tests ai_engine/tests -v
    ```
 3. Run the architecture validator:
    ```bash

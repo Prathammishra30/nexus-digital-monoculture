@@ -178,6 +178,8 @@ dmypy.json
 # Frontend build and dependency output
 frontend/node_modules/
 frontend/.next/
+frontend/AGENTS.md
+frontend/CLAUDE.md
 
 # pytype static type analyzer
 .pytype/

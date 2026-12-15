@@ -28,7 +28,7 @@ jobs:
 
       - name: Validate Python syntax & compilation
         run: |
-          python -m compileall backend discovery-engine ai-engine risk-engine graph tests scripts
+          python -m compileall backend nexus_domain discovery_engine ai_engine risk_engine graph tests scripts
 
       - name: Run Architecture Contract Validator
         run: |

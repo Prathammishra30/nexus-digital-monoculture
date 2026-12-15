@@ -83,7 +83,7 @@ nexus-digital-monoculture/
 │   │   └── risk_service.py
 │   └── tests/                # Backend API smoke tests
 │
-├── discovery-engine/         # Discovery & Ingestion Engine
+├── discovery_engine/         # Discovery & Ingestion Engine
 │   ├── github/               # GitHub API client & manifest fetcher
 │   │   ├── client.py
 │   │   └── repository_fetcher.py
@@ -105,7 +105,7 @@ nexus-digital-monoculture/
 │   │   └── identity_detector.py
 │   └── pipeline.py           # Discovery orchestration pipeline
 │
-├── risk-engine/              # Systemic Risk & Resilience Analytics
+├── risk_engine/              # Systemic Risk & Resilience Analytics
 │   ├── concentration/        # Market & dependency concentration (HHI)
 │   │   ├── hhi.py
 │   │   └── monoculture_index.py
@@ -120,7 +120,7 @@ nexus-digital-monoculture/
 │   │   └── monoculture_velocity.py
 │   └── risk_pipeline.py      # Risk assessment orchestration pipeline
 │
-├── graph/                    # Graph Persistence Layer (Neo4j)
+├── graph/                    # Graph Persistence Layer (NetworkX default, Neo4j adapter)
 │   └── neo4j/
 │       ├── schema/           # Cypher constraints and performance indexes
 │       │   ├── constraints.cypher
@@ -176,9 +176,9 @@ The project is structured into clear, independently assignable ownership areas:
 | Module Area | Directory Path | Core Focus & Responsibilities | Key Files Ready to Own |
 | :--- | :--- | :--- | :--- |
 | **Backend & API** | `backend/` | REST API routes, Pydantic schemas, dependency injection, and service orchestrators. | `backend/app/main.py`, `backend/api/routes/*.py`, `backend/services/*.py` |
-| **Discovery Engine** | `discovery-engine/` | GitHub manifest retrieval, multi-language package parsing, provider & identity detection. | `discovery-engine/parsers/*.py`, `discovery-engine/detectors/*.py`, `discovery-engine/pipeline.py` |
-| **Risk Engine** | `risk-engine/` | Quantitative models: HHI, monoculture index, blast radius, maintainer bus factor, and failure simulation. | `risk-engine/concentration/*.py`, `risk-engine/blast_radius/calculator.py`, `risk-engine/simulation/*.py` |
-| **Graph Database** | `graph/` | Neo4j client connection management, schema constraints, performance indexes, and analytical Cypher queries. | `graph/neo4j/client.py`, `graph/neo4j/schema/*.cypher`, `graph/neo4j/queries/*.cypher` |
+| **Discovery Engine** | `discovery_engine/` | GitHub manifest retrieval, multi-language package parsing, provider & identity detection. | `discovery_engine/parsers/*.py`, `discovery_engine/detectors/*.py`, `discovery_engine/pipeline.py` |
+| **Risk Engine** | `risk_engine/` | Quantitative models: HHI, monoculture index, blast radius, maintainer bus factor, and failure simulation. | `risk_engine/concentration/*.py`, `risk_engine/blast_radius/calculator.py`, `risk_engine/simulation/*.py` |
+| **Graph Database** | `graph/` | In-memory NetworkX store (default) + optional Neo4j adapter, Cypher schemas & queries. | `graph/base.py`, `graph/memory/networkx_store.py`, `graph/neo4j/adapter.py` |
 | **Frontend Dashboard** | `frontend/` | Next.js / React dashboard, interactive dependency graphs, risk scorecards, and simulation controls. | `frontend/src/services/api.ts`, `frontend/src/types/index.ts`, `frontend/src/pages/` |
 | **Data & Operations** | `datasets/`, `scripts/` | Benchmark manifests, test fixtures, database initialization scripts, and data seeders. | `scripts/setup/init_neo4j.py`, `scripts/data/seed_sample_data.py` |
 

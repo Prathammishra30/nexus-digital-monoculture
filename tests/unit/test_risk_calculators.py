@@ -3,20 +3,13 @@
 Verifies instantiation and basic interface contracts of concentration and risk calculators.
 """
 
-import sys
-from pathlib import Path
-
-root_dir = Path(__file__).resolve().parent.parent.parent
-sys.path.insert(0, str(root_dir / "risk-engine"))
-sys.path.insert(0, str(root_dir))
-
-from concentration.hhi import HerfindahlHirschmanCalculator
-from concentration.monoculture_index import MonocultureIndexCalculator
-from maintainer.maintainer_risk import MaintainerRiskCalculator
-from blast_radius.calculator import BlastRadiusCalculator
-from simulation.failure_simulator import FailureSimulator
-from simulation.diversification import DiversificationRecommender
-from temporal.monoculture_velocity import MonocultureVelocityCalculator
+from risk_engine.concentration.hhi import HerfindahlHirschmanCalculator
+from risk_engine.concentration.monoculture_index import MonocultureIndexCalculator
+from risk_engine.maintainer.maintainer_risk import MaintainerRiskCalculator
+from risk_engine.blast_radius.calculator import BlastRadiusCalculator
+from risk_engine.simulation.failure_simulator import FailureSimulator
+from risk_engine.simulation.diversification import DiversificationRecommender
+from risk_engine.temporal.monoculture_velocity import MonocultureVelocityCalculator
 
 
 def test_risk_calculator_instantiations():

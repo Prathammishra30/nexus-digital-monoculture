@@ -3,21 +3,11 @@
 Verifies parser interface instantiation and base contract compliance.
 """
 
-import sys
-from pathlib import Path
-
-# Ensure engine folders are in Python path
-root_dir = Path(__file__).resolve().parent.parent.parent
-sys.path.insert(0, str(root_dir / "discovery-engine"))
-sys.path.insert(0, str(root_dir / "risk-engine"))
-sys.path.insert(0, str(root_dir / "graph"))
-sys.path.insert(0, str(root_dir))
-
-from parsers.npm_parser import NPMParser
-from parsers.python_parser import PythonParser
-from parsers.go_parser import GoParser
-from parsers.docker_parser import DockerParser
-from parsers.terraform_parser import TerraformParser
+from discovery_engine.parsers.npm_parser import NPMParser
+from discovery_engine.parsers.python_parser import PythonParser
+from discovery_engine.parsers.go_parser import GoParser
+from discovery_engine.parsers.docker_parser import DockerParser
+from discovery_engine.parsers.terraform_parser import TerraformParser
 
 
 def test_parser_instantiation():

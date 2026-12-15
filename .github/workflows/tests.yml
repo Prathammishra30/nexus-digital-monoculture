@@ -31,4 +31,4 @@ jobs:
 
       - name: Run Test Suites
         run: |
-          python -m pytest tests/unit tests/contract tests/integration backend/tests ai-engine/tests -v
+          python -m pytest tests/unit tests/contract tests/integration backend/tests ai_engine/tests -v

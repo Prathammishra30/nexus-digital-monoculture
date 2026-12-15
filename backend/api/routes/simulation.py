@@ -61,7 +61,7 @@ async def recommend_diversification(
     repo_id: str = Query(..., description="Target repository ID to optimize")
 ):
     """Suggest alternative providers or packages to reduce single-point-of-failure concentration."""
-    # TODO: Connect to risk-engine/simulation/diversification.py
+    # TODO: Connect to risk_engine/simulation/diversification.py
     return {
         "repository_id": repo_id,
         "recommendations": []

@@ -35,7 +35,10 @@ try:
         github_token: str = Field(default="", alias="GITHUB_TOKEN")
         github_api_url: str = Field(default="https://api.github.com", alias="GITHUB_API_URL")
 
-        # Neo4j Graph Database
+        # Graph Store Backend ('memory' default via NetworkX, or optional 'neo4j')
+        graph_backend: str = Field(default="memory", alias="GRAPH_BACKEND")
+
+        # Neo4j Graph Database (Optional Adapter)
         neo4j_uri: str = Field(default="bolt://localhost:7687", alias="NEO4J_URI")
         neo4j_user: str = Field(default="neo4j", alias="NEO4J_USER")
         neo4j_password: str = Field(default="nexus_secure_password", alias="NEO4J_PASSWORD")
@@ -72,7 +75,10 @@ except ImportError:
         github_token: str = Field(default_factory=lambda: os.getenv("GITHUB_TOKEN", ""))
         github_api_url: str = Field(default_factory=lambda: os.getenv("GITHUB_API_URL", "https://api.github.com"))
 
-        # Neo4j Graph Database
+        # Graph Store Backend ('memory' default via NetworkX, or optional 'neo4j')
+        graph_backend: str = Field(default_factory=lambda: os.getenv("GRAPH_BACKEND", "memory"))
+
+        # Neo4j Graph Database (Optional Adapter)
         neo4j_uri: str = Field(default_factory=lambda: os.getenv("NEO4J_URI", "bolt://localhost:7687"))
         neo4j_user: str = Field(default_factory=lambda: os.getenv("NEO4J_USER", "neo4j"))
         neo4j_password: str = Field(default_factory=lambda: os.getenv("NEO4J_PASSWORD", "nexus_secure_password"))

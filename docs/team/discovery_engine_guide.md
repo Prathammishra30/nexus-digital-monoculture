@@ -4,6 +4,6 @@
 
 **Input:** repository URL/ref and fetched artifacts. **Output:** raw dependency representations and evidence references. AI interpretation is downstream.
 
-Own `discovery-engine/`; do not write graph persistence or frontend code. Add parser fixtures under `tests/fixtures/` and unit tests under `tests/unit/`.
+Own `discovery_engine/`; do not write graph persistence or frontend code. Add parser fixtures under `tests/fixtures/` and unit tests under `tests/unit/`.
 
-Run `python -m compileall -q discovery-engine` and the focused parser tests.
+Run `python -m compileall -q discovery_engine` and the focused parser tests.

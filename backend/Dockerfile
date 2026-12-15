@@ -15,12 +15,13 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy source modules
 COPY backend /app/backend
-COPY discovery-engine /app/discovery-engine
-COPY ai-engine /app/ai-engine
-COPY risk-engine /app/risk-engine
+COPY nexus_domain /app/nexus_domain
+COPY discovery_engine /app/discovery_engine
+COPY ai_engine /app/ai_engine
+COPY risk_engine /app/risk_engine
 COPY graph /app/graph
 
-ENV PYTHONPATH="/app:/app/backend:/app/discovery-engine:/app/ai-engine:/app/risk-engine:/app/graph"
+ENV PYTHONPATH="/app"
 
 EXPOSE 8000
 

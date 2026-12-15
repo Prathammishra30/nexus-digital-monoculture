@@ -9,10 +9,9 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 REQUIRED = (
     "backend",
-    "discovery-engine",
-    "ai-engine",
+    "discovery_engine",
     "ai_engine",
-    "risk-engine",
+    "risk_engine",
     "graph",
     "nexus_domain",
     "frontend/src/features",
@@ -25,7 +24,14 @@ def main() -> int:
     if missing:
         print("Missing architecture paths:", ", ".join(missing))
         return 1
-    for module in ("nexus_domain", "ai_engine", "backend.app.main"):
+    for module in (
+        "nexus_domain",
+        "ai_engine",
+        "discovery_engine",
+        "risk_engine",
+        "graph",
+        "backend.app.main",
+    ):
         import_module(module)
     print("Architecture validation: OK")
     return 0

@@ -1,4 +1,4 @@
-.PHONY: help install test test-backend test-ai test-contract lint format dev-backend docker-up docker-down schema-init validate
+.PHONY: help install demo test test-backend test-ai test-contract lint format dev-backend docker-up docker-down schema-init validate
 
 PYTHON ?= python
 
@@ -7,27 +7,31 @@ help:
 	@echo ""
 	@echo "Available commands:"
 	@echo "  make install        Install development and runtime dependencies"
+	@echo "  make demo           Start backend + frontend locally without Docker (in-memory NetworkX)"
 	@echo "  make test           Run all pytest test suites (unit, contract, integration)"
 	@echo "  make test-backend   Run backend API tests"
 	@echo "  make test-ai        Run AI engine tests"
 	@echo "  make test-contract  Run cross-module schema contract tests"
 	@echo "  make validate       Run architecture and schema validation audit"
 	@echo "  make dev-backend    Start local FastAPI development server"
-	@echo "  make docker-up      Launch Neo4j, backend, and frontend containers"
+	@echo "  make docker-up      Launch optional containerized services"
 	@echo "  make docker-down    Stop Docker containers"
-	@echo "  make schema-init    Apply Cypher schema constraints and indexes to Neo4j"
+	@echo "  make schema-init    Apply Cypher schema constraints and indexes to optional Neo4j"
 
 install:
 	$(PYTHON) -m pip install -r requirements.txt
 
+demo:
+	$(PYTHON) scripts/demo.py
+
 test:
-	$(PYTHON) -m pytest tests/unit tests/contract tests/integration backend/tests ai-engine/tests -v
+	$(PYTHON) -m pytest tests/unit tests/contract tests/integration backend/tests ai_engine/tests -v
 
 test-backend:
 	$(PYTHON) -m pytest backend/tests -v
 
 test-ai:
-	$(PYTHON) -m pytest ai-engine/tests -v
+	$(PYTHON) -m pytest ai_engine/tests -v
 
 test-contract:
 	$(PYTHON) -m pytest tests/contract -v

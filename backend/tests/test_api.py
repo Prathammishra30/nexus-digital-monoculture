@@ -19,11 +19,13 @@ def test_root_endpoint():
 
 
 def test_health_check():
-    """Verify health probe returns status healthy."""
+    """Verify health probe returns status healthy and defaults to NetworkX graph."""
     response = client.get("/health")
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "healthy"
+    assert data["graph"]["backend"] == "networkx"
+    assert data["graph"]["connected"] is True
 
 
 def test_list_repositories_skeleton():

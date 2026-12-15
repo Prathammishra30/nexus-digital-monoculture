@@ -3,18 +3,10 @@
 Validates integrated pipeline interactions without requiring a live Neo4j instance.
 """
 
-import sys
-from pathlib import Path
 import pytest
 
-root_dir = Path(__file__).resolve().parent.parent.parent
-sys.path.insert(0, str(root_dir / "discovery-engine"))
-sys.path.insert(0, str(root_dir / "risk-engine"))
-sys.path.insert(0, str(root_dir / "graph"))
-sys.path.insert(0, str(root_dir))
-
-from pipeline import DiscoveryPipeline
-from risk_pipeline import RiskPipeline
+from discovery_engine.pipeline import DiscoveryPipeline
+from risk_engine.risk_pipeline import RiskPipeline
 
 
 @pytest.mark.asyncio

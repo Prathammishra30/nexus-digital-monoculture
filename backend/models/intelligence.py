@@ -4,22 +4,11 @@ Defines schemas for AI-assisted semantic extraction, confidence evaluation,
 grounding evidence, and task routing requests.
 """
 
-from enum import Enum
 from typing import Optional, List, Dict, Any
 from datetime import datetime, timezone
 from pydantic import BaseModel, Field
 from backend.models.dependency import LayerType
-
-
-class ConfidenceStatus(str, Enum):
-    """Categorical confidence classification for AI-derived observations.
-
-    These are data-confidence classifications, NOT risk rankings.
-    """
-    CONFIRMED = "CONFIRMED"    # Confidence >= 0.85 with verified code/config evidence
-    PROBABLE = "PROBABLE"      # Confidence 0.70 - 0.84 with strong heuristic signals
-    UNCERTAIN = "UNCERTAIN"    # Confidence 0.50 - 0.69 requiring human confirmation
-    REJECTED = "REJECTED"      # Confidence < 0.50 or conflicting deterministic evidence
+from nexus_domain.contracts import ConfidenceStatus
 
 
 class EvidenceItem(BaseModel):
