@@ -52,11 +52,15 @@ service. A reported `sub_vendor` is stored as a separately typed node with
 `relationship_role=reported_sub_vendor`. A reported hosting region is retained
 as supplied metadata, not as evidence of an end-to-end flow.
 
-Alternative vendors are intentionally not inferred. A later reviewed input
-will use a distinct `CANDIDATE_ALTERNATIVE` edge from a service to a vendor,
-with an explicit review/activation status. It will not be treated as an active
-or tested backup until supporting evidence is recorded. This keeps direct
-dependencies, proposed alternatives, and sub-vendors distinguishable.
+Multiple rows never imply automatic failover. Phase 2 represents a backup
+through a separate hypothetical edit that names the alternative group and
+readiness. The CSV schema remains unchanged. See
+[dependency semantics](research/DEPENDENCY_SEMANTICS.md).
+
+`load_register_into_graph` defaults to unverified evidence even for rows
+labelled `SYNTHETIC`. The bundled sample and benchmark explicitly supply
+`trusted_fixture=True` internally. Keep that flag outside upload payloads.
+Reported hosting stays unverified even in the trusted fixture.
 
 The loader never clears its target `GraphStore`, so existing Software Supply
 Chain nodes remain intact when this mode is loaded into the same graph.
@@ -77,7 +81,12 @@ Loading it into a fresh default NetworkX graph produces 90 nodes and 112 edges.
 Those counts and the 12 declared Shared TSP C paths are verified in automated
 tests. [`config/scenarios/shared_tsp_outage.json`](../config/scenarios/shared_tsp_outage.json)
 is a repeatable configuration fixture that names those existing graph paths;
-it does not execute an outage or assert an impact.
+the CLI uses its target and computes the impact from the loaded graph.
+
+Run `python -m scripts.counterfactual_demo shared_tsp_outage` from the
+checkout root. Run `python -m scripts.counterfactual_demo mitigation` to
+compare the register's uncertain backup with a smaller independent example.
+See [measured results](PHASE_2_VERIFICATION.md).
 
 ## Regulatory mapping boundary
 

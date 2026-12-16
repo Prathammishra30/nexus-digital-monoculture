@@ -1,7 +1,30 @@
 # NEXUS 2.0 Architecture Reconciliation
 
-**Status:** Phase 1.5 planning record, not an implementation claim.
-**Verified:** 2026-12-15 on `phase-1-institution-vendor-register` at `bcb268c`.
+## Phase 2 implementation boundary · 16 December 2026
+
+The offline library runs from a repository checkout. The web application
+still exposes the original scaffold. Run `python -m scripts.counterfactual_demo`
+to inspect actual scenario results. See the [verification record](PHASE_2_VERIFICATION.md)
+for measured timings, test scope and unresolved security findings.
+
+| Module | Responsibility |
+| --- | --- |
+| `discovery_engine/institution_register.py` | Validate local rows and attach stable edge IDs, evidence and dependency semantics to the NetworkX store. |
+| `graph/snapshot.py` and `nexus_domain/systemic.py` | Detach the mutable store into frozen typed records. Canonically hash graph content, provenance, schema version and owner. |
+| `risk_engine/counterfactual/engine.py` | Reject cycles, evaluate dependencies under explicit failures and produce paths, single points of failure, common-mode findings and bounded minimal failure sets. |
+| `risk_engine/counterfactual/mitigation.py` | Build an isolated hypothetical snapshot and compare identical scenarios, retaining changes in uncertainty. |
+| `risk_engine/concentration/systemic.py` | Calculate primary allocations, service-category HHI and critical-service shares. |
+
+Phase 3 should authorize the caller and select an immutable snapshot before
+constructing `CounterfactualEngine(snapshot)`. Pass a validated
+`SimulationRequest` to `simulate` and retain the returned hash and evidence
+scope in each response. Keep unavailable, indeterminate and restored services
+separate in both API responses and reports. Legacy risk routes and placeholder
+software metrics must stay outside this calculation path.
+
+Sections 1–3 record the **historical** Phase 1.5 assessment on 15 December
+2026 at `bcb268c`. The Phase 2 table above supersedes the recorded gaps
+for the listed library components.
 
 ## 1. Verified baseline and reconciliation
 
@@ -14,10 +37,9 @@ bcb268c  Phase 1: Institution Vendor Register foundation
 106be1f  origin/main architecture scaffold
 ```
 
-`origin/main` currently resolves to `106be1f`; no remote branch contains the
-three local commits above it. The active branch is three commits ahead of
-`origin/main`. `backup/phase0-verified-570250a` protects the verified Phase 0
-baseline. The worktree was clean before this documentation phase.
+At reconciliation `origin/main` resolved to `106be1f`. The implementation
+branch was three commits ahead of it. `backup/phase0-verified-570250a`
+protects the verified Phase 0 baseline.
 
 | Verification | Actual result |
 | :--- | :--- |
@@ -28,8 +50,7 @@ baseline. The worktree was clean before this documentation phase.
 | `npm run build` | Passed. It regenerates the tracked `frontend/next-env.d.ts`; that generated change was restored. |
 | Phase 1 fixture | 50 records, 25 institutions, 12 vendor/sub-vendor nodes, 3 regions, 90 nodes, and 112 edges. |
 
-The legacy `npm run lint` command remains known-broken because it invokes
-removed Next.js `next lint`; it is not evidence of a working lint gate.
+The legacy `npm run lint` failed at baseline. Phase 2 switched to the ESLint CLI.
 GNU Make is not on this Windows host's `PATH`, so the verified Windows launch
 path is `python scripts/demo.py --check`, while the repository still provides
 the `make demo` target for Make-enabled environments.
@@ -47,7 +68,7 @@ the `make demo` target for Make-enabled environments.
 
 ## 3. Actual gaps and prompt conflicts
 
-The following are facts about the current repository, not future promises.
+This table describes the baseline before Phase 2.
 
 | Master-prompt requirement | Current state | Reconciliation decision |
 | :--- | :--- | :--- |
@@ -86,27 +107,26 @@ Local CSV / JSON / synthetic fixture
                              API / UI / HTML report
 ```
 
-The deterministic graph, simulation, evidence retrieval, and report rendering
-remain operational when all model providers are unavailable. A language model
+The graph and simulation library runs without model credentials. The target
+architecture also requires offline retrieval and report rendering. A future language model
 may propose an investigation or narrate only validated facts; it cannot create
 an observed dependency, calculate a metric, invoke an unapproved tool, or
 override a policy decision.
 
 ### 4.1 NEXUS SYNAPSE — compatible graph evolution
 
-Add the following `nexus_domain` contracts in Phase 2 without deleting existing
-contracts:
+The Phase 2 contracts in `nexus_domain/systemic.py` extend the legacy ontology.
 
 - `SystemicNodeKind`: `institution`, `application`, `service`, `vendor`,
   `sub_vendor`, `cloud_provider`, `region`, `ai_provider`, `ai_model`,
   `agent`, `tool`, `data_source`, and `evidence`.
-- `Provenance`: `evidence_id`, `source_type` (`DECLARED`, `OBSERVED`,
-  `INFERRED_SUGGESTION`, `SYNTHETIC`), source path/record, capture time, and
+- `EvidenceReference` carries `evidence_id`, `source_type` (`DECLARED`, `OBSERVED`,
+  `INFERRED`, `SYNTHETIC`, `UNKNOWN`), source path, description and
   `verification_status` (`VERIFIED`, `UNVERIFIED`, `UNKNOWN`, `REJECTED`).
 - `SystemicEdge`: stable `edge_id`, source/target IDs, relationship type,
   provenance, dependency-group ID where relevant, and immutable properties.
-- `GraphSnapshot`: canonical sorted nodes/edges, capture metadata, SHA-256
-  hash, and a list of evidence IDs included in the snapshot.
+- `GraphSnapshot` holds sorted nodes, edges and evidence references plus a
+  SHA-256 hash. Timing measurements remain outside semantic identities.
 
 Unknown information remains absent or explicitly `UNKNOWN`; an inferred model
 suggestion is never converted into `VERIFIED` or used in an authoritative
@@ -123,25 +143,24 @@ true for the service to be considered available under the declared model.
 | `ANY_OF` | At least one member declared `ready` and independent of the failed chain must remain. | A reviewed, ready backup provider may satisfy a payment-switch group. |
 | `UNKNOWN` | The register does not establish the required/alternative relationship. | The engine returns a conditional finding; it must not promise availability. |
 
-Phase 1 direct register rows conservatively become single-member `ALL_OF`
-groups when Phase 2 snapshots are constructed. A candidate alternative is not a
-backup merely because it has a different name: it needs explicit readiness
-evidence and must not share an upstream failed dependency or failed region.
+An edge with `REQUIRED` semantics is one mandatory input. `ALTERNATIVE`
+edges with a common consumer and group ID form a disjunction. The register
+models ownership as `NOT_A_DEPENDENCY` and reported hosting as `UNKNOWN`.
+See [Dependency semantics](research/DEPENDENCY_SEMANTICS.md).
 
 ### 4.3 NEXUS COUNTERFACTUAL — Phase 2 contract
 
-Simulation receives a snapshot copy, bounded failure targets, and a declared
-evaluation scope. It never mutates the baseline graph. Results include:
+Simulation reads a frozen snapshot and bounded failure targets. Unknown
+target IDs and cycles raise validation errors. Outputs across the library include
 
 - snapshot hash and evidence IDs;
-- failed target IDs and unresolved/unknown dependency IDs;
+- failed target IDs and indeterminate service IDs;
 - affected institution/service paths without double counting;
-- critical-service count and criticality-weighted impact derived from declared
-  `criticality`, with the denominator stated in the result;
+- critical-service IDs and weighted impact derived from declared `criticality`;
 - HHI with its explicit service-allocation denominator;
 - SPOF threshold and affected-scope criteria;
 - deterministic before/after mitigation comparison; and
-- limitations whenever evidence is incomplete, cyclic, malformed, or unknown.
+- limitations and explicit completion status for bounded failure-set searches.
 
 The exact engine is the source of numerical truth. It must cover vendor,
 region, multiple-failure, sub-vendor propagation, shared upstream detection,
@@ -191,13 +210,8 @@ unless trained and evaluated before the freeze.
 
 ## 7. Safe publication path
 
-No remote mutation was made in Phase 1.5. After review, a normal non-force
-publication path is:
-
-```text
-git push -u origin phase-1-institution-vendor-register
-```
-
-Then open a pull request from that branch to `main`. It intentionally includes
-the verified local Phase 0 and Phase 1 commits because `origin/main` still
-lacks them. Do not reset, rebase-push, or force-push this history.
+At the start of Phase 2 the remote `phase-1-institution-vendor-register`
+branch was verified at `aa82c66`. The implementation branch
+`feat/phase-2-counterfactual-engine` descends from that commit. Review against
+`main` includes the earlier phases while `main` remains at `106be1f`.
+Publication and merge status are tracked in GitHub.

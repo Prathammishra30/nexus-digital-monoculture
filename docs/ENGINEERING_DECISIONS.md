@@ -1,7 +1,7 @@
 # Engineering Decisions
 
-**Status:** Phase 1.5 decision log. A decision marked *planned* describes an
-implementation gate, not code already present in the repository.
+The Phase 1.5 plan is retained below. The operational decisions for the
+Phase 2 library are recorded in DEC-010.
 
 ## Decision standard
 
@@ -177,10 +177,21 @@ An unmet answer means defer, narrow, or reject the feature.
 - **Monoculture / deadline:** Offline retrieval avoids a vector/database
   dependency and preserves a defensible, narrow claim.
 
-## Decision gates for the next phase
+## DEC-010 — Phase 2 challenges and safeguards
 
-Phase 2 may begin only with tests for exact graph semantics, snapshot
-immutability, malformed/unknown input, cycles, duplicate records, shared
-upstreams, HHI denominator, and mitigation replay. Any feature that cannot
-answer the decision standard above is deferred rather than represented with a
-placeholder.
+| Assumption challenged | Implementation decision |
+| --- | --- |
+| High degree implies high impact | SPOF analysis simulates each candidate and counts distinct institutions losing critical services. |
+| Multiple suppliers give independence | Trace both upstream paths and simulate the shared failure. An alternative upstream may keep the service available. |
+| Every edge is mandatory | Ownership provides context. Required edges combine with AND and named alternatives with OR. |
+| A backup always works | Require explicit readiness and evaluate provider availability under the same failures. |
+| Missing information establishes independence | Known gaps use UNKNOWN. An omitted edge cannot be discovered by this model. Leaf availability is conditional on the graph. |
+| Criticality measures probability | Sum declared weights once per unavailable service. The threshold of four is configurable. |
+| HHI measures outage probability | Count eligible direct primary assignments per category. Overlapping upstream exposures stay outside HHI. |
+| Synthetic allocations represent a market | Label all examples SYNTHETIC. Only the internal trusted fixture path grants fixture-level verification. |
+| Dependency paths validate data flows | Reported hosting stays unknown. No compliance finding follows from the graph. |
+| Traversal constitutes AI | The simulator is deterministic. The AI graph is a synthetic test of reusable semantics. |
+| An LLM can supply risk figures | Offline code produces the figures. Independent truth tables challenge the evaluator. |
+| A mitigation always improves resilience | Replay each scenario separately, preserve negative deltas and withhold percentage claims when uncertainty changes. |
+
+See [Phase 2 verification](PHASE_2_VERIFICATION.md) for observations and open checks.

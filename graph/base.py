@@ -48,8 +48,14 @@ class GraphStore(ABC):
         target_id: str,
         relationship_type: str,
         properties: Optional[Dict[str, Any]] = None,
+        edge_id: Optional[str] = None,
     ) -> None:
-        """Create or update a directed relationship between two existing nodes."""
+        """Create or update a directed relationship between two existing nodes.
+
+        ``edge_id`` is optional for legacy callers.  When supplied it preserves
+        distinct same-type relationships between the same nodes rather than
+        collapsing them into one mutable relationship-type key.
+        """
 
     @abstractmethod
     def get_node(self, node_id: str) -> Optional[Dict[str, Any]]:
@@ -114,4 +120,5 @@ class GraphStore(ABC):
             target_id=relationship.target_id,
             relationship_type=relationship.relationship_type,
             properties=props,
+            edge_id=props.get("edge_id"),
         )

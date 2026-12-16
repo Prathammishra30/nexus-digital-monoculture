@@ -77,6 +77,7 @@ class Neo4jGraphStore(GraphStore):
         target_id: str,
         relationship_type: str,
         properties: Optional[Dict[str, Any]] = None,
+        edge_id: Optional[str] = None,
     ) -> None:
         if not _SAFE_REL_RE.match(relationship_type):
             raise ValueError(f"Invalid relationship type '{relationship_type}'")
@@ -84,14 +85,26 @@ class Neo4jGraphStore(GraphStore):
         props["source_id"] = source_id
         props["target_id"] = target_id
         props["relationship_type"] = relationship_type
+        if edge_id:
+            props["edge_id"] = edge_id
+        merge_pattern = (
+            f"MERGE (a)-[r:{relationship_type} {{edge_id: $edge_id}}]->(b)"
+            if edge_id
+            else f"MERGE (a)-[r:{relationship_type}]->(b)"
+        )
         records = self.client.execute_query(
             f"""
             MATCH (a:NexusNode {{id: $source_id}}), (b:NexusNode {{id: $target_id}})
-            MERGE (a)-[r:{relationship_type}]->(b)
+            {merge_pattern}
             SET r += $props
             RETURN elementId(r) AS rel_id
             """,
-            {"source_id": source_id, "target_id": target_id, "props": props},
+            {
+                "source_id": source_id,
+                "target_id": target_id,
+                "edge_id": edge_id,
+                "props": props,
+            },
         )
         if not records:
             raise KeyError(

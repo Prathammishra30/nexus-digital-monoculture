@@ -6,5 +6,6 @@ and normalized Monoculture Indices across technology layers.
 
 from .hhi import HerfindahlHirschmanCalculator
 from .monoculture_index import MonocultureIndexCalculator
+from .systemic import RegisterConcentrationAnalyzer
 
-__all__ = ["HerfindahlHirschmanCalculator", "MonocultureIndexCalculator"]
+__all__ = ["HerfindahlHirschmanCalculator", "MonocultureIndexCalculator", "RegisterConcentrationAnalyzer"]

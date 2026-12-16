@@ -10,5 +10,7 @@ Performs quantitative systemic risk evaluation across the software supply chain:
 """
 
 from .risk_pipeline import RiskPipeline
+from .counterfactual import CounterfactualEngine
+from .concentration.systemic import RegisterConcentrationAnalyzer
 
-__all__ = ["RiskPipeline"]
+__all__ = ["CounterfactualEngine", "RegisterConcentrationAnalyzer", "RiskPipeline"]

@@ -58,6 +58,7 @@ class NetworkXGraphStore(GraphStore):
         target_id: str,
         relationship_type: str,
         properties: Optional[Dict[str, Any]] = None,
+        edge_id: Optional[str] = None,
     ) -> None:
         if not self._graph.has_node(source_id):
             raise KeyError(f"Source node '{source_id}' does not exist in graph")
@@ -68,8 +69,11 @@ class NetworkXGraphStore(GraphStore):
         attrs["source_id"] = source_id
         attrs["target_id"] = target_id
         attrs["relationship_type"] = relationship_type
-        # Key by relationship_type so updates are idempotent while distinct types coexist.
-        self._graph.add_edge(source_id, target_id, key=relationship_type, **attrs)
+        # ``edge_id`` preserves parallel same-type relationships.  Keep the
+        # historical relationship-type fallback for existing callers.
+        key = edge_id or attrs.get("edge_id") or relationship_type
+        attrs["edge_id"] = key
+        self._graph.add_edge(source_id, target_id, key=key, **attrs)
 
     def get_node(self, node_id: str) -> Optional[Dict[str, Any]]:
         if not self._graph.has_node(node_id):

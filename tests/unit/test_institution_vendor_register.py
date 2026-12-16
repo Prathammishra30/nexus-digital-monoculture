@@ -133,6 +133,13 @@ def test_register_loader_preserves_existing_software_supply_chain_nodes():
     assert summary.edge_count == 112
 
 
+def test_synthetic_label_alone_does_not_verify_untrusted_register():
+    store = create_graph_store()
+    load_register_into_graph(load_institution_vendor_register(SAMPLE_REGISTER_PATH), store)
+    assert store.get_node("vendor:shared-tsp-c")["verification_status"] == "UNVERIFIED"
+    assert all(edge["verification_status"] == "UNVERIFIED" for edge in store.list_edges())
+
+
 def test_shared_tsp_scenario_references_actual_synthetic_graph_paths():
     store, _ = load_sample_register_into_memory()
     scenario = InstitutionVendorScenario.model_validate(json.loads(SCENARIO_PATH.read_text(encoding="utf-8")))
