@@ -133,3 +133,7 @@ A malicious planner could misclassify intent, smuggle a tenant selector or inven
 ## Mirror · Phase 4B
 
 A forged trace ID cannot cross the caller's retained dictionaries. Server-selected fault labels prevent arbitrary adapter selection. Child credentials expire with the session and are discarded immediately after each comparison. No client-supplied trace metadata is ingested. A verification failure suppresses claims while a failed observer stops collecting spans. An experiment cannot recursively schedule itself. A public user can still compete for the single experiment slot. Per-process limits cannot prevent distributed exhaustion. Keep the prototype synthetic.
+
+## Oracle · Phase 4C
+
+A hostile checkpoint can target deserialization or memory. Restrict lookup to repository-owned Safetensors, check bounded file size and digest, reject symlinks and unexpected state dictionaries. A compromised repository could replace both artifacts and registry. The digest provides integrity relative to trusted code, not an independent signature. No external checkpoint, device selection or training request is accepted through HTTP. CPU inference is cooperative, restricted to explicit local research. Candidate generation is capped and Aegis rechecks every exact finding. A poisoned priority can still cause omission of a consequential pair. Never infer safety outside the evaluated subset. The public interface runs no model code or user-supplied instructions.

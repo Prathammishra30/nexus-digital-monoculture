@@ -86,6 +86,7 @@ def capabilities(request: Request):
     g = request.app.state.gateway
     return dict(
         mode=g.mode,
+        oracle={"pair_budget":4,"neural_enabled":False},
         mirror={"controlled":True,"live_stream":False},
         intelligence={"supervisor": "LangGraph", "offline": True, "events": "ordered"},
         uploads=g.mode == "LOCAL_DEMO",

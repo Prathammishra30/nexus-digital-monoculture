@@ -1,0 +1,2 @@
+results/manifest.json text eol=lf
+results/*.safetensors binary

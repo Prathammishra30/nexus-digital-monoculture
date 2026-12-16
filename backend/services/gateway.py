@@ -204,7 +204,7 @@ class Gateway:
             require(len(self.sessions) < 32, 429)
             if parent is None:
                 require(dataset in self.samples, 404)
-                permissions = {permission for _, permission in TOOLS.values()} | {"mirror:read","mirror:experiment"}
+                permissions = {permission for _, permission in TOOLS.values()} | {"mirror:read","mirror:experiment","oracle:rank"}
                 if self.mode == "PUBLIC_DEMO":
                     permissions.discard("dataset:write")
                 context = Session(

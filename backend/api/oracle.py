@@ -1,0 +1,72 @@
+"""Read-only research metadata and fixed-budget, non-neural public search."""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, ConfigDict
+
+from ai_engine.aegis import Budget, Gate
+from ai_engine.cortex import Request
+from ai_engine.oracle.ranking import rank
+from ai_engine.oracle.registry import benchmark, card
+from backend.services.gateway import require
+
+from .cortex import Report, context, run
+
+router = APIRouter(prefix="/oracle", tags=["Oracle"])
+
+
+class Fixed(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Ranking(BaseModel):
+    strategy: str
+    model_version: str | None
+    snapshot_hash: str
+    universe: int
+    simulation_budget: int
+    selected: list[tuple[str, str]]
+
+
+def authorized(ctx: Annotated[tuple, Depends(context)]):
+    require("oracle:rank" in ctx[1].permissions, 403)
+    return ctx
+
+
+Scope = Annotated[tuple, Depends(authorized)]
+
+
+@router.get("/status")
+def status(ctx: Scope):
+    return {
+        "status": "EXPERIMENTAL",
+        "neural_enabled": False,
+        "default": "HEURISTIC_RANKING",
+    }
+
+
+@router.get("/model-card")
+def model_card(ctx: Scope):
+    return card()
+
+
+@router.get("/benchmarks")
+def results(ctx: Scope):
+    return benchmark()
+
+
+@router.post("/rank", response_model=Ranking)
+def priority(ctx: Scope, payload: Fixed | None = None):
+    gateway, session, token = ctx
+    return rank(Gate(gateway, token, session, Budget()))
+
+
+@router.post("/investigate", response_model=Report)
+def investigation(ctx: Scope, payload: Fixed | None = None):
+    return run(
+        Request(
+            question="Find consequential combinations of dependency failures within a fixed investigation budget."
+        ),
+        ctx,
+    )

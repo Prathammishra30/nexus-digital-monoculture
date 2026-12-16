@@ -1,0 +1,20 @@
+{
+  "seed": 4600,
+  "splits": {
+    "train": 80,
+    "validation": 16,
+    "test": 16,
+    "regional": 12,
+    "incomplete": 12
+  },
+  "seeds": [
+    17,
+    41,
+    73
+  ],
+  "epochs": 40,
+  "patience": 7,
+  "batch": 8,
+  "lr": 0.002,
+  "k": 4
+}

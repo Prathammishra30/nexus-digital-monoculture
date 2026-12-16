@@ -15,6 +15,7 @@ SIM = "simulate_dependency_failure"
 COMMON = "detect_common_mode_failure"
 COMPARE = "compare_mitigation"
 SCOPES = {
+    "oracle": {"graph"},
     "discovery": {"graph", "inspect_dependency"},
     "risk": {
         "get_graph_summary",
@@ -232,7 +233,9 @@ def verify(gate, original, target):
         gate.verification_probe()
     retained = gate.call("validator", "simulation", id=original.simulation_id)
     data = retained.findings
-    require(retained == original and data["failed_dependency_ids"] == [target])
+    expected = list(target) if isinstance(target, tuple) else [target]
+    require(retained == original and data["failed_dependency_ids"] == expected)
+    subject = " + ".join(expected)
     require(data["snapshot"]["snapshot_hash"] == gate.snapshot)
     reconcile(gate.session.graph, data)
     refs = set(data["evidence_ids"])
@@ -248,8 +251,10 @@ def verify(gate, original, target):
     )
     return [
         Claim(
-            claim_id=gate.id + ":" + metric,
-            subject=target,
+            claim_id=(original.simulation_id if len(expected) > 1 else gate.id)
+            + ":"
+            + metric,
+            subject=subject,
             metric=metric,
             value=value,
             unit=unit,
@@ -355,7 +360,11 @@ def verify_mirror(proposed, rebuild, session=None):
         comparison = record["comparison"]
         require(
             comparison["fallback"]
-            == (source["fault"]["mode"] == "FALLBACK_DETERMINISTIC")
+            == (
+                source["fault"]["mode"] == "FALLBACK_DETERMINISTIC"
+                or source["fault"]["findings"].get("oracle", {}).get("strategy")
+                == "ORACLE_FALLBACK"
+            )
         )
         if comparison["equal"] is not None:
             require(

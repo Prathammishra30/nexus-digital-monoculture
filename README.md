@@ -283,3 +283,9 @@ Install `python -m pip install -r requirements-phase4a.lock` in a clean Python 3
 
 Use the Phase 4A lockfile. Run `python -m scripts.gateway_smoke` for real loopback HTTP verification of the three controlled SYNTHETIC scenarios, then `python -m ai_engine.evaluation.mirror_cases` for nine fault cases and a local benchmark. Read the [architecture](docs/MIRROR_ARCHITECTURE.md), [experiment guide](docs/RESILIENCE_EXPERIMENTS.md) and [verification](docs/PHASE_4B_VERIFICATION.md). No live provider or database is required.
 
+## Phase 4C · Oracle research
+
+The ordinary demo still uses requirements-phase4a.lock and runs without PyTorch. In a register-v1 session, POST {} to /api/v1/oracle/investigate. The server ranks failure pairs deterministically and verifies up to four with the exact engine. Run `python -m scripts.gateway_smoke` to exercise the flow without Docker.
+
+The experimental transformer failed the [deployment gate](docs/ORACLE_EVALUATION.md). Training, replay and local neural inference are separate research commands. See [model card](docs/ORACLE_MODEL_CARD.md), [dataset](docs/ORACLE_DATASET_CARD.md), [architecture](docs/ORACLE_ARCHITECTURE.md) and [verification](docs/PHASE_4C_VERIFICATION.md).
+
