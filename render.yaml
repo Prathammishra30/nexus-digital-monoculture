@@ -3,7 +3,7 @@ services:
     name: nexus-synthetic
     runtime: python
     autoDeploy: false
-    buildCommand: python -m pip install -r requirements-phase3.lock
+    buildCommand: python -m pip install -r requirements-phase4a.lock
     startCommand: python -m uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT --workers 1 --no-proxy-headers --no-access-log
     healthCheckPath: /ready
     envVars:

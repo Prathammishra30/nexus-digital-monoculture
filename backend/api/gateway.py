@@ -86,6 +86,7 @@ def capabilities(request: Request):
     g = request.app.state.gateway
     return dict(
         mode=g.mode,
+        intelligence={"supervisor": "LangGraph", "offline": True, "events": "ordered"},
         uploads=g.mode == "LOCAL_DEMO",
         datasets=list(g.samples),
         limits=LIMIT,

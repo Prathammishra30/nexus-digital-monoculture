@@ -1,0 +1,11 @@
+# Aegis verification boundary
+
+Aegis binds a role to an allowlist and the server session under its lock. Each LangChain StructuredTool receives the gateway schema and metadata. The gateway checks the bearer capability again before the engine runs. Invalid scopes, stale hashes, uploads, oversized arguments and unknown tools cannot cross this path. Model output is restricted to intent. It cannot supply agent identity, verification status, evidence or a callable.
+
+For a simulation, the validator reads the retained result by session-local ID and compares the complete record, failure target and snapshot. It checks evidence membership in the immutable registry and resolves a representative record through the gateway. It rejects duplicate IDs, incompatible availability sets and inconsistent critical sets. It independently derives the unique institution set and criticality sum from service ownership and weights. The renderer uses typed units and vetted values. CONDITIONAL denotes dependence on declared evidence and assumptions. VERIFIED means consistency within the model only.
+
+For a change, validation checks the retained comparison, semantic baseline identity, failure set, modified snapshot and evidence membership, recomputes the impact delta and checks restored services against the unavailable sets. READY is hypothetical. Only one failure scenario is compared per investigation. A lower impact does not establish global optimality, capacity or absence of risk transfer.
+
+Concentration results require a positive denominator and consistent shares when available. Regulatory results must match the local source record including its applicability, limitations and verification flag. This is a consistency check against config/regulatory_map.json, without independent legal verification. Regulatory IDs refer to that file, while dependency evidence IDs resolve through the gateway. Clause retrieval does not assess compliance.
+
+A proposed numeric discrepancy is CONTRADICTED when the same metric can be checked and otherwise UNSUPPORTED. Free-form model claims are discarded. Raw arbitrary prose is outside the verifier. The protocol checks consistency against one engine and its graph. Shared mistakes in source data or algorithms can survive this check.

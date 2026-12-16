@@ -275,3 +275,7 @@ docker compose up --build
 
 Follow [installation and startup](docs/DEPLOYMENT.md) using requirements-phase3.lock. Run `python -m scripts.gateway_smoke` to exercise both synthetic fixtures over loopback without AI credentials or Docker. See the [API workflow](docs/API_ARCHITECTURE.md), [security boundaries](docs/API_SECURITY.md) and [verification record](docs/PHASE_3_VERIFICATION.md). The existing frontend does not yet present this workflow. Keep local mode on loopback and use fictional inputs only.
 
+## Phase 4A offline investigation
+
+Install `python -m pip install -r requirements-phase4a.lock` in a clean Python 3.14 environment. Run `python -m scripts.gateway_smoke` for actual HTTP investigations and `python -m ai_engine.evaluation.cortex_cases` for the controlled evaluation. No Docker or API key is required. See [Cortex](docs/CORTEX_ARCHITECTURE.md), [Aegis](docs/AEGIS_VERIFICATION.md) and [verification](docs/PHASE_4A_VERIFICATION.md). Earlier phase lockfiles reproduce historical revisions only.
+

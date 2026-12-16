@@ -12,6 +12,7 @@ from backend.app.config import get_settings
 from backend.app.dependencies import close_graph_store, init_graph_store
 from backend.app.logging import setup_logging
 from backend.api.gateway import install, router
+from backend.api.cortex import router as cortex_router
 from backend.api.router import api_router
 
 settings = get_settings()
@@ -49,6 +50,7 @@ if settings.cors_origins:
 
 # Register aggregated API routes under configured prefix (default: /api/v1)
 install(app, settings.execution_mode)
+app.include_router(cortex_router, prefix=settings.api_prefix)
 app.include_router(router, prefix=settings.api_prefix)
 if settings.execution_mode == "LOCAL_DEMO":
     app.include_router(api_router, prefix=settings.api_prefix)

@@ -3,6 +3,7 @@
 import socket
 from threading import Thread
 from time import sleep
+
 import httpx
 import uvicorn
 
@@ -31,6 +32,29 @@ def check(client):
         )
 
     visit("register-v1")
+
+    def investigate(question):
+        run = (
+            client.post(
+                prefix + "/intelligence/investigate", json={"question": question}
+            )
+            .raise_for_status()
+            .json()
+        )
+        assert run["status"].startswith("COMPLETED"), run["status"]
+        path = "/intelligence/runs/" + run["investigation_id"]
+        assert get(path + "/events") == run["events"]
+        return run, path
+
+    ranking, path = investigate(
+        "Which single dependency creates the largest systemic exposure in this synthetic banking ecosystem?"
+    )
+    assert ranking["target"] == "vendor:cbs-provider-a"
+    analysis, path = investigate(
+        "What happens if Shared TSP C becomes unavailable for 12 hours?"
+    )
+    assert [c["value"] for c in analysis["claims"]] == [12, 12, 38, 12, 60]
+    visit("register-v1")
     original = get("/graph")["snapshot_hash"]
     assert get("/risk/summary")["findings"]["nodes"] == 90
     outage = scenario("shared_tsp_outage")
@@ -52,6 +76,16 @@ def check(client):
         client.get(prefix + "/simulations/" + outage["investigation_id"]).status_code
         == 404
     )
+    assert client.get(prefix + path + "/events").status_code == 404
+    mitigation, _ = investigate("Does our backup provider actually protect us?")
+    assert mitigation["challenger"][0]["decision"] == "REJECTED"
+    assert mitigation["comparisons"][0]["after"] == 0
+    print(
+        "Cortex",
+        analysis["mode"],
+        ranking["target"],
+        mitigation["comparisons"][0]["provider"],
+    )
     baseline = get("/graph")["snapshot_hash"]
     assert baseline != original
     assert (
@@ -65,7 +99,7 @@ def check(client):
     assert pair["restored_service_ids"] == ["service:demo:upi"]
     response = client.get(
         prefix + "/report",
-        params=dict(simulation_id=comparison["investigation_id"], format="html"),
+        params={"simulation_id": comparison["investigation_id"], "format": "html"},
     )
     assert "With hypothetical backup" in response.raise_for_status().text
     assert get("/graph")["snapshot_hash"] == baseline

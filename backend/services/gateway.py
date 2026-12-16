@@ -97,6 +97,8 @@ class Session:
     permissions: frozenset
     expires: float
     owner: str = field(default_factory=lambda: uuid4().hex)
+    investigations: dict = field(default_factory=dict)
+    starts: deque = field(default_factory=deque)
     runs: dict = field(default_factory=dict)
     lock: RLock = field(default_factory=RLock)
     calls: deque = field(default_factory=deque)
@@ -273,6 +275,7 @@ class Gateway:
             graph, data = ingest(body, arg.id, ctx.owner)
             ctx.dataset, ctx.graph = uuid4().hex, graph
             ctx.runs.clear()
+            ctx.investigations.clear()
         elif name in ("simulation", "report"):
             stored = ctx.runs.get(arg.id)
             require(stored, 404)

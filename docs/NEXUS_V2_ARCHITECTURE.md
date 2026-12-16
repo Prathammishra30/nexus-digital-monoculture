@@ -1,5 +1,9 @@
 # NEXUS 2.0 Architecture Reconciliation
 
+## Current implementation through Phase 4A
+
+The [gateway](API_ARCHITECTURE.md) serves the deterministic engine. [Cortex](CORTEX_ARCHITECTURE.md) adds conditional LangGraph orchestration and session-scoped events. [Aegis](AEGIS_VERIFICATION.md) checks tools and structured claims. Offline replay is verified. Cloud planning remains untested. The earlier sections below record historical plans and boundaries. Mirror and Oracle remain future phases.
+
 ## Phase 2 implementation boundary · 16 December 2026
 
 The offline library runs from a repository checkout. The web application
