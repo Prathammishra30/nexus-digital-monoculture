@@ -119,3 +119,9 @@ demo must use HTTPS, restrictive CORS configured for its actual frontend,
 server-side secrets, sample-only execution, and no unreviewed arbitrary upload
 capability. Any production banking deployment requires a separate security,
 privacy, governance, legal, and regulatory assessment.
+
+## Phase 3 trust boundaries
+
+An anonymous visitor can exhaust the 32 session slots before expiry. Per-process throttling bounds work but cannot ensure fairness. Use ingress quotas before exposure. Token theft grants session access until expiration. Require HTTPS and avoid browser persistence. A guessed run ID cannot cross session dictionaries. Upload invalidates previous runs, while delegated sessions retain their own snapshot until expiry. No immediate revocation or durable audit trail exists.
+
+Treat vendor labels as hostile even in locally supplied files. Reject path and URL patterns, escape HTML and never send labels to an interpreter. A malicious planner may seek a costly summary with read permission. Both the HTTP and tool path require simulation permission for that operation. Test denied calls, stale snapshots and cross-session reads on every change. See [limits](API_SECURITY.md).

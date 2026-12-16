@@ -271,3 +271,7 @@ python scripts/setup/init_neo4j.py
 docker compose up --build
 ```
 
+## Phase 3 synthetic HTTP demo
+
+Follow [installation and startup](docs/DEPLOYMENT.md) using requirements-phase3.lock. Run `python -m scripts.gateway_smoke` to exercise both synthetic fixtures over loopback without AI credentials or Docker. See the [API workflow](docs/API_ARCHITECTURE.md), [security boundaries](docs/API_SECURITY.md) and [verification record](docs/PHASE_3_VERIFICATION.md). The existing frontend does not yet present this workflow. Keep local mode on loopback and use fictional inputs only.
+

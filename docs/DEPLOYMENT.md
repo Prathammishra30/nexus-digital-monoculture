@@ -1,0 +1,5 @@
+# Single-process rehearsal
+
+Use Python 3.14.3 in a clean virtual environment. Run python -m pip install --upgrade pip then python -m pip install -r requirements-phase3.lock and npm --prefix frontend ci. Run python scripts/demo.py --check, then make demo or python scripts/demo.py on Windows. For API-only operation use python -m uvicorn backend.app.main:app --host 127.0.0.1 --workers 1 --no-access-log. Probe /health and /ready. Recreate sessions after every restart.
+
+render.yaml is an untested deployment template. Keep automatic deployment disabled. Before any authorized exposure require EXECUTION_MODE=PUBLIC_DEMO, HTTPS at ingress, explicit CORS_ORIGINS as a JSON array of approved origins, body and rate limits at ingress, one replica with one worker and disabled sensitive logging. Validate sample-only behavior and rollback by restoring the previous tested revision and restarting. No persistent state migrates. Do not horizontally scale until sessions, throttles and authorization are coordinated across instances. No AI credentials are needed.

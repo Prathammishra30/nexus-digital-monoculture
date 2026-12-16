@@ -195,3 +195,9 @@ An unmet answer means defer, narrow, or reject the feature.
 | A mitigation always improves resilience | Replay each scenario separately, preserve negative deltas and withhold percentage claims when uncertainty changes. |
 
 See [Phase 2 verification](PHASE_2_VERIFICATION.md) for observations and open checks.
+
+## Phase 3 execution boundary
+
+The demo needs repeatable evidence across requests. One gateway avoids divergent authorization between HTTP and later agents. The Phase 2 algorithm already supplies every numerical finding. Adding an AI service would add a dependency without improving verification. Offline HTTP replay challenges the result against known synthetic cases and verifies unchanged snapshots. A later challenger can re-run a scenario from its snapshot and compare evidence. Uploaded instructions have no tool authority. Missing dependencies remain indeterminate.
+
+A separate stipulated fixture proves the backup mechanism without inventing readiness for the register. One in-memory worker keeps setup small and creates a known availability dependency. Restart loses sessions. This trade is acceptable for a recording, unsuitable for banking operations. Defer shared storage, identity federation and model calls until isolation and evidence checks can survive those changes.

@@ -30,7 +30,7 @@ async def get_ecosystem_risk() -> RiskScoreSummary:
 
 
 @router.get(
-    "/concentration",
+    "/legacy/concentration",
     response_model=ConcentrationMetric,
     summary="Get concentration and HHI metrics for a specific layer"
 )

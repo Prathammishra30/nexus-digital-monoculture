@@ -1,0 +1,101 @@
+"""Run the actual application on an ephemeral loopback port."""
+
+import socket
+from threading import Thread
+from time import sleep
+import httpx
+import uvicorn
+
+
+def check(client):
+    for path in ("/health", "/ready"):
+        client.get(path).raise_for_status()
+    prefix = "/api/v1"
+
+    def visit(dataset):
+        token = (
+            client.post(prefix + "/sessions", params={"dataset_id": dataset})
+            .raise_for_status()
+            .json()["access_token"]
+        )
+        client.headers["Authorization"] = "Bearer " + token
+
+    def get(path):
+        return client.get(prefix + path).raise_for_status().json()
+
+    def scenario(name):
+        return (
+            client.post(prefix + "/scenarios/" + name + "/run")
+            .raise_for_status()
+            .json()
+        )
+
+    visit("register-v1")
+    original = get("/graph")["snapshot_hash"]
+    assert get("/risk/summary")["findings"]["nodes"] == 90
+    outage = scenario("shared_tsp_outage")
+    result = outage["findings"]
+    counts = [
+        len(result[k])
+        for k in (
+            "affected_institution_ids",
+            "critical_service_instance_ids",
+            "indeterminate_service_instance_ids",
+        )
+    ]
+    assert counts == [12, 12, 38] and result["criticality_weighted_impact"] == 60
+    for key in result["evidence_ids"]:
+        assert get("/evidence/" + key)["findings"]["evidence_id"] == key
+    assert get("/graph")["snapshot_hash"] == original
+    visit("complete-v2")
+    assert (
+        client.get(prefix + "/simulations/" + outage["investigation_id"]).status_code
+        == 404
+    )
+    baseline = get("/graph")["snapshot_hash"]
+    assert baseline != original
+    assert (
+        scenario("correlated_backup_failure")["findings"]["criticality_weighted_impact"]
+        == 5
+    )
+    comparison = scenario("independent_backup_mitigation")
+    pair = comparison["findings"]["comparisons"][0]
+    assert pair["baseline"]["criticality_weighted_impact"] == 5
+    assert pair["modified"]["criticality_weighted_impact"] == 0
+    assert pair["restored_service_ids"] == ["service:demo:upi"]
+    response = client.get(
+        prefix + "/report",
+        params=dict(simulation_id=comparison["investigation_id"], format="html"),
+    )
+    assert "With hypothetical backup" in response.raise_for_status().text
+    assert get("/graph")["snapshot_hash"] == baseline
+    print(
+        "SYNTHETIC",
+        counts,
+        result["criticality_weighted_impact"],
+        pair["impact_reduction"],
+    )
+
+
+if __name__ == "__main__":
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        server = uvicorn.Server(
+            uvicorn.Config(
+                "backend.app.main:app", log_level="error", proxy_headers=False
+            )
+        )
+        thread = Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
+        thread.start()
+        try:
+            for _ in range(200):
+                if server.started:
+                    break
+                sleep(0.05)
+            with httpx.Client(
+                base_url=f"http://127.0.0.1:{sock.getsockname()[1]}", trust_env=False
+            ) as client:
+                check(client)
+        finally:
+            server.should_exit = True
+            thread.join(5)

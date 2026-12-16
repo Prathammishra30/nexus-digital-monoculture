@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from backend.app.config import get_settings
 from backend.app.dependencies import close_graph_store, init_graph_store
 from backend.app.logging import setup_logging
+from backend.api.gateway import install, router
 from backend.api.router import api_router
 
 settings = get_settings()
@@ -35,17 +36,22 @@ app = FastAPI(
 )
 
 # Configure Cross-Origin Resource Sharing (CORS)
+if "*" in settings.cors_origins:
+    raise ValueError("Explicit CORS origins required")
 if settings.cors_origins:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
-        allow_credentials=True,
+        allow_credentials=False,
         allow_methods=["*"],
         allow_headers=["*"],
     )
 
 # Register aggregated API routes under configured prefix (default: /api/v1)
-app.include_router(api_router, prefix=settings.api_prefix)
+install(app, settings.execution_mode)
+app.include_router(router, prefix=settings.api_prefix)
+if settings.execution_mode == "LOCAL_DEMO":
+    app.include_router(api_router, prefix=settings.api_prefix)
 
 
 @app.get("/", tags=["Health"])
