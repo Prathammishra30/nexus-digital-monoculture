@@ -46,6 +46,19 @@ def check(client):
         assert get(path + "/events") == run["events"]
         return run, path
 
+    oracle = (
+        client.post(prefix + "/oracle/investigate", json={}).raise_for_status().json()
+    )
+    assert oracle["findings"]["oracle"]["evaluated"] == 4
+    assert oracle["findings"]["oracle"]["strategy"] == "HEURISTIC_RANKING"
+    missing = (
+        client.post(prefix + "/mirror/experiments/mirror_oracle_unavailable/run")
+        .raise_for_status()
+        .json()
+    )
+    assert missing["comparison"]["fallback"] and missing["comparison"]["equal"]
+    print("Oracle", oracle["findings"]["oracle"]["best"]["impact"], "fallback verified")
+    visit("register-v1")
     ranking, path = investigate(
         "Which single dependency creates the largest systemic exposure in this synthetic banking ecosystem?"
     )

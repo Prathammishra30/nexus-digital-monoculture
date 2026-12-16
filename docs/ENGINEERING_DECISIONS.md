@@ -211,3 +211,7 @@ A new prompt cannot override scope or alter the baseline. State transitions and 
 ## Phase 4B
 
 Trace success alone cannot authorize a claim. Compare retained deterministic results under Aegis. Lost telemetry leaves a visible gap. Model upstreams remain unknown. Shared workers depend on one gateway and one verifier regardless of role count. Offline parsing is narrower than flexible interpretation. Bound the planner to one attempt to avoid compounding SDK retries. The absence of live traffic evidence does not justify breaker thresholds or reliability scores. Self-inspection terminates at a single read-only projection. No agent can replace the verifier through HTTP. A separate capability graph avoids misusing institution-specific risk formulas.
+
+## Phase 4C · prefer deterministic pruning
+
+The [pair benchmark](ORACLE_EVALUATION.md) challenged attention with an MLP, deterministic structure and exhaustive labels. Simple reach alone missed backup interactions. A structural union improved ranking and pruning unaffected alternatives performed best on complete graphs. Attention added latency and lost to the MLP on NDCG. Both could exploit regularities in small, shallow synthetic graphs. Region concentration and tied labels limit generalization. Incomplete evidence produced missed high-impact combinations even after training. Exact simulation remains affordable for small graphs. Expose the shortlist as incomplete whenever the budget stops the search. Keep neural prioritization local and experimental to avoid adding a deployment dependency.

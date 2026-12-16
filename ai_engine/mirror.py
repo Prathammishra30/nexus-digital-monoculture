@@ -13,6 +13,8 @@ CONFIG = "CONFIGURATION_ANALYSIS"
 LIVE = "LIVE_OBSERVATION"
 CONTROL = "CONTROLLED_EXPERIMENT"
 REQUIRED = {
+    "oracle": ["registry", "structural_encoder"],
+    "torch_ranker": ["safetensors_artifact", "pytorch"],
     "planning": ["supervisor"],
     "language": ["supervisor"],
     "retrieval": ["discovery"],
@@ -58,6 +60,9 @@ def graph(gateway, session):
             link(name, dep, "REQUIRES")
     for p in ["offline", "gemini"]:
         link("planning", p, "ALTERNATIVE")
+    link("oracle", "deterministic_pruning", "ALTERNATIVE")
+    link("oracle", "torch_ranker", "EXPERIMENTAL")
+    link("oracle", "engine", "INVOKES")
     link("language", "gemini", "REQUIRES")
     link("collector", "supervisor", "OBSERVES")
     link("aegis", "engine", "VERIFIES")
@@ -74,6 +79,14 @@ def graph(gateway, session):
             ref = event["trace_id"] + "/" + event["span_id"]
             if event.get("provider") == "Gemini":
                 link("supervisor", "gemini", "OBSERVED_PROVIDER", ref, LIVE)
+            operation = event.get("operation")
+            if operation == "feature_extraction":
+                link("oracle", "structural_encoder", "INVOKES", ref, LIVE)
+            if operation == "candidate_ranking" and event.get("strategy") in (
+                "ORACLE_FALLBACK",
+                "HEURISTIC_RANKING",
+            ):
+                link("oracle", "deterministic_pruning", "INVOKES", ref, LIVE)
             worker = event["agent"]
             if worker in CAPS:
                 worker = "worker:" + worker

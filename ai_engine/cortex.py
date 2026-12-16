@@ -97,6 +97,13 @@ def interpret(s, g, provider):
         s.status = "REJECTED"
         return
     if re.search(
+        r"failure pairs|combinations of dependency failures|pairwise failures",
+        s.question,
+        re.IGNORECASE,
+    ):
+        s.intent = Intent(kind="failure_pairs")
+        return
+    if re.search(
         r"gemini|aegis|nexus|agent architecture|external model|offline fallback",
         s.question,
         re.IGNORECASE,
@@ -136,7 +143,7 @@ def interpret(s, g, provider):
                     s.status = "REJECTED"
                     return
                 intent = Intent.model_validate(raw)
-                require(intent.kind != "self_resilience", 403)
+                require(intent.kind not in {"self_resilience", "failure_pairs"}, 403)
                 require(
                     not intent.target or intent.target.lower() in s.question.lower()
                 )
@@ -339,6 +346,13 @@ def regulatory(s, g):
 
 
 def validate(s, g):
+    if s.intent.kind == "failure_pairs":
+        from .oracle.ranking import search
+
+        s.findings["oracle"], s.claims = search(g)
+        s.limitations.append(
+            "Only evaluated pairs have verified outcomes. Unknown dependencies may change impact. No minimality claim."
+        )
     if s.intent.kind == "self_resilience":
         from .mirror import resilience
 
@@ -386,7 +400,7 @@ def workflow(g, provider):
             if s.intent:
                 s.plan = (
                     ["validator"]
-                    if s.intent.kind == "self_resilience"
+                    if s.intent.kind in {"self_resilience", "failure_pairs"}
                     else ["discovery"]
                 )
         elif not s.plan:
@@ -425,6 +439,12 @@ def workflow(g, provider):
 
 
 def render(state):
+    if "oracle" in state.findings:
+        result = state.findings["oracle"]
+        best = result["best"]
+        if not best:
+            return "No dependency pairs available."
+        return f"{state.classification} · Best of {result['evaluated']} evaluated pairs: {best['pair']}, weighted impact {best['impact']}. {result['unexplored']} pairs unexplored."
     if "mirror" in state.findings:
         return state.findings["mirror"]["summary"]
     if not state.claims:

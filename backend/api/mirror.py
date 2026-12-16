@@ -20,6 +20,7 @@ from backend.services.gateway import require
 
 from .cortex import context
 
+CASES={**FAULTS,"mirror_oracle_unavailable":"ranking_artifact"}
 router = APIRouter(prefix="/mirror", tags=["Mirror"])
 slots = BoundedSemaphore(1)
 
@@ -77,7 +78,7 @@ def catalog(ctx: Scope):
     return {
         "classification": CONTROL,
         "dataset_id": "register-v1",
-        "experiments": FAULTS,
+        "experiments": CASES,
     }
 
 
@@ -86,7 +87,7 @@ async def trial(experiment_id: str, request: Request, ctx: Scope):
     from starlette.concurrency import run_in_threadpool
 
     require(not request.query_params and (await request.body()).strip() in (b"", b"{}"))
-    require(experiment_id in FAULTS, 404)
+    require(experiment_id in CASES, 404)
     return await run_in_threadpool(launch, ctx, experiment_id)
 
 

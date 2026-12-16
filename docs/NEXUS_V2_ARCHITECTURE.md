@@ -1,5 +1,9 @@
 # NEXUS 2.0 Architecture Reconciliation
 
+## Phase 4C implementation
+
+[Oracle](ORACLE_ARCHITECTURE.md) ranks simultaneous dependency pairs under a four-simulation budget. Structural pruning remains the operational strategy. The trained transformer is experimental following [held-out evaluation](ORACLE_EVALUATION.md). Earlier sections record historical phase boundaries. Phase 5 has not started.
+
 ## Phase 4B implementation
 
 [Mirror](MIRROR_ARCHITECTURE.md) now observes scoped Cortex runs, models capability dependencies and compares controlled failures. See the [API contract](AI_OBSERVABILITY.md). Earlier snapshots below describe previous phases. Oracle and the observatory interface remain deferred.

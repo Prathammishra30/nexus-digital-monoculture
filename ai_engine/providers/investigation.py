@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 Kind = Literal[
     "self_resilience",
+    "failure_pairs",
     "systemic",
     "outage",
     "mitigate",

@@ -60,7 +60,8 @@ def unavailable(*args):
 
 
 def execute(gateway, token, session, experiment):
-    require(experiment in FAULTS, 404)
+    oracle = experiment == "mirror_oracle_unavailable"
+    require(experiment in FAULTS or oracle, 404)
     require(
         "mirror:experiment" in session.permissions
         and gateway.sessions.get(token) is session,
@@ -75,11 +76,17 @@ def execute(gateway, token, session, experiment):
             "simulation:execute",
             "investigation:read",
             "evidence:read",
-        ],
+        ]
+        + (["oracle:rank"] if oracle else []),
     )
     try:
         scope = gateway.sessions[child]
         require(scope.dataset == "register-v1", 409)
+
+        if oracle:
+            from .oracle.ranking import controlled
+
+            return controlled(gateway, child, start)
 
         def run(fault):
             r = investigate(
