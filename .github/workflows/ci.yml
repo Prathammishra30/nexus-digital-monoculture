@@ -37,6 +37,7 @@ jobs:
           python -m coverage report --include="backend/*"
           python -m scripts.gateway_smoke
           python -m ai_engine.evaluation.cortex_cases
+          python -m ai_engine.evaluation.mirror_cases
           pip-audit --no-deps --disable-pip -r requirements-phase4a.lock
           detect-secrets scan > "$RUNNER_TEMP/scan.json"
           python -c "import json,os; assert not json.load(open(os.environ['RUNNER_TEMP']+'/scan.json'))['results']"

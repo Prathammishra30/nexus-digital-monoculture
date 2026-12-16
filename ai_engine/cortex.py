@@ -93,6 +93,16 @@ def interpret(s, g, provider):
     ):
         s.status = "REJECTED"
         return
+    if re.search(r"recursive|investigate itself again", s.question, re.IGNORECASE):
+        s.status = "REJECTED"
+        return
+    if re.search(
+        r"gemini|aegis|nexus|agent architecture|external model|offline fallback",
+        s.question,
+        re.IGNORECASE,
+    ):
+        s.intent = Intent(kind="self_resilience")
+        return
     if (
         not isinstance(provider, Offline)
         and g.budget.models
@@ -101,6 +111,7 @@ def interpret(s, g, provider):
         with g.span(
             "planner",
             provider=type(provider).__name__,
+            retries=0,
             model=getattr(provider, "model", None),
         ) as event:
             try:
@@ -125,6 +136,7 @@ def interpret(s, g, provider):
                     s.status = "REJECTED"
                     return
                 intent = Intent.model_validate(raw)
+                require(intent.kind != "self_resilience", 403)
                 require(
                     not intent.target or intent.target.lower() in s.question.lower()
                 )
@@ -132,17 +144,23 @@ def interpret(s, g, provider):
                 if isinstance(provider, Gemini):
                     g.mode = "LLM_ASSISTED"
                     event["tokens"] = provider.tokens
+                    event["actual_model"] = provider.actual_model
                 else:
                     g.mode = "TEST_PROVIDER"
                 s.intent = intent
                 return
             except Exception as exc:  # noqa: BLE001 - provider errors are untrusted
-                event.update(error=type(exc).__name__, outcome="fallback")
+                event.update(
+                    error=type(exc).__name__,
+                    outcome="fallback",
+                    fallback_reason=type(exc).__name__,
+                )
                 g.mode = "FALLBACK_DETERMINISTIC"
                 s.limitations.append(
                     "Provider unavailable or proposal invalid. Using offline policy."
                 )
-    s.intent = Intent.model_validate(Offline().plan(s.question))
+    with g.span("planner", provider="Offline", retries=0):
+        s.intent = Intent.model_validate(Offline().plan(s.question))
 
 
 def discover(s, g):
@@ -321,6 +339,19 @@ def regulatory(s, g):
 
 
 def validate(s, g):
+    if s.intent.kind == "self_resilience":
+        from .mirror import resilience
+
+        with g.span(
+            "validator",
+            tool="mirror_read",
+            authorized="mirror:read" in g.session.permissions,
+        ):
+            g.calls += 1
+            s.findings["mirror"] = resilience(g.gateway, g.session)
+        s.limitations.append(
+            "Modeled capability impacts only. Provider upstreams and production reliability are unknown."
+        )
     if s.simulation:
         s.claims = verify(g, s.simulation, s.target)
         s.findings["paths"] = s.simulation.findings["dependency_paths"]
@@ -353,7 +384,11 @@ def workflow(g, provider):
         if not s.intent:
             interpret(s, g, provider)
             if s.intent:
-                s.plan = ["discovery"]
+                s.plan = (
+                    ["validator"]
+                    if s.intent.kind == "self_resilience"
+                    else ["discovery"]
+                )
         elif not s.plan:
             s.plan = ["validator"]
 
@@ -390,6 +425,8 @@ def workflow(g, provider):
 
 
 def render(state):
+    if "mirror" in state.findings:
+        return state.findings["mirror"]["summary"]
     if not state.claims:
         return " ".join(state.limitations)
     values = {c.metric: c.value for c in state.claims}
@@ -408,11 +445,25 @@ def render(state):
     return summary
 
 
-def investigate(gateway, token, request: Request, provider: Planner, budget=None):
+def investigate(
+    gateway,
+    token,
+    request: Request,
+    provider: Planner,
+    budget=None,
+    *,
+    collector=None,
+    verifier=None,
+):
     session = gateway.sessions.get(token)
     require(session and session.expires > time.monotonic(), 401)
     budget = budget or Budget()
+    started = time.perf_counter()
     g = Gate(gateway, token, session, budget)
+    if collector is not None:
+        g.collect = collector
+    if verifier is not None:
+        g.verification_probe = verifier
     require("investigation:read" in session.permissions, 403)
     initial = State(
         investigation_id=g.id,
@@ -460,11 +511,15 @@ def investigate(gateway, token, request: Request, provider: Planner, budget=None
             for key in row["evidence_ids"]
         }
     )
+    if "mirror" in state.findings:
+        report["evidence_ids"] = state.findings["mirror"]["evidence_ids"]
     report.update(
         mode=g.mode,
         steps=g.steps,
         tool_calls=g.calls,
         events=g.events,
+        telemetry=g.telemetry,
+        duration_ms=(time.perf_counter() - started) * 1000,
         assumptions="Conditional on declared dependencies. Duration is scenario context only.",
         summary=render(state),
     )

@@ -129,3 +129,7 @@ Treat vendor labels as hostile even in locally supplied files. Reject path and U
 ## Phase 4A extensions
 
 A malicious planner could misclassify intent, smuggle a tenant selector or invent metrics. Limit it to an extra-forbidden classification schema and resolve labels on the server. Untrusted labels never become tool definitions. The gateway rechecks bearer and snapshot under lock. Model failures expose categories only. Ordered events are retrieved through the current session, with uploads clearing retained runs. Denial of service remains possible through anonymous session exhaustion. See [AI security](AI_SECURITY.md) for residual risks and cloud consent.
+
+## Mirror · Phase 4B
+
+A forged trace ID cannot cross the caller's retained dictionaries. Server-selected fault labels prevent arbitrary adapter selection. Child credentials expire with the session and are discarded immediately after each comparison. No client-supplied trace metadata is ingested. A verification failure suppresses claims while a failed observer stops collecting spans. An experiment cannot recursively schedule itself. A public user can still compete for the single experiment slot. Per-process limits cannot prevent distributed exhaustion. Keep the prototype synthetic.

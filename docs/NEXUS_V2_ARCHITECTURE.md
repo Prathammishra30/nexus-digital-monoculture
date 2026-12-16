@@ -1,5 +1,9 @@
 # NEXUS 2.0 Architecture Reconciliation
 
+## Phase 4B implementation
+
+[Mirror](MIRROR_ARCHITECTURE.md) now observes scoped Cortex runs, models capability dependencies and compares controlled failures. See the [API contract](AI_OBSERVABILITY.md). Earlier snapshots below describe previous phases. Oracle and the observatory interface remain deferred.
+
 ## Current implementation through Phase 4A
 
 The [gateway](API_ARCHITECTURE.md) serves the deterministic engine. [Cortex](CORTEX_ARCHITECTURE.md) adds conditional LangGraph orchestration and session-scoped events. [Aegis](AEGIS_VERIFICATION.md) checks tools and structured claims. Offline replay is verified. Cloud planning remains untested. The earlier sections below record historical plans and boundaries. Mirror and Oracle remain future phases.

@@ -97,6 +97,8 @@ class Session:
     permissions: frozenset
     expires: float
     owner: str = field(default_factory=lambda: uuid4().hex)
+    experiments: dict = field(default_factory=dict)
+    trials: deque = field(default_factory=deque)
     investigations: dict = field(default_factory=dict)
     starts: deque = field(default_factory=deque)
     runs: dict = field(default_factory=dict)
@@ -202,7 +204,7 @@ class Gateway:
             require(len(self.sessions) < 32, 429)
             if parent is None:
                 require(dataset in self.samples, 404)
-                permissions = {permission for _, permission in TOOLS.values()}
+                permissions = {permission for _, permission in TOOLS.values()} | {"mirror:read","mirror:experiment"}
                 if self.mode == "PUBLIC_DEMO":
                     permissions.discard("dataset:write")
                 context = Session(
@@ -276,6 +278,7 @@ class Gateway:
             ctx.dataset, ctx.graph = uuid4().hex, graph
             ctx.runs.clear()
             ctx.investigations.clear()
+            ctx.experiments.clear()
         elif name in ("simulation", "report"):
             stored = ctx.runs.get(arg.id)
             require(stored, 404)
