@@ -279,3 +279,7 @@ Follow [installation and startup](docs/DEPLOYMENT.md) using requirements-phase3.
 
 Install `python -m pip install -r requirements-phase4a.lock` in a clean Python 3.14 environment. Run `python -m scripts.gateway_smoke` for actual HTTP investigations and `python -m ai_engine.evaluation.cortex_cases` for the controlled evaluation. No Docker or API key is required. See [Cortex](docs/CORTEX_ARCHITECTURE.md), [Aegis](docs/AEGIS_VERIFICATION.md) and [verification](docs/PHASE_4A_VERIFICATION.md). Earlier phase lockfiles reproduce historical revisions only.
 
+## Phase 4B Mirror
+
+Use the Phase 4A lockfile. Run `python -m scripts.gateway_smoke` for real loopback HTTP verification of the three controlled SYNTHETIC scenarios, then `python -m ai_engine.evaluation.mirror_cases` for nine fault cases and a local benchmark. Read the [architecture](docs/MIRROR_ARCHITECTURE.md), [experiment guide](docs/RESILIENCE_EXPERIMENTS.md) and [verification](docs/PHASE_4B_VERIFICATION.md). No live provider or database is required.
+

@@ -7,7 +7,14 @@ from typing import Literal, Protocol
 from pydantic import BaseModel, ConfigDict, Field
 
 Kind = Literal[
-    "systemic", "outage", "mitigate", "common", "regulatory", "concentration", "unknown"
+    "self_resilience",
+    "systemic",
+    "outage",
+    "mitigate",
+    "common",
+    "regulatory",
+    "concentration",
+    "unknown",
 ]
 
 
@@ -66,6 +73,7 @@ class Gemini:
                     response_schema=Intent,
                 ),
             )
+            self.actual_model = getattr(answer, "model_version", None)
             if answer.usage_metadata:
                 self.tokens = answer.usage_metadata.total_token_count
             return Intent.model_validate_json(answer.text).model_dump()

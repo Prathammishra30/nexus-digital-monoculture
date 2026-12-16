@@ -55,6 +55,32 @@ def check(client):
     )
     assert [c["value"] for c in analysis["claims"]] == [12, 12, 38, 12, 60]
     visit("register-v1")
+    for experiment in (
+        "mirror_provider_failure",
+        "mirror_verifier_failure",
+        "mirror_telemetry_failure",
+    ):
+        mirror = (
+            client.post(prefix + "/mirror/experiments/" + experiment + "/run")
+            .raise_for_status()
+            .json()
+        )
+        pair = mirror["comparison"]
+        assert get("/mirror/experiments/runs/" + mirror["run_id"]) == mirror
+        if experiment == "mirror_provider_failure":
+            assert (
+                pair["equal"]
+                and pair["fallback"]
+                and pair["fault"]["criticality_weighted_impact"] == 60
+            )
+        elif experiment == "mirror_verifier_failure":
+            assert pair["equal"] is None and not mirror["fault"]["claims"]
+        else:
+            assert pair["equal"] and pair["telemetry"] == "DEGRADED"
+        print(mirror["classification"], experiment, pair["equal"], pair["telemetry"])
+    self_report, _ = investigate("What happens to NEXUS if Gemini becomes unavailable?")
+    assert len(self_report["findings"]["mirror"]["controlled"]) == 3
+    visit("register-v1")
     original = get("/graph")["snapshot_hash"]
     assert get("/risk/summary")["findings"]["nodes"] == 90
     outage = scenario("shared_tsp_outage")

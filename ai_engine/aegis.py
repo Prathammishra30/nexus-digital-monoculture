@@ -51,6 +51,9 @@ class Gate:
         self.budget = budget
         self.deadline = time.monotonic() + budget.seconds
         self.events = []
+        self.collect = self.events.append
+        self.telemetry = "COMPLETE"
+        self.verification_probe = None
         self.calls = self.steps = 0
         self.parent = None
         self.mode = "OFFLINE_DETERMINISTIC"
@@ -84,13 +87,21 @@ class Gate:
             outcome="ok",
             **fields,
         )
-        self.events.append(event)
+        if self.telemetry == "COMPLETE":
+            try:
+                self.collect(event)
+            except Exception:  # noqa: BLE001 - isolate sink failure
+                self.telemetry = "DEGRADED"
         try:
             yield event
         except Exception as exc:
             event.update(outcome="failed", error=type(exc).__name__)
             raise
         finally:
+            if agent == "validator" and "tool" not in fields:
+                event["verification"] = (
+                    "FAILED" if event["outcome"] == "failed" else "COMPLETED"
+                )
             self.parent = previous
             event.update(
                 ended=time.time(),
@@ -217,6 +228,8 @@ def reconcile(graph, data):
 
 
 def verify(gate, original, target):
+    if gate.verification_probe:
+        gate.verification_probe()
     retained = gate.call("validator", "simulation", id=original.simulation_id)
     data = retained.findings
     require(retained == original and data["failed_dependency_ids"] == [target])
@@ -288,3 +301,86 @@ def verify_backup(gate, original, result):
         "newly_unavailable": pair["newly_unavailable_service_ids"],
         "status": "CONDITIONAL",
     }
+
+
+def verify_pair(session, baseline, fault):
+    """Validate both sets against retained simulations before releasing a comparison."""
+
+    def validated(run):
+        require(
+            run["snapshot_hash"] == session.graph.snapshot_hash
+            and run["dataset_id"] == session.dataset
+        )
+        if not run["status"].startswith("COMPLETED"):
+            require(not run["claims"])
+            return None
+        require(bool(run["claims"]))
+        expected = {}
+        for c in run["claims"]:
+            result = session.runs[c["simulation_id"]][0]
+            data = result.findings
+            require(
+                data["failed_dependency_ids"] == [c["subject"]]
+                and c["snapshot_hash"] == result.snapshot_hash == run["snapshot_hash"]
+            )
+            require(
+                set(c["evidence_ids"]) == set(data["evidence_ids"])
+                and bool(c["evidence_ids"])
+            )
+            require(metrics(data)[c["metric"]] == (c["value"], c["unit"]))
+            expected[c["metric"]] = c["value"]
+        require(len(expected) == len(run["claims"]) == len(metrics(data)))
+        return expected
+
+    a, b = validated(baseline), validated(fault)
+    require(a is not None, 503)
+    return {
+        "status": "VERIFIED" if b is not None else "INCOMPLETE",
+        "equal": a == b if b is not None else None,
+        "baseline": a,
+        "fault": b,
+    }
+
+
+def verify_mirror(proposed, rebuild, session=None):
+    # Exact allowlisted projection from the authorized retained window only.
+    require(proposed == rebuild(), 422)
+    require(
+        session is not None
+        and len(proposed["observations"]) == len(session.investigations)
+    )
+    for record in proposed["controlled"]:
+        source = session.experiments.get(record["run_id"])
+        require(source and record["comparison"] == source["comparison"])
+        comparison = record["comparison"]
+        require(
+            comparison["fallback"]
+            == (source["fault"]["mode"] == "FALLBACK_DETERMINISTIC")
+        )
+        if comparison["equal"] is not None:
+            require(
+                comparison["equal"] == (comparison["baseline"] == comparison["fault"])
+            )
+    for evidence in proposed["observations"]:
+        record = session.investigations.get(evidence["trace_id"])
+        require(
+            record
+            and record["duration_ms"] == evidence["duration_ms"]
+            and record["mode"] == evidence["mode"]
+        )
+        require(
+            [(e["span_id"], e["latency_ms"]) for e in record["events"]]
+            == [(e["span_id"], e["latency_ms"]) for e in evidence["spans"]]
+        )
+        require(evidence["duration_ms"] >= 0)
+        require(
+            all(
+                span["trace_id"] == evidence["trace_id"] and span["latency_ms"] >= 0
+                for span in evidence["spans"]
+            )
+        )
+    require(
+        sum(e["mode"] == "FALLBACK_DETERMINISTIC" for e in proposed["observations"])
+        == proposed["retained_metrics"]["modes"].get("FALLBACK_DETERMINISTIC", 0)
+    )
+    return proposed
