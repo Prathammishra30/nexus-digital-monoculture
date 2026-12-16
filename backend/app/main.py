@@ -9,19 +9,22 @@ from datetime import datetime, timezone
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from backend.app.config import get_settings
+from backend.app.dependencies import close_graph_store, init_graph_store
+from backend.app.logging import setup_logging
+from backend.api.gateway import install, router
+from backend.api.cortex import router as cortex_router
 from backend.api.router import api_router
 
 settings = get_settings()
+setup_logging(log_level=settings.log_level, app_env=settings.app_env)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan manager to handle startup and shutdown routines."""
-    # Startup: Connect to graph database and initialize caches
-    # TODO: Verify Neo4j connectivity via graph.neo4j.client.Neo4jClient
+    app.state.graph_store = init_graph_store(settings)
     yield
-    # Shutdown: Cleanly close connection pools
-    # TODO: Close Neo4j driver sessions
+    close_graph_store()
 
 
 app = FastAPI(
@@ -34,17 +37,23 @@ app = FastAPI(
 )
 
 # Configure Cross-Origin Resource Sharing (CORS)
+if "*" in settings.cors_origins:
+    raise ValueError("Explicit CORS origins required")
 if settings.cors_origins:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
-        allow_credentials=True,
+        allow_credentials=False,
         allow_methods=["*"],
         allow_headers=["*"],
     )
 
 # Register aggregated API routes under configured prefix (default: /api/v1)
-app.include_router(api_router, prefix=settings.api_prefix)
+install(app, settings.execution_mode)
+app.include_router(cortex_router, prefix=settings.api_prefix)
+app.include_router(router, prefix=settings.api_prefix)
+if settings.execution_mode == "LOCAL_DEMO":
+    app.include_router(api_router, prefix=settings.api_prefix)
 
 
 @app.get("/", tags=["Health"])
@@ -62,10 +71,12 @@ async def root():
 @app.get("/health", tags=["Health"])
 async def health_check():
     """Health check endpoint for container probes."""
+    store = getattr(app.state, "graph_store", None) or init_graph_store(settings)
     return {
         "status": "healthy",
         "timestamp": datetime.now(timezone.utc).isoformat(),
-        "environment": settings.app_env
+        "environment": settings.app_env,
+        "graph": store.healthcheck(),
     }
 
 

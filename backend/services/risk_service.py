@@ -29,7 +29,7 @@ class RiskService:
         Returns:
             RiskScoreSummary: Macro level risk metrics.
         """
-        # TODO: Call risk-engine concentration pipeline
+        # TODO: Call risk_engine concentration pipeline
         return RiskScoreSummary(
             overall_risk_score=0.0,
             risk_level=RiskLevel.LOW,
@@ -47,7 +47,7 @@ class RiskService:
         Returns:
             ConcentrationMetric: Concentrated entity share details.
         """
-        # TODO: Query layer distribution from graph and calculate HHI via risk-engine/concentration/hhi.py
+        # TODO: Query layer distribution from graph and calculate HHI via risk_engine/concentration/hhi.py
         return ConcentrationMetric(
             layer=layer,
             hhi_score=0.0,
@@ -66,7 +66,7 @@ class RiskService:
         Returns:
             BlastRadiusResult: Quantitative blast impact statistics.
         """
-        # TODO: Calculate graph reachability via risk-engine/blast_radius/calculator.py
+        # TODO: Calculate graph reachability via risk_engine/blast_radius/calculator.py
         return BlastRadiusResult(
             target_node_id=node_id,
             target_node_name=node_id,
@@ -87,7 +87,7 @@ class RiskService:
         Returns:
             SimulationResult: Simulation outcome and suggested alternative providers.
         """
-        # TODO: Run cascade simulation using risk-engine/simulation/failure_simulator.py
+        # TODO: Run cascade simulation using risk_engine/simulation/failure_simulator.py
         return SimulationResult(
             simulation_id="sim_init",
             nodes_disabled=request.target_node_ids,

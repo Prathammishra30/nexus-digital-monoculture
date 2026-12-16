@@ -8,18 +8,10 @@ from enum import Enum
 from typing import Optional, Dict, Any
 from pydantic import BaseModel, Field
 
+from nexus_domain.contracts import EntityLayer
 
-class LayerType(str, Enum):
-    """The 9 NEXUS observatory classification layers."""
-    APPLICATION = "application"
-    PACKAGE = "package"
-    API = "api"
-    CLOUD = "cloud"
-    AI_MODEL = "ai_model"
-    IDENTITY = "identity"
-    INFRASTRUCTURE = "infrastructure"
-    DATA = "data"
-    MAINTAINER = "maintainer"
+# Canonical alias so API schemas and nexus_domain share one layer enum
+LayerType = EntityLayer
 
 
 class DependencyType(str, Enum):

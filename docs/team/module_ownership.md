@@ -10,4 +10,4 @@ Owns `backend/` and `graph/`. Inputs are validated API requests or canonical dom
 Owns `frontend/`. Inputs are backend JSON contracts; outputs are user-facing feature components. Must not calculate risk or query Neo4j.
 
 ## AI Developer
-Owns `ai-engine/`, `ai_engine/`, and `discovery-engine/`. Inputs are raw artifacts and deterministic evidence; outputs are validated canonical observations. Must not bypass `nexus_domain/` validation.
+Owns `ai_engine/` and `discovery_engine/`. Inputs are raw artifacts and deterministic evidence; outputs are validated canonical observations. Must not bypass `nexus_domain/` validation.

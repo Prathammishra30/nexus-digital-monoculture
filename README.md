@@ -8,7 +8,32 @@ NEXUS analyzes hidden dependency concentration across modern software ecosystems
 
 > How independent is the digital ecosystem really?
 
-### Core Pipeline
+## Current Co-operative-Bank MVP Mode
+
+The primary input is a local **Institution Vendor Register**: institution,
+service, direct vendor, category, criticality, and optional sub-vendor or
+hosting-region observations. It loads deterministically into the default
+in-memory graph without scanning third-party systems or calculating risk
+scores. The legacy GitHub Software Supply Chain mode remains in place as a
+secondary scaffold.
+
+The supplied [synthetic co-operative-bank fixture](datasets/samples/coop_banks_demo.csv)
+is explicitly not real bank or vendor data. See
+[the register model and regulatory boundaries](docs/INSTITUTION_VENDOR_REGISTER.md)
+before using this mode with an institution-supplied register.
+
+## Engineering Status
+
+The verified NEXUS 2.0 implementation plan, current limitations, threat model,
+and research boundaries are documented in
+[NEXUS_V2_ARCHITECTURE.md](docs/NEXUS_V2_ARCHITECTURE.md),
+[THREAT_MODEL.md](docs/THREAT_MODEL.md), and
+[ENGINEERING_DECISIONS.md](docs/ENGINEERING_DECISIONS.md). The current product
+foundation is intentionally deterministic and offline-first; exact risk
+simulation, agent orchestration, AI observability, and the professional UI are
+planned work rather than completed features.
+
+### Planned Core Pipeline
 
 GitHub Repositories
 → Dependency Discovery
@@ -32,9 +57,9 @@ GitHub Repositories
 
 - Python
 - FastAPI
-- Neo4j
+- NetworkX (default) / optional Neo4j adapter
 - React / Next.js
-- Docker
+- Docker (optional)
 - GitHub API
 
 ---
@@ -83,7 +108,7 @@ nexus-digital-monoculture/
 │   │   └── risk_service.py
 │   └── tests/                # Backend API smoke tests
 │
-├── discovery-engine/         # Discovery & Ingestion Engine
+├── discovery_engine/         # Discovery & Ingestion Engine
 │   ├── github/               # GitHub API client & manifest fetcher
 │   │   ├── client.py
 │   │   └── repository_fetcher.py
@@ -105,7 +130,7 @@ nexus-digital-monoculture/
 │   │   └── identity_detector.py
 │   └── pipeline.py           # Discovery orchestration pipeline
 │
-├── risk-engine/              # Systemic Risk & Resilience Analytics
+├── risk_engine/              # Systemic Risk & Resilience Analytics
 │   ├── concentration/        # Market & dependency concentration (HHI)
 │   │   ├── hhi.py
 │   │   └── monoculture_index.py
@@ -120,7 +145,7 @@ nexus-digital-monoculture/
 │   │   └── monoculture_velocity.py
 │   └── risk_pipeline.py      # Risk assessment orchestration pipeline
 │
-├── graph/                    # Graph Persistence Layer (Neo4j)
+├── graph/                    # Graph Persistence Layer (NetworkX default, Neo4j adapter)
 │   └── neo4j/
 │       ├── schema/           # Cypher constraints and performance indexes
 │       │   ├── constraints.cypher
@@ -176,9 +201,9 @@ The project is structured into clear, independently assignable ownership areas:
 | Module Area | Directory Path | Core Focus & Responsibilities | Key Files Ready to Own |
 | :--- | :--- | :--- | :--- |
 | **Backend & API** | `backend/` | REST API routes, Pydantic schemas, dependency injection, and service orchestrators. | `backend/app/main.py`, `backend/api/routes/*.py`, `backend/services/*.py` |
-| **Discovery Engine** | `discovery-engine/` | GitHub manifest retrieval, multi-language package parsing, provider & identity detection. | `discovery-engine/parsers/*.py`, `discovery-engine/detectors/*.py`, `discovery-engine/pipeline.py` |
-| **Risk Engine** | `risk-engine/` | Quantitative models: HHI, monoculture index, blast radius, maintainer bus factor, and failure simulation. | `risk-engine/concentration/*.py`, `risk-engine/blast_radius/calculator.py`, `risk-engine/simulation/*.py` |
-| **Graph Database** | `graph/` | Neo4j client connection management, schema constraints, performance indexes, and analytical Cypher queries. | `graph/neo4j/client.py`, `graph/neo4j/schema/*.cypher`, `graph/neo4j/queries/*.cypher` |
+| **Discovery Engine** | `discovery_engine/` | GitHub manifest retrieval, multi-language package parsing, provider & identity detection. | `discovery_engine/parsers/*.py`, `discovery_engine/detectors/*.py`, `discovery_engine/pipeline.py` |
+| **Risk Engine** | `risk_engine/` | Quantitative models: HHI, monoculture index, blast radius, maintainer bus factor, and failure simulation. | `risk_engine/concentration/*.py`, `risk_engine/blast_radius/calculator.py`, `risk_engine/simulation/*.py` |
+| **Graph Database** | `graph/` | In-memory NetworkX store (default) + optional Neo4j adapter, Cypher schemas & queries. | `graph/base.py`, `graph/memory/networkx_store.py`, `graph/neo4j/adapter.py` |
 | **Frontend Dashboard** | `frontend/` | Next.js / React dashboard, interactive dependency graphs, risk scorecards, and simulation controls. | `frontend/src/services/api.ts`, `frontend/src/types/index.ts`, `frontend/src/pages/` |
 | **Data & Operations** | `datasets/`, `scripts/` | Benchmark manifests, test fixtures, database initialization scripts, and data seeders. | `scripts/setup/init_neo4j.py`, `scripts/data/seed_sample_data.py` |
 
@@ -204,18 +229,53 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 3. Running Backend Locally
+### 3. Run the Docker-Free Demo (Recommended)
+
+Install the frontend dependencies once:
+
+```bash
+cd frontend
+npm ci
+cd ..
+```
+
+Then start both the FastAPI backend and Next.js frontend with the in-memory
+NetworkX graph store:
+
+```bash
+make demo
+```
+
+If GNU Make is not installed (for example, on a default Windows PowerShell
+installation), use the equivalent cross-platform launcher:
+
+```bash
+python scripts/demo.py
+```
+
+For a non-interactive startup verification, run `python scripts/demo.py --check`.
+Neither command requires Docker or Neo4j.
+
+### 4. Running Backend Locally
 
 ```bash
 uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 Interactive API documentation will be accessible at `http://localhost:8000/docs`.
 
-### 4. Running via Docker Compose
+### 5. Optional: Running via Docker Compose
 
 ```bash
 docker compose up -d neo4j
 python scripts/setup/init_neo4j.py
 docker compose up --build
 ```
+
+## Phase 3 synthetic HTTP demo
+
+Follow [installation and startup](docs/DEPLOYMENT.md) using requirements-phase3.lock. Run `python -m scripts.gateway_smoke` to exercise both synthetic fixtures over loopback without AI credentials or Docker. See the [API workflow](docs/API_ARCHITECTURE.md), [security boundaries](docs/API_SECURITY.md) and [verification record](docs/PHASE_3_VERIFICATION.md). The existing frontend does not yet present this workflow. Keep local mode on loopback and use fictional inputs only.
+
+## Phase 4A offline investigation
+
+Install `python -m pip install -r requirements-phase4a.lock` in a clean Python 3.14 environment. Run `python -m scripts.gateway_smoke` for actual HTTP investigations and `python -m ai_engine.evaluation.cortex_cases` for the controlled evaluation. No Docker or API key is required. See [Cortex](docs/CORTEX_ARCHITECTURE.md), [Aegis](docs/AEGIS_VERIFICATION.md) and [verification](docs/PHASE_4A_VERIFICATION.md). Earlier phase lockfiles reproduce historical revisions only.
 

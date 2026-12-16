@@ -1,0 +1,59 @@
+{
+  "id": "shared_tsp_outage",
+  "title": "SYNTHETIC Shared TSP C dependency scenario",
+  "data_classification": "SYNTHETIC",
+  "source_dataset": "datasets/samples/coop_banks_demo.csv",
+  "target_node_id": "vendor:shared-tsp-c",
+  "target_node_type": "vendor",
+  "reference_paths": [
+    {
+      "institution_node_id": "institution:synthetic-co-operative-bank-01",
+      "service_node_id": "service:synthetic-co-operative-bank-01:upi"
+    },
+    {
+      "institution_node_id": "institution:synthetic-co-operative-bank-02",
+      "service_node_id": "service:synthetic-co-operative-bank-02:upi"
+    },
+    {
+      "institution_node_id": "institution:synthetic-co-operative-bank-03",
+      "service_node_id": "service:synthetic-co-operative-bank-03:upi"
+    },
+    {
+      "institution_node_id": "institution:synthetic-co-operative-bank-04",
+      "service_node_id": "service:synthetic-co-operative-bank-04:upi"
+    },
+    {
+      "institution_node_id": "institution:synthetic-co-operative-bank-05",
+      "service_node_id": "service:synthetic-co-operative-bank-05:upi"
+    },
+    {
+      "institution_node_id": "institution:synthetic-co-operative-bank-06",
+      "service_node_id": "service:synthetic-co-operative-bank-06:upi"
+    },
+    {
+      "institution_node_id": "institution:synthetic-co-operative-bank-07",
+      "service_node_id": "service:synthetic-co-operative-bank-07:upi"
+    },
+    {
+      "institution_node_id": "institution:synthetic-co-operative-bank-08",
+      "service_node_id": "service:synthetic-co-operative-bank-08:upi"
+    },
+    {
+      "institution_node_id": "institution:synthetic-co-operative-bank-09",
+      "service_node_id": "service:synthetic-co-operative-bank-09:upi"
+    },
+    {
+      "institution_node_id": "institution:synthetic-co-operative-bank-10",
+      "service_node_id": "service:synthetic-co-operative-bank-10:upi"
+    },
+    {
+      "institution_node_id": "institution:synthetic-co-operative-bank-11",
+      "service_node_id": "service:synthetic-co-operative-bank-11:upi"
+    },
+    {
+      "institution_node_id": "institution:synthetic-co-operative-bank-12",
+      "service_node_id": "service:synthetic-co-operative-bank-12:upi"
+    }
+  ],
+  "limitation": "Configuration only: this fixture names observed synthetic dependencies and does not execute an outage, assign a failure probability, or assert service impact."
+}

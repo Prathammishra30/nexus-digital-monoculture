@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: nexus-synthetic
+    runtime: python
+    autoDeploy: false
+    buildCommand: python -m pip install -r requirements-phase4a.lock
+    startCommand: python -m uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT --workers 1 --no-proxy-headers --no-access-log
+    healthCheckPath: /ready
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.14.3"
+      - key: EXECUTION_MODE
+        value: PUBLIC_DEMO
+      - key: CORS_ORIGINS
+        value: "[]"

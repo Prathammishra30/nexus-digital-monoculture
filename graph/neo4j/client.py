@@ -1,19 +1,17 @@
 """NEXUS Neo4j Client.
 
-Handles Neo4j driver lifecycle, connection validation, transactional queries,
-and Cypher schema initialization.
+Handles Neo4j driver lifecycle, connection validation, and transactional Cypher queries.
+The ``neo4j`` package is optional at runtime; when not installed, the client
+reports unavailability without crashing imports.
 """
 
-from typing import Dict, Any, List, Optional
+from typing import Any, Dict, List, Optional
 import logging
 
 try:
-    from neo4j import GraphDatabase, Driver, AsyncGraphDatabase, AsyncDriver
+    from neo4j import GraphDatabase
 except ImportError:
-    GraphDatabase = None
-    Driver = None
-    AsyncGraphDatabase = None
-    AsyncDriver = None
+    GraphDatabase = None  # type: ignore[assignment]
 
 logger = logging.getLogger(__name__)
 
@@ -26,56 +24,59 @@ class Neo4jClient:
         uri: str = "bolt://localhost:7687",
         user: str = "neo4j",
         password: str = "nexus_secure_password",
-        database: str = "neo4j"
+        database: str = "neo4j",
     ) -> None:
-        """Initialize Neo4j client connection configuration."""
         self.uri = uri
         self.user = user
         self.password = password
         self.database = database
         self._driver: Optional[Any] = None
 
+    @property
+    def driver_available(self) -> bool:
+        return GraphDatabase is not None
+
     def connect(self) -> None:
         """Establish connection driver pool to Neo4j instance."""
         if GraphDatabase is None:
-            logger.warning("neo4j driver package is not installed.")
+            logger.warning("neo4j driver package is not installed; Neo4j adapter unavailable.")
             return
 
-        # TODO: Initialize GraphDatabase.driver with connection retry policies
         try:
             self._driver = GraphDatabase.driver(
                 self.uri,
-                auth=(self.user, self.password)
+                auth=(self.user, self.password),
             )
-        except Exception as e:
-            logger.error(f"Failed to connect to Neo4j at {self.uri}: {e}")
+        except Exception as exc:
+            logger.error("Failed to connect to Neo4j at %s: %s", self.uri, exc)
+            self._driver = None
 
     def close(self) -> None:
         """Close driver connection pool."""
-        if self._driver:
+        if self._driver is not None:
             self._driver.close()
             self._driver = None
 
     def verify_connectivity(self) -> bool:
         """Check if Neo4j database is accessible and credentials are valid."""
-        if not self._driver:
+        if self._driver is None:
             return False
-        # TODO: self._driver.verify_connectivity()
-        return True
+        try:
+            self._driver.verify_connectivity()
+            return True
+        except Exception as exc:
+            logger.warning("Neo4j connectivity check failed: %s", exc)
+            return False
 
     def execute_query(
         self,
         query: str,
-        parameters: Optional[Dict[str, Any]] = None
+        parameters: Optional[Dict[str, Any]] = None,
     ) -> List[Dict[str, Any]]:
-        """Execute a Cypher read/write query.
+        """Execute a Cypher read/write query and return records as dictionaries."""
+        if self._driver is None:
+            raise RuntimeError("Neo4j driver is not connected.")
 
-        Args:
-            query: Cypher query statement.
-            parameters: Parameter values.
-
-        Returns:
-            List[Dict[str, Any]]: Result records mapped to dictionaries.
-        """
-        # TODO: Run query with session(database=self.database)
-        return []
+        with self._driver.session(database=self.database) as session:
+            result = session.run(query, parameters or {})
+            return [dict(record) for record in result]

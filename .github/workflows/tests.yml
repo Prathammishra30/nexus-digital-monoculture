@@ -6,13 +6,16 @@ on:
   pull_request:
     branches: [ main, integration ]
 
+permissions:
+  contents: read
+
 jobs:
   pytest:
     name: Pytest Test Matrix (${{ matrix.python-version }})
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.10", "3.11", "3.12"]
+        python-version: ["3.11", "3.12", "3.14"]
 
     steps:
       - name: Check out repository
@@ -31,4 +34,4 @@ jobs:
 
       - name: Run Test Suites
         run: |
-          python -m pytest tests/unit tests/contract tests/integration backend/tests ai-engine/tests -v
+          python -m pytest tests/unit tests/contract tests/integration backend/tests ai_engine/tests -v

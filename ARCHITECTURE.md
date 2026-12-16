@@ -1,5 +1,12 @@
 # NEXUS — Digital Monoculture & Systemic Risk Observatory
-## Production Architecture Specification
+## Historical Scaffold Architecture Specification
+
+> **Current status (2026-12-15):** This document describes the original
+> architecture scaffold, not a production implementation. The verified NEXUS
+> 2.0 plan, current gaps, and implementation order are in
+> [`docs/NEXUS_V2_ARCHITECTURE.md`](docs/NEXUS_V2_ARCHITECTURE.md). NetworkX is
+> the current default graph backend; deterministic risk, agent, and frontend
+> capabilities described below are largely not implemented yet.
 
 NEXUS models, analyzes, and visualizes hidden dependency concentration and systemic/common-mode failure risks across modern software ecosystems.
 
@@ -71,7 +78,7 @@ Canonical NEXUS Objects
 2. **Deterministic Primacy**:
    Explicit facts (e.g. `express@4.18.2` in `package.json`) are extracted with 100% deterministic code. AI is called only to classify, disambiguate, or infer complex multi-layer signals.
 3. **Rigorous Hallucination Control**:
-   Every AI output passes through `ai-engine/validation/` to ensure:
+   Every AI output passes through `ai_engine/validation/` to ensure:
    - Schema adherence (Pydantic).
    - Evidence grounding (must link to file path and line/token evidence).
    - Confidence scoring:
@@ -113,6 +120,6 @@ Canonical NEXUS Objects
 
 ## 5. Security & Isolation
 
-- All API keys (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GITHUB_TOKEN`, `NEO4J_PASSWORD`) are configured via `.env` and loaded securely through `backend/app/config.py` and `ai-engine/models/model_config.py`.
+- All API keys (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GITHUB_TOKEN`, `NEO4J_PASSWORD`) are configured via `.env` and loaded securely through `backend/app/config.py` and `ai_engine/models/model_config.py`.
 - No raw secrets are output in logs (`backend/app/logging.py` sanitizes sensitive fields).
 - External model API calls implement timeout and rate-limit backoffs.

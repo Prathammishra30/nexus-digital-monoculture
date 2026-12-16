@@ -24,7 +24,7 @@ class RepositoryService:
         Returns:
             RepositoryResponse: Initialized repository status.
         """
-        # TODO: Trigger discovery-engine pipeline asynchronously (e.g. background tasks / Celery)
+        # TODO: Trigger discovery_engine pipeline asynchronously (e.g. background tasks / Celery)
         # TODO: Store repository node in Neo4j via self.graph_client
         repo_id = f"repo:{repo_in.name.replace('/', '_')}"
         return RepositoryResponse(

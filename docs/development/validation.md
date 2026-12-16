@@ -3,9 +3,10 @@
 From the repository root:
 
 ```text
-python -m compileall -q backend nexus_domain ai_engine discovery-engine risk-engine graph
+python -m compileall -q backend nexus_domain ai_engine discovery_engine risk_engine graph
 python -m pytest -q
 python scripts/validation/validate_architecture.py
+python scripts/demo.py --check
 ```
 
 From `frontend/`:
