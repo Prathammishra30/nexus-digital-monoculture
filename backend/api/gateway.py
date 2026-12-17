@@ -1,72 +1,169 @@
 import asyncio
-from starlette.concurrency import run_in_threadpool
 import csv
 import html
 import json
+import logging
+import os
+import sqlite3
 import time
 from collections import deque
 from pathlib import Path
+from threading import Lock
+from typing import Annotated, Literal
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, Request, HTTPException
+from fastapi import APIRouter, Depends, Header, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.security import HTTPBearer
-from fastapi.exceptions import RequestValidationError
-from risk_engine.counterfactual import ComputationLimitExceeded
+from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from backend.services.fixtures import RBI, SCENARIOS
 from backend.services.gateway import (
-    Gateway,
-    Failure,
+    LIMIT,
     Backup,
+    Failure,
+    Gateway,
+    Input,
     Lookup,
     Result,
-    LIMIT,
+    deadline,
     require,
 )
-from backend.services.fixtures import SCENARIOS, RBI
+from risk_engine.counterfactual import ComputationLimitExceeded
 
+
+class ErrorBody(BaseModel):
+    code: str
+    detail: str
+    request_id: str
+
+
+class Issued(BaseModel):
+    access_token: str
+    expires_in: int
+    dataset_id: str
+
+
+class Readiness(BaseModel):
+    ready: bool
+    storage: Literal["sqlite", "memory"]
+    storage_available: bool
+    fixtures_available: bool
+
+
+class Scenario(BaseModel):
+    id: str
+    dataset_id: str
+    target: str
+    classification: Literal["SYNTHETIC"]
+    limits: dict
+    assumptions: str
+
+
+ERRORS = {
+    400: "Bad request",
+    401: "Invalid or expired session",
+    403: "Operation denied",
+    404: "Record unavailable",
+    405: "Method unavailable",
+    409: "State conflict",
+    413: "Body too large",
+    415: "Unsupported media type",
+    422: "Invalid input",
+    429: "Budget exhausted",
+    500: "Execution failed",
+    503: "Service unavailable",
+}
+RESPONSES = {
+    code: {"model": ErrorBody, "description": detail} for code, detail in ERRORS.items()
+}
 router = APIRouter()
+logger = logging.getLogger("nexus.http")
+
+
+def error(request, status):
+    body = ErrorBody(
+        code=f"NEXUS_{status}",
+        detail=ERRORS.get(status, "Request rejected"),
+        request_id=request.state.id,
+    )
+    headers = {"WWW-Authenticate": "Bearer"} if status == 401 else {}
+    return JSONResponse(body.model_dump(), status, headers=headers)
+
+
+class Admission:
+    """One process-wide rolling window, including concurrent ASGI callers."""
+
+    def __init__(self):
+        self.recent = deque()
+        self.active = 0
+        self.lock = Lock()
+
+    def enter(self):
+        with self.lock:
+            now = time.monotonic()
+            while self.recent and self.recent[0] < now - 60:
+                self.recent.popleft()
+            if self.active >= 4 or len(self.recent) >= 240:
+                return False
+            self.recent.append(now)
+            self.active += 1
+            return True
+
+    def leave(self):
+        with self.lock:
+            self.active -= 1
+
+
+async def bounded(request, call_next):
+    try:
+        async with asyncio.timeout(10):
+            chunks = bytearray()
+            async for chunk in request.stream():
+                if len(chunks) + len(chunk) > 65536:
+                    return error(request, 413)
+                chunks.extend(chunk)
+            request._body = bytes(chunks)
+            return await call_next(request)
+    except (ComputationLimitExceeded, TimeoutError):
+        return error(request, 429)
+    except (ValueError, csv.Error, RecursionError):
+        return error(request, 422)
+    except sqlite3.Error:
+        return error(request, 503)
+    except Exception:
+        return error(request, 500)
 
 
 def install(app, mode):
-    gateway = Gateway(mode)
-    app.state.gateway = gateway
-    recent = deque()
-    active = 0
+    app.state.gateway = Gateway(mode, os.getenv("NEXUS_STATE_DIR", ".nexus"))
+    app.state.admission = Admission()
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request, exc):
-        return JSONResponse({"detail": "Invalid request"}, 422)
+        return error(request, 422)
+
+    @app.exception_handler(StarletteHTTPException)
+    async def rejected(request, exc):
+        return error(request, exc.status_code)
 
     @app.middleware("http")
     async def guard(request, call_next):
-        nonlocal active
-        now = time.monotonic()
-        while recent and recent[0] < now - 60:
-            recent.popleft()
+        start = time.monotonic()
         request.state.id = uuid4().hex
-        if active >= 4 or len(recent) >= 240:
-            return JSONResponse({"detail": "Busy"}, 429)
-        recent.append(now)
-        active += 1
-        try:
-            async with asyncio.timeout(10):
-                chunks = bytearray()
-                async for chunk in request.stream():
-                    if len(chunks) + len(chunk) > 65536:
-                        return JSONResponse({"detail": "Body too large"}, 413)
-                    chunks.extend(chunk)
-                request._body = bytes(chunks)
-                response = await call_next(request)
-        except ComputationLimitExceeded:
-            response = JSONResponse({"detail": "Budget exhausted"}, 429)
-        except (ValueError, csv.Error, RecursionError):
-            response = JSONResponse({"detail": "Invalid input"}, 422)
-        except TimeoutError:
-            response = JSONResponse({"detail": "Budget exhausted"}, 429)
-        except Exception:
-            response = JSONResponse({"detail": "Execution failed"}, 500)
-        finally:
-            active -= 1
+        scope = deadline.set(start + 10)
+        admission = request.app.state.admission
+        if admission.enter():
+            try:
+                response = await bounded(request, call_next)
+            finally:
+                admission.leave()
+        else:
+            response = error(request, 429)
+        deadline.reset(scope)
         response.headers.update(
             {
                 "Cache-Control": "no-store",
@@ -75,11 +172,31 @@ def install(app, mode):
                 "X-Frame-Options": "DENY",
             }
         )
+        logger.info(
+            json.dumps(
+                {
+                    "request_id": request.state.id,
+                    "route": getattr(request.scope.get("route"), "path", "unmatched"),
+                    "status": response.status_code,
+                    "duration_ms": round((time.monotonic() - start) * 1000, 2),
+                }
+            )
+        )
         return response
 
-    @app.get("/ready")
-    def ready():
-        return {"ready": bool(gateway.samples)}
+    @app.get("/ready", response_model=Readiness, responses={503: {"model": Readiness}})
+    def ready(request: Request, response: Response):
+        gateway = request.app.state.gateway
+        ok = gateway.ledger is None or gateway.ledger.ready()
+        available = bool(gateway.samples)
+        if not ok or not available:
+            response.status_code = 503
+        return Readiness(
+            ready=ok and available,
+            storage="sqlite" if gateway.ledger else "memory",
+            storage_available=ok,
+            fixtures_available=available,
+        )
 
 
 @router.get("/system/capabilities")
@@ -87,8 +204,8 @@ def capabilities(request: Request):
     g = request.app.state.gateway
     return dict(
         mode=g.mode,
-        oracle={"pair_budget":4,"neural_enabled":False},
-        mirror={"controlled":True,"live_stream":False},
+        oracle={"pair_budget": 4, "neural_enabled": False},
+        mirror={"controlled": True, "live_stream": False},
         intelligence={"supervisor": "LangGraph", "offline": True, "events": "ordered"},
         uploads=g.mode == "LOCAL_DEMO",
         datasets=list(g.samples),
@@ -96,24 +213,42 @@ def capabilities(request: Request):
     )
 
 
-@router.get("/register/sample.csv")
+@router.get(
+    "/register/sample.csv",
+    response_class=FileResponse,
+    responses={200: {"content": {"text/csv": {}}}},
+)
 def sample_csv():
     return FileResponse(
         Path(__file__).resolve().parents[2] / "datasets/samples/coop_banks_demo.csv",
-        media_type="text/csv", filename="SYNTHETIC-coop-banks.csv"
+        media_type="text/csv",
+        filename="SYNTHETIC-coop-banks.csv",
     )
 
 
-@router.post("/sessions")
-def session(request: Request, dataset_id: str = "register-v1"):
+@router.post("/sessions", response_model=Issued)
+def session(
+    request: Request, dataset_id: str = "register-v1", payload: Input | None = None
+):
     g = request.app.state.gateway
     return dict(access_token=g.issue(dataset_id), expires_in=900, dataset_id=dataset_id)
 
 
+@router.delete("/sessions/current", status_code=204)
+def revoke(request: Request, auth=Depends(HTTPBearer(auto_error=False))):
+    request.app.state.gateway.revoke(auth.credentials if auth else None)
+    return Response(status_code=204)
+
+
 def caller(request: Request, auth=Depends(HTTPBearer(auto_error=False))):
-    def run(tool, args=None, body=b""):
+    def run(tool, args=None, body=b"", replay=None):
         return request.app.state.gateway.execute(
-            auth.credentials if auth else None, tool, args or {}, body, request.state.id
+            auth.credentials if auth else None,
+            tool,
+            args or {},
+            body,
+            request.state.id,
+            replay,
         )
 
     return run
@@ -165,14 +300,19 @@ def minimal(payload: Lookup, run=Depends(caller)) -> Result:
     return run("minimal", payload.model_dump())
 
 
+Replay = Annotated[
+    str | None, Header(alias="Idempotency-Key", pattern=r"^[A-Za-z0-9._-]{1,96}$")
+]
+
+
 @router.post("/simulate/kill")
-def simulate(payload: Failure, run=Depends(caller)) -> Result:
-    return run("simulate_dependency_failure", payload.model_dump())
+def simulate(payload: Failure, key: Replay = None, run=Depends(caller)) -> Result:
+    return run("simulate_dependency_failure", payload.model_dump(), replay=key)
 
 
 @router.post("/simulate/mitigate")
-def mitigate(payload: Backup, run=Depends(caller)) -> Result:
-    return run("compare_mitigation", payload.model_dump())
+def mitigate(payload: Backup, key: Replay = None, run=Depends(caller)) -> Result:
+    return run("compare_mitigation", payload.model_dump(), replay=key)
 
 
 @router.get("/simulations/{simulation_id}")
@@ -185,7 +325,7 @@ def evidence(evidence_id: str, run=Depends(caller)) -> Result:
     return run("retrieve_evidence", dict(id=evidence_id))
 
 
-@router.get("/scenarios")
+@router.get("/scenarios", response_model=list[Scenario])
 def scenarios():
     return [
         dict(
@@ -193,7 +333,7 @@ def scenarios():
             dataset_id=d,
             target=t,
             classification="SYNTHETIC",
-            limits=LIMIT,
+            limits=LIMIT.model_dump(),
             assumptions="Declared dependencies only. READY is hypothetical.",
         )
         for k, (d, t) in SCENARIOS.items()
@@ -201,7 +341,12 @@ def scenarios():
 
 
 @router.post("/scenarios/{scenario_id}/run")
-def scenario(scenario_id: str, run=Depends(caller)) -> Result:
+def scenario(
+    scenario_id: str,
+    payload: Input | None = None,
+    key: Replay = None,
+    run=Depends(caller),
+) -> Result:
     require(scenario_id in SCENARIOS, 404)
     dataset, target = SCENARIOS[scenario_id]
     graph = run("graph")
@@ -216,12 +361,15 @@ def scenario(scenario_id: str, run=Depends(caller)) -> Result:
                 provider_id="vendor:independent",
                 readiness="READY",
             ),
+            replay=key,
         )
-    return run("simulate_dependency_failure", args)
+    return run("simulate_dependency_failure", args, replay=key)
 
 
-@router.get("/report")
-def report(simulation_id: str, format: str = "json", run=Depends(caller)):
+@router.get("/report", responses={200: {"content": {"text/html": {}}}})
+def report(
+    simulation_id: str, format: Literal["json", "html"] = "json", run=Depends(caller)
+):
     result = run("report", dict(id=simulation_id))
     concentration = run("calculate_concentration")
     require(result.snapshot_hash == concentration.snapshot_hash, 409)

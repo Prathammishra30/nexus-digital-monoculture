@@ -18,6 +18,12 @@ Alternatively run `make demo` after installation. Open [the local observatory](h
 
 ![Synthetic modeled impact of a shared provider failure](docs/screenshots/kill-switch.png)
 
+## Phase 5B.1 · backend recovery
+
+The HTTP server uses SQLite in `.nexus` for short-lived, server-selected synthetic sessions. No database installation is needed. Start a single worker from a writable directory. Set `NEXUS_STATE_DIR` to select another private directory. Local uploaded registers stay in memory and PUBLIC_DEMO disables uploads. A browser refresh starts a new session. API clients holding the original unexpired bearer can recover synthetic results across a backend restart.
+
+Read the [backend audit](docs/BACKEND_MATURITY_AUDIT.md), [test and latency record](docs/BACKEND_VERIFICATION.md), [API changes](docs/API_ARCHITECTURE.md), [operating limits](docs/SECURITY_LIMITATIONS.md) and [Git integration report](docs/GIT_INTEGRATION_REPORT.md).
+
 ## Digital Monoculture & Systemic Risk Observatory
 
 The broader NEXUS research vision explores hidden dependency concentration across modern software ecosystems and common points of failure across applications, packages, APIs, cloud providers, AI models, infrastructure, and maintainers.
@@ -301,4 +307,3 @@ Use the Phase 4A lockfile. Run `python -m scripts.gateway_smoke` for real loopba
 The ordinary demo still uses requirements-phase4a.lock and runs without PyTorch. In a register-v1 session, POST {} to /api/v1/oracle/investigate. The server ranks failure pairs deterministically and verifies up to four with the exact engine. Run `python -m scripts.gateway_smoke` to exercise the flow without Docker.
 
 The experimental transformer failed the [deployment gate](docs/ORACLE_EVALUATION.md). Training, replay and local neural inference are separate research commands. See [model card](docs/ORACLE_MODEL_CARD.md), [dataset](docs/ORACLE_DATASET_CARD.md), [architecture](docs/ORACLE_ARCHITECTURE.md) and [verification](docs/PHASE_4C_VERIFICATION.md).
-

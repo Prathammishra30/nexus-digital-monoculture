@@ -145,3 +145,7 @@ Treat every upload, URL fragment, graph label and model string as untrusted. A f
 Keep browser bearers in memory. Replacing an upload session, inspecting the separate mitigation fixture or opening a new page must never reuse another workspace's authority. Verify snapshot and report IDs, cancel superseded work, and require explicit mutation resubmission. The API guards returned early size and rate errors before CORS in the original integration. The allowed-origin middleware now wraps those responses. Unauthorized reads and writes remain gateway decisions.
 
 Malicious browser extensions, compromised dependencies, real confidential inputs and stolen bearer tokens exceed this demo's protection. There is no production identity service. See [browser controls and residual risks](FRONTEND_SECURITY.md).
+
+## Phase 5B.1 · restart and ownership
+
+Treat the SQLite file and journals as private server state. A bearer digest indexes the owner. A database copy exposes synthetic records and trace metadata. Delivery of any extra authority through a recovered session is prohibited. Rebuild permissions from the same execution mode, validate snapshot identity, bind writes to owner revision, and keep uploaded graphs and child sessions ephemeral. Explicit deletion and periodic expiry limit exposure. Concurrent replicas, host compromise and replay of an external backup exceed the guarantee. See [security limitations](SECURITY_LIMITATIONS.md).

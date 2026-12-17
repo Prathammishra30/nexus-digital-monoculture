@@ -1,4 +1,15 @@
-# Phase 3 HTTP workflow
+# Phase 5B.1 · gateway updates
+
+The original HTTP sequence below still applies. The current server adds the following behavior.
+
+- POST /api/v1/simulate/kill, /simulate/mitigate and /scenarios/{id}/run support an optional Idempotency-Key header of 1–96 ASCII letters, digits, dots, underscores or hyphens. A matching token, tool, snapshot and validated input replay the retained result. Reusing a key with a different payload returns 409. After eviction or dataset replacement it is a new request. Use opaque random keys. Investigations and experiments have no automatic retry.
+- GET /api/v1/intelligence/runs/{id}/events accepts offset and limit, defaulting to 0 and 100. The upper page size is 100. These are completed events.
+- DELETE /api/v1/sessions/current revokes the supplied session and returns 204. A valid unexpired synthetic session can resume after a restart by sending its original bearer. Neither the browser nor the database retains a plaintext bearer for recovery.
+- GET /health provides graph liveness. GET /ready checks the configured ledger and installed fixtures, returning 503 if unavailable. Schema v1 initializes automatically. A newer schema fails closed. See [storage](BACKEND_MATURITY_AUDIT.md).
+- Gateway errors provide code, detail and request_id. Match the generated ID to X-Request-ID in response headers and structured application logs. Browser preflight is handled separately. See /docs for operation schemas.
+
+## Original Phase 3 HTTP workflow
+
 
 FastAPI in backend/api/gateway.py translates HTTP requests to backend/services/gateway.py. The service resolves session state and calls the Phase 2 engine on immutable snapshots. No model, external database or network lookup participates.
 
