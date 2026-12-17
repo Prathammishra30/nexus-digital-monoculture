@@ -41,6 +41,9 @@ app = FastAPI(
 # Configure Cross-Origin Resource Sharing (CORS)
 if "*" in settings.cors_origins:
     raise ValueError("Explicit CORS origins required")
+# Wrap the gateway so allowed browser origins can read even early 413/429
+# responses. Preflight is handled by CORS before the gateway processes requests.
+install(app, settings.execution_mode)
 if settings.cors_origins:
     app.add_middleware(
         CORSMiddleware,
@@ -51,7 +54,6 @@ if settings.cors_origins:
     )
 
 # Register aggregated API routes under configured prefix (default: /api/v1)
-install(app, settings.execution_mode)
 app.include_router(oracle_router, prefix=settings.api_prefix)
 app.include_router(mirror_router, prefix=settings.api_prefix)
 app.include_router(cortex_router, prefix=settings.api_prefix)

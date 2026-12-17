@@ -137,3 +137,11 @@ A forged trace ID cannot cross the caller's retained dictionaries. Server-select
 ## Oracle · Phase 4C
 
 A hostile checkpoint can target deserialization or memory. Restrict lookup to repository-owned Safetensors, check bounded file size and digest, reject symlinks and unexpected state dictionaries. A compromised repository could replace both artifacts and registry. The digest provides integrity relative to trusted code, not an independent signature. No external checkpoint, device selection or training request is accepted through HTTP. CPU inference is cooperative, restricted to explicit local research. Candidate generation is capped and Aegis rechecks every exact finding. A poisoned priority can still cause omission of a consequential pair. Never infer safety outside the evaluated subset. The public interface runs no model code or user-supplied instructions.
+
+## Phase 5A · browser trust boundary
+
+Treat every upload, URL fragment, graph label and model string as untrusted. A fragment selects a known view only. React text and canvas labels keep register values inert. The only downloadable CSV is the fixed SYNTHETIC fixture. The gateway authorizes report retrieval and escapes HTML. Replaying a cascade changes CSS classes in Cytoscape and cannot trigger a provider action. The public API restricts experiments to controlled definitions. UI visibility grants no permissions.
+
+Keep browser bearers in memory. Replacing an upload session, inspecting the separate mitigation fixture or opening a new page must never reuse another workspace's authority. Verify snapshot and report IDs, cancel superseded work, and require explicit mutation resubmission. The API guards returned early size and rate errors before CORS in the original integration. The allowed-origin middleware now wraps those responses. Unauthorized reads and writes remain gateway decisions.
+
+Malicious browser extensions, compromised dependencies, real confidential inputs and stolen bearer tokens exceed this demo's protection. There is no production identity service. See [browser controls and residual risks](FRONTEND_SECURITY.md).

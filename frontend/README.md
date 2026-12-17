@@ -1,21 +1,11 @@
-# NEXUS Frontend - Observability Dashboard
+# NEXUS Observatory
 
-This directory houses the user interface for the NEXUS Digital Monoculture & Systemic Risk Observatory.
+Run the [root quickstart](../README.md) to launch both servers. The browser needs the FastAPI gateway. Use synthetic data only.
 
-## Architecture
+- [Architecture and guided workflow](../docs/FRONTEND_ARCHITECTURE.md)
+- [Design system](../docs/DESIGN_SYSTEM.md)
+- [HTTP integration](../docs/API_INTEGRATION.md)
+- [Browser security](../docs/FRONTEND_SECURITY.md)
+- [Unit and browser test commands](../docs/PHASE_5A_VERIFICATION.md)
 
-The frontend is structured to present macro ecosystem metrics and micro dependency graphs:
-
-- `src/components/`: Reusable UI components (graph visualizers, risk scorecards, metric cards, simulation controls).
-- `src/pages/`: Main application routes/views (Ecosystem Overview, Repository Detail, Failure Simulator, Concentration Heatmaps).
-- `src/services/`: API client services communicating with the NEXUS FastAPI backend (`/api/v1`).
-- `src/hooks/`: React custom hooks for data fetching, graph interactions, and simulation state.
-- `src/types/`: TypeScript interface definitions mirroring backend Pydantic models.
-- `src/utils/`: Formatting, color palettes, graph math, and calculation helpers.
-- `public/`: Static assets, icons, and graph presets.
-
-## Planned Tech Stack
-- React / Next.js
-- Graph Visualization (e.g., Cytoscape.js, D3.js, or React Flow)
-- Charting (e.g., Recharts / Tremor)
-- TailwindCSS or Vanilla CSS
+The production bundle uses NEXT_PUBLIC_API_URL or the same-origin /api/v1 path. Never put a credential in a public environment variable.
