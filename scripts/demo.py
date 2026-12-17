@@ -90,6 +90,7 @@ def main() -> int:
         "-m",
         "uvicorn",
         "backend.app.main:app",
+        "--no-access-log",
         "--host",
         "127.0.0.1",
         "--port",

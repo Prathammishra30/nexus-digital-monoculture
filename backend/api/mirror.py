@@ -20,7 +20,7 @@ from backend.services.gateway import require
 
 from .cortex import context
 
-CASES={**FAULTS,"mirror_oracle_unavailable":"ranking_artifact"}
+CASES = {**FAULTS, "mirror_oracle_unavailable": "ranking_artifact"}
 router = APIRouter(prefix="/mirror", tags=["Mirror"])
 slots = BoundedSemaphore(1)
 
@@ -70,7 +70,8 @@ def counters(ctx: Scope):
 
 @router.get("/resilience")
 def analysis(ctx: Scope):
-    return resilience(*ctx[:2])
+    with ctx[1].lock:
+        return resilience(*ctx[:2])
 
 
 @router.get("/experiments")
@@ -104,9 +105,7 @@ def launch(ctx, name):
             session.trials.append(now)
             data = execute(gateway, token, session, name)
             require(session.expires > time.monotonic(), 401)
-            if len(session.experiments) >= 3:
-                session.experiments.pop(next(iter(session.experiments)))
-            session.experiments[data["run_id"]] = data
+            gateway.retain(session, "experiments", data["run_id"], data)
             return data
     finally:
         slots.release()

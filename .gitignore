@@ -222,3 +222,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local synthetic session ledger
+.nexus/
+*.sqlite3
+*.sqlite3-*

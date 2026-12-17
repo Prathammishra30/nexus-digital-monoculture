@@ -230,3 +230,9 @@ The [pair benchmark](ORACLE_EVALUATION.md) challenged attention with an MLP, det
 | Can we ship and evaluate this by freeze? | Keep Pages Router, local CSS, one graph library, typed fetch and SVG. This avoids a second state framework, chart service or external availability dependency. Validate a production browser workflow with real FastAPI and keep screenshots of only synthetic data. |
 
 A successful build cannot substitute for an executed investigation. The [verification log](PHASE_5A_VERIFICATION.md) records local observations and the limits of those observations.
+
+## Phase 5B.1 · replay and recovery
+
+A presenter needs a completed simulation to survive a backend restart while the original session is active. A deterministic SQLite ledger provides transactions and evidence recovery without another service or AI provider. Store only bounded server-generated synthetic results, report inputs and traces. Reuse the graph engine and versioned research artifacts. Keep incomplete evidence conditional. No generated narrative, model intent or uploaded instruction can grant access. A stale writer conflicts and an unrecognized snapshot cannot resume. Existing credentials and gates remain mandatory after restart.
+
+The [local evaluation](BACKEND_VERIFICATION.md) tests a real interpreter restart and challenges duplicate execution, leakage and rollback. A single database remains a local failure point. Critical writes fail closed if it is unavailable. One worker and one local file are appropriate to the screening workload. Distributed coordination is deferred until concurrency or availability requirements justify it.

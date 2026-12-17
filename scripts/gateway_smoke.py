@@ -1,6 +1,8 @@
 """Run the actual application on an ephemeral loopback port."""
 
+import os
 import socket
+import tempfile
 from threading import Thread
 from time import sleep
 
@@ -151,7 +153,13 @@ def check(client):
 
 
 if __name__ == "__main__":
-    with socket.socket() as sock:
+    with tempfile.TemporaryDirectory() as state, socket.socket() as sock:
+        os.environ.update(
+            NEXUS_STATE_DIR=state,
+            NEXUS_PLANNER="offline",
+            GRAPH_BACKEND="memory",
+            EXECUTION_MODE="LOCAL_DEMO",
+        )
         sock.bind(("127.0.0.1", 0))
         server = uvicorn.Server(
             uvicorn.Config(

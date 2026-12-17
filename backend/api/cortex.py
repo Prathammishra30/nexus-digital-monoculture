@@ -4,7 +4,7 @@ import time
 from threading import BoundedSemaphore
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict
 
@@ -45,8 +45,7 @@ def context(
     ],
 ):
     gateway = request.app.state.gateway
-    session = gateway.sessions.get(auth.credentials if auth else None)
-    require(session and session.expires > time.monotonic(), 401)
+    session = gateway.resolve(auth.credentials if auth else None)
     require("investigation:read" in session.permissions, 403)
     return gateway, session, auth.credentials
 
@@ -72,17 +71,16 @@ def run(payload: Investigation, ctx: Annotated[tuple, Depends(context)]):
                 session.starts.popleft()
             require(len(session.starts) < 6, 429)
             session.starts.append(now)
-        output = investigate(gateway, token, payload, configured(gateway.mode))
-        with session.lock:
+            output = investigate(gateway, token, payload, configured(gateway.mode))
             require(session.expires > time.monotonic(), 401)
             require(
                 session.dataset == output["dataset_id"]
                 and session.graph.snapshot_hash == output["snapshot_hash"],
                 409,
             )
-            if len(session.investigations) >= 4:
-                session.investigations.pop(next(iter(session.investigations)))
-            session.investigations[output["investigation_id"]] = output
+            gateway.retain(
+                session, "investigations", output["investigation_id"], output
+            )
         return output
     finally:
         slots.release()
@@ -92,6 +90,7 @@ def run(payload: Investigation, ctx: Annotated[tuple, Depends(context)]):
 def retrieve(run_id: str, ctx: Annotated[tuple, Depends(context)]):
     _, session, _ = ctx
     with session.lock:
+        require(session.expires > time.monotonic(), 401)
         value = session.investigations.get(run_id)
         if value is None:
             raise HTTPException(404, "Unknown run")
@@ -99,5 +98,10 @@ def retrieve(run_id: str, ctx: Annotated[tuple, Depends(context)]):
 
 
 @router.get("/runs/{run_id}/events")
-def events(run_id: str, ctx: Annotated[tuple, Depends(context)]):
-    return retrieve(run_id, ctx)["events"]
+def events(
+    run_id: str,
+    ctx: Annotated[tuple, Depends(context)],
+    offset: int = Query(0, ge=0),
+    limit: int = Query(100, ge=1, le=100),
+) -> list[dict]:
+    return retrieve(run_id, ctx)["events"][offset : offset + limit]
