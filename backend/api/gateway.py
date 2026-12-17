@@ -5,10 +5,11 @@ import html
 import json
 import time
 from collections import deque
+from pathlib import Path
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, Request, HTTPException
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.security import HTTPBearer
 from fastapi.exceptions import RequestValidationError
 from risk_engine.counterfactual import ComputationLimitExceeded
@@ -92,6 +93,14 @@ def capabilities(request: Request):
         uploads=g.mode == "LOCAL_DEMO",
         datasets=list(g.samples),
         limits=LIMIT,
+    )
+
+
+@router.get("/register/sample.csv")
+def sample_csv():
+    return FileResponse(
+        Path(__file__).resolve().parents[2] / "datasets/samples/coop_banks_demo.csv",
+        media_type="text/csv", filename="SYNTHETIC-coop-banks.csv"
     )
 
 

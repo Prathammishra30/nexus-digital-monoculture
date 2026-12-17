@@ -305,15 +305,18 @@ class Gateway:
             data = graph.node_by_id.get(arg.id)
             require(data, 404)
         elif name == "get_graph_summary":
+            analyzer = RegisterConcentrationAnalyzer(graph)
             data = dict(
+                critical_allocations={
+                    n.node_id: analyzer.critical_service_percentage_on_vendor(n.node_id)
+                    for n in graph.nodes if n.entity_type.value == "vendor"
+                },
                 nodes=len(graph.nodes),
                 edges=len(graph.edges),
                 service_count=sum(
                     n.entity_type.value == "service" for n in graph.nodes
                 ),
-                institutions=RegisterConcentrationAnalyzer(
-                    graph
-                ).institution_direct_dependency_counts(),
+                institutions=analyzer.institution_direct_dependency_counts(),
                 spofs=CounterfactualEngine(graph).find_single_points_of_failure(
                     limits=LIMIT
                 ),

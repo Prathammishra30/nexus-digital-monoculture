@@ -1,8 +1,26 @@
 # NEXUS
 
+## NEXUS for Co-operative Banks
+
+**Which single vendor can switch off your bank?** Explore a SYNTHETIC register across 25 fictional institutions. Inspect a provider, simulate failure, separate outages from uncertain outcomes and check claim evidence. The guided comparison uses a separate backup fixture. This demonstration cannot certify compliance or establish actual banking reliability.
+
+With Python 3.14 in a virtual environment and Node 24 or later, install dependencies once.
+
+```sh
+python -m pip install -r requirements-phase4a.lock
+npm --prefix frontend ci
+python scripts/demo.py
+```
+
+Alternatively run `make demo` after installation. Open [the local observatory](http://127.0.0.1:3000) and choose **Demo Mode**. Use fictional records only. The default workflow runs locally without Docker, Gemini credentials, PyTorch or a database.
+
+[Browser verification and screenshots](docs/PHASE_5A_VERIFICATION.md) · [Interface architecture](docs/FRONTEND_ARCHITECTURE.md) · [Security boundaries](docs/FRONTEND_SECURITY.md)
+
+![Synthetic modeled impact of a shared provider failure](docs/screenshots/kill-switch.png)
+
 ## Digital Monoculture & Systemic Risk Observatory
 
-NEXUS analyzes hidden dependency concentration across modern software ecosystems and identifies common points of failure across applications, packages, APIs, cloud providers, AI models, infrastructure, and maintainers.
+The broader NEXUS research vision explores hidden dependency concentration across modern software ecosystems and common points of failure across applications, packages, APIs, cloud providers, AI models, infrastructure, and maintainers.
 
 ### Core Question
 
@@ -28,10 +46,7 @@ The verified NEXUS 2.0 implementation plan, current limitations, threat model,
 and research boundaries are documented in
 [NEXUS_V2_ARCHITECTURE.md](docs/NEXUS_V2_ARCHITECTURE.md),
 [THREAT_MODEL.md](docs/THREAT_MODEL.md), and
-[ENGINEERING_DECISIONS.md](docs/ENGINEERING_DECISIONS.md). The current product
-foundation is intentionally deterministic and offline-first; exact risk
-simulation, agent orchestration, AI observability, and the professional UI are
-planned work rather than completed features.
+[ENGINEERING_DECISIONS.md](docs/ENGINEERING_DECISIONS.md). The bank workflow now connects the exact simulator, offline investigation, evidence review, controlled Mirror experiments and Oracle research records. Neural ranking remains experimental and disabled.
 
 ### Planned Core Pipeline
 
@@ -211,11 +226,9 @@ The project is structured into clear, independently assignable ownership areas:
 
 ## Quickstart & Local Setup
 
-### 1. Environment Configuration
+### 1. Environment configuration
 
-```bash
-cp .env.example .env
-```
+The local synthetic demo requires no environment file. Keep server credentials outside the frontend.
 
 ### 2. Python Virtual Environment
 
@@ -226,7 +239,7 @@ source .venv/bin/activate
 # Windows PowerShell
 .venv\Scripts\Activate.ps1
 
-pip install -r requirements.txt
+python -m pip install -r requirements-phase4a.lock
 ```
 
 ### 3. Run the Docker-Free Demo (Recommended)
@@ -259,7 +272,7 @@ Neither command requires Docker or Neo4j.
 ### 4. Running Backend Locally
 
 ```bash
-uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload
+uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 Interactive API documentation will be accessible at `http://localhost:8000/docs`.
 
@@ -273,7 +286,7 @@ docker compose up --build
 
 ## Phase 3 synthetic HTTP demo
 
-Follow [installation and startup](docs/DEPLOYMENT.md) using requirements-phase3.lock. Run `python -m scripts.gateway_smoke` to exercise both synthetic fixtures over loopback without AI credentials or Docker. See the [API workflow](docs/API_ARCHITECTURE.md), [security boundaries](docs/API_SECURITY.md) and [verification record](docs/PHASE_3_VERIFICATION.md). The existing frontend does not yet present this workflow. Keep local mode on loopback and use fictional inputs only.
+Follow [installation and startup](docs/DEPLOYMENT.md) using requirements-phase4a.lock on this branch. Run `python -m scripts.gateway_smoke` to exercise both synthetic fixtures over loopback without AI credentials or Docker. See the [API workflow](docs/API_ARCHITECTURE.md), [security boundaries](docs/API_SECURITY.md) and [verification record](docs/PHASE_3_VERIFICATION.md). Keep local mode on loopback and use fictional inputs only.
 
 ## Phase 4A offline investigation
 

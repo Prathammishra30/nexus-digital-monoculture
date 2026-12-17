@@ -1,5 +1,6 @@
 """Read-only research metadata and fixed-budget, non-neural public search."""
 
+import json
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
@@ -8,7 +9,7 @@ from pydantic import BaseModel, ConfigDict
 from ai_engine.aegis import Budget, Gate
 from ai_engine.cortex import Request
 from ai_engine.oracle.ranking import rank
-from ai_engine.oracle.registry import benchmark, card
+from ai_engine.oracle.registry import ROOT, benchmark, card
 from backend.services.gateway import require
 
 from .cortex import Report, context, run
@@ -48,7 +49,14 @@ def status(ctx: Scope):
 
 @router.get("/model-card")
 def model_card(ctx: Scope):
-    return card()
+    info = card()
+    rows = json.loads((ROOT / "manifest.json").read_bytes())["graphs"]
+    checkpoint = ROOT / (info["selected"] + ".safetensors")
+    return {
+        **info,
+        "checkpoint_present": checkpoint.is_file() and not checkpoint.is_symlink(),
+        "dataset": {"graphs": len(rows), "pairs": sum(row["pairs"] for row in rows)},
+    }
 
 
 @router.get("/benchmarks")

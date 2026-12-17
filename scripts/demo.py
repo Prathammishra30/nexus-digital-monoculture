@@ -9,6 +9,7 @@ and health endpoints then exit cleanly.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import signal
 import subprocess
@@ -77,6 +78,7 @@ def main() -> int:
 
     env = os.environ.copy()
     env.setdefault("GRAPH_BACKEND", "memory")
+    env.setdefault("CORS_ORIGINS", json.dumps([f"http://{host}:{args.frontend_port}" for host in ("localhost", "127.0.0.1")]))
     env.setdefault("NEXT_PUBLIC_API_URL", f"http://127.0.0.1:{args.backend_port}/api/v1")
 
     popen_kwargs: dict = {}
@@ -98,6 +100,8 @@ def main() -> int:
         "run",
         "dev",
         "--",
+        "-H",
+        "127.0.0.1",
         "-p",
         str(args.frontend_port),
     ]

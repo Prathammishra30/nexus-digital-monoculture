@@ -5,22 +5,30 @@
   "description": "NEXUS - Digital Monoculture & Systemic Risk Observatory Frontend",
   "scripts": {
     "dev": "next dev",
+    "test": "tsx --test tests/unit.test.tsx",
+    "e2e": "playwright test",
     "build": "next build",
     "start": "next start",
     "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "5.3.2",
+    "cytoscape": "3.35.1",
+    "lucide-react": "1.93.0",
     "next": "16.5.2",
     "react": "19.2.0",
     "react-dom": "19.2.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
+    "@playwright/test": "1.66.0",
     "@types/node": "^20.11.0",
-    "@types/react": "^18.2.0",
-    "@types/react-dom": "^18.2.0",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
     "eslint": "^9.39.5",
+    "prettier": "3.10.3",
+    "tsx": "4.23.16",
     "typescript": "^5.3.3",
     "typescript-eslint": "^8.76.0"
   }

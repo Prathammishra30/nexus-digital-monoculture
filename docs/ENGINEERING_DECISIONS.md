@@ -215,3 +215,18 @@ Trace success alone cannot authorize a claim. Compare retained deterministic res
 ## Phase 4C · prefer deterministic pruning
 
 The [pair benchmark](ORACLE_EVALUATION.md) challenged attention with an MLP, deterministic structure and exhaustive labels. Simple reach alone missed backup interactions. A structural union improved ranking and pruning unaffected alternatives performed best on complete graphs. Attention added latency and lost to the MLP on NDCG. Both could exploit regularities in small, shallow synthetic graphs. Region concentration and tied labels limit generalization. Incomplete evidence produced missed high-impact combinations even after training. Exact simulation remains affordable for small graphs. Expose the shortlist as incomplete whenever the budget stops the search. Keep neural prioritization local and experimental to avoid adding a deployment dependency.
+
+## Phase 5A · what would falsify a convincing demo?
+
+| Challenge | Decision and check |
+| --- | --- |
+| Does animation prove an outage? | No. Match highlighted institution and path IDs to the exact response. Expose uncertainty and actual service lists. Catch a fabricated cascade by replaying without another request. |
+| Can the UI determine whether a backup works? | Use an isolated counterfactual. Inspect original alternative groups and shared upstreams. Verify both impact values and keep the active register unchanged. |
+| Why use AI here? | The browser needs no new AI. Cortex routes bounded questions. Aegis checks claims. Conditional and rejected claims retain their own status. A verifier failure must withhold numerical claims. |
+| Can a second role or recorded event prove independent verification? | Show the actual Challenger results when provided, tool decisions and claim evidence. Mark replay as completed. The parties share infrastructure. Role count conveys no independence guarantee. |
+| Does loss of a provider matter? | Compare actual controlled runs and identify degraded capabilities. Test unavailable verification, telemetry and ranking separately. Equal metrics establish no language equivalence. |
+| Is neural ranking preferable? | Preserve Oracle NO-GO, show measured baselines alongside the model and show unexplored pairs. A bounded optimum is unproven. No new training or client inference. |
+| What about malicious or incomplete inputs? | Render text only, preserve unknown relationships and restrict IDs and authority on the server. Test invalid files, stale snapshots, cross-session access, aborts and missing records. |
+| Can we ship and evaluate this by freeze? | Keep Pages Router, local CSS, one graph library, typed fetch and SVG. This avoids a second state framework, chart service or external availability dependency. Validate a production browser workflow with real FastAPI and keep screenshots of only synthetic data. |
+
+A successful build cannot substitute for an executed investigation. The [verification log](PHASE_5A_VERIFICATION.md) records local observations and the limits of those observations.
