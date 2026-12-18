@@ -1,5 +1,5 @@
 import dynamic from "next/dynamic";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   Landmark,
   Layers,
@@ -178,17 +178,61 @@ export function Overview({
         b.affected_institution_ids.length - a.affected_institution_ids.length,
     )
     .slice(0, 5);
+  const [selected, inspect] = useState("");
+  const [pulse, replay] = useState(0);
+  const lead = top[0];
+  function activate(id: string) {
+    inspect(id);
+    pick(id);
+    replay((i) => i + 1);
+  }
   return (
     <>
-      <Title
-        text="Systemic overview"
-        info="Explore shared dependencies and concentration across your banking network."
-      >
-        <button className="primary" onClick={() => go("Kill Switch")}>
-          <Unplug />
-          Open Kill Switch
-        </button>
-      </Title>
+      {lead ? (
+        <header className="lead">
+          <div>
+            <div className="eyeline">
+              <TriangleAlert /> Largest modeled exposure{" "}
+              {top[1]?.affected_institution_ids.length ===
+              lead.affected_institution_ids.length
+                ? " · tied"
+                : ""}
+            </div>
+            <h1>
+              {nameOf(g, lead.dependency_id)} <span>affects</span>{" "}
+              <em>
+                {lead.affected_institution_ids.length} of {total}
+              </em>{" "}
+              banks
+            </h1>
+            <p>
+              If this dependency fails,{" "}
+              {lead.unavailable_service_instance_ids.length} critical service
+              instances become unavailable in the model.
+            </p>
+          </div>
+          <button
+            className="primary"
+            onClick={() => {
+              pick(lead.dependency_id);
+              go("Kill Switch");
+            }}
+          >
+            <Unplug />
+            Investigate outage
+          </button>
+        </header>
+      ) : (
+        <Title
+          text="Systemic overview"
+          info="Explore shared dependencies and concentration across your banking network."
+        >
+          <button className="primary" onClick={() => go("Kill Switch")}>
+            <Unplug />
+            Open Kill Switch
+          </button>
+        </Title>
+      )}
       <div className="stats">
         {stats.map(({ title, value, icon: Icon, tone, sub }) => (
           <section key={title}>
@@ -217,10 +261,9 @@ export function Overview({
           </div>
           <GraphView
             graph={g}
-            onSelect={(id) => {
-              pick(id);
-              go("Synapse");
-            }}
+            selected={selected}
+            replay={pulse}
+            onSelect={activate}
           />
           <div className="foot">
             <Legend />
@@ -244,9 +287,13 @@ export function Overview({
                 <button
                   key={r.dependency_id}
                   className="rank"
+                  aria-pressed={selected === r.dependency_id}
                   onClick={() => {
-                    pick(r.dependency_id);
-                    go("Kill Switch");
+                    activate(r.dependency_id);
+                    if (matchMedia("(max-width:950px)").matches)
+                      document
+                        .querySelector(".graphPanel")
+                        ?.scrollIntoView({ block: "center" });
                   }}
                 >
                   <span className="mono">0{i + 1}</span>
@@ -324,7 +371,10 @@ export function Inspector({
   return (
     <>
       <h2>{nameOf(g, id)}</h2>
-      <code>{id}</code>
+      <details>
+        <summary>Node identifier</summary>
+        <code>{id}</code>
+      </details>
       <p>
         {clean(node.entity_type)} · {node.provenance} ·{" "}
         {node.verification_status}
@@ -346,6 +396,9 @@ export function Inspector({
       {["Upstream", "Downstream"].map((title, i) => (
         <div key={title}>
           <h3>{title}</h3>
+          {!edges.some((e) => (i ? e.target_id : e.source_id) === id) && (
+            <small>No recorded relationships</small>
+          )}
           {edges
             .filter((e) => (i ? e.target_id : e.source_id) === id)
             .map((e) => {
@@ -389,6 +442,12 @@ export function Synapse({
 }) {
   const [q, query] = useState(""),
     [filter, setFilter] = useState("");
+  const [version, bump] = useState(0);
+  function choose(next: string) {
+    query("");
+    setFilter("");
+    pick(next);
+  }
   const nodes = g.nodes.filter(
     (n) =>
       (!filter || n.entity_type === filter) &&
@@ -413,7 +472,9 @@ export function Synapse({
         <label>
           <Search />
           <input
-            placeholder="Search nodes"
+            name="search"
+            autoComplete="off"
+            placeholder="Search nodes…"
             aria-label="Search nodes"
             value={q}
             onChange={(e) => query(e.target.value)}
@@ -422,7 +483,11 @@ export function Synapse({
         <select
           aria-label="Node type"
           value={filter}
-          onChange={(e) => setFilter(e.target.value)}
+          onChange={(e) => {
+            setFilter(e.target.value);
+            pick("");
+            query("");
+          }}
         >
           <option value="">All node types</option>
           {[...new Set(g.nodes.map((n) => n.entity_type))].map((t) => (
@@ -434,7 +499,7 @@ export function Synapse({
         <select
           aria-label="Select graph node"
           value={nodes.some((n) => n.node_id === id) ? id : ""}
-          onChange={(e) => pick(e.target.value)}
+          onChange={(e) => choose(e.target.value)}
         >
           <option disabled value="">
             {nodes.length} matching nodes
@@ -445,13 +510,34 @@ export function Synapse({
             </option>
           ))}
         </select>
+        <button
+          onClick={() => {
+            choose("");
+            bump((n) => n + 1);
+          }}
+        >
+          Reset view
+        </button>
+        {!targets(g).some((n) => n.node_id === id) && (
+          <small>Select a vendor or region to simulate.</small>
+        )}
       </div>
       <div className="split">
         <section className="graphPanel large">
           <div className="panelHead">
             <Legend />
           </div>
-          <GraphView graph={g} selected={id} filter={filter} onSelect={pick} />
+          <GraphView
+            key={version}
+            graph={g}
+            selected={id}
+            filter={filter}
+            onSelect={(next) => {
+              setFilter("");
+              query("");
+              pick(next);
+            }}
+          />
           <div className="foot">
             <small>
               Solid arrow · required | Dots · alternatives | Dashes · unknown |
@@ -461,7 +547,7 @@ export function Synapse({
         </section>
         <section className="inspector">
           <h3>Node inspector</h3>
-          <Inspector g={g} id={id} pick={pick} />
+          <Inspector g={g} id={id} pick={choose} />
         </section>
       </div>
     </>
@@ -487,6 +573,7 @@ export function Impact({ data }: { data: Simulation }) {
   );
 }
 export function Kill({
+  speed = 1,
   g,
   id,
   pick,
@@ -500,11 +587,13 @@ export function Kill({
   id: string;
   pick: (s: string) => void;
   run: (h: number) => void;
+  speed?: number;
   result?: Envelope<Simulation>;
   go: Go;
   busy: boolean;
   reset: () => void;
 }) {
+  const [replay, again] = useState(0);
   const [hours, setHours] = useState(result?.findings.duration_hours ?? 12),
     [step, setStep] = useState(0),
     [paused, pause] = useState(false);
@@ -516,20 +605,22 @@ export function Kill({
   useEffect(() => {
     pause(false);
     if (r) setHours(r.duration_hours);
-    setStep(
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches ? end : 0,
-    );
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setStep(motion.matches ? end : 0);
+    update();
+    motion.addEventListener("change", update);
+    return () => motion.removeEventListener("change", update);
   }, [result, end]);
   useEffect(() => {
     if (!r || paused || step >= end) return;
-    const timer = setTimeout(() => setStep(step + 1), 650);
+    const timer = setTimeout(() => setStep(step + 1), 770 / speed);
     return () => clearTimeout(timer);
-  }, [r, paused, step, end]);
+  }, [r, paused, step, end, speed]);
   return (
     <>
       <Title
         text="Kill Switch"
-        info="Simulate a dependency failure without changing the live snapshot."
+        info="Hypothetical outage · the active register stays unchanged."
       />
       <div className="tools">
         <label>
@@ -550,6 +641,10 @@ export function Kill({
           Duration (hours)
           <input
             type="number"
+            name="duration"
+            autoComplete="off"
+            aria-invalid={!Number.isInteger(hours) || hours < 1 || hours > 8760}
+            aria-describedby="duration-rule"
             min={1}
             max={8760}
             disabled={busy}
@@ -560,6 +655,7 @@ export function Kill({
             }}
           />
         </label>
+        <small id="duration-rule">1–8,760 whole hours</small>
         <button
           className="danger"
           disabled={
@@ -578,6 +674,7 @@ export function Kill({
             </button>
             <button
               onClick={() => {
+                again((k) => k + 1);
                 setStep(
                   window.matchMedia("(prefers-reduced-motion: reduce)").matches
                     ? end
@@ -598,6 +695,12 @@ export function Kill({
         <section className="graphPanel large">
           <div className="panelHead">
             <h2>{r ? "Impact replay" : "Dependency preview"}</h2>
+            {r && (
+              <small role="status">
+                Path depth {step} / {end} ·{" "}
+                {step === end ? "Complete" : paused ? "Paused" : "Replaying"}
+              </small>
+            )}
             <Legend impact={!!r} />
           </div>
           <GraphView
@@ -605,10 +708,17 @@ export function Kill({
             selected={id}
             result={r}
             step={step}
-            onSelect={(n) => {
-              if (!busy && !r && targets(g).some((t) => t.node_id === n))
-                pick(n);
-            }}
+            paused={paused}
+            replay={replay}
+            speed={speed}
+            onSelect={
+              r
+                ? undefined
+                : (n) => {
+                    if (!busy && !r && targets(g).some((t) => t.node_id === n))
+                      pick(n);
+                  }
+            }
           />
           <div className="foot">
             <small>
@@ -625,7 +735,15 @@ export function Kill({
             <>
               <Tag tone="red">Modeled outage</Tag>
               <h2>{nameOf(g, id)}</h2>
-              <p>{r.limitations.join(" ")}</p>
+              <p>
+                {r.affected_institution_ids.length} institutions lose service
+                over this {r.duration_hours} h scenario. Weighted impact sums
+                the criticality of unavailable services.
+              </p>
+              <details>
+                <summary>Model limitations</summary>
+                {r.limitations.join(" ")}
+              </details>
               <button className="primary" onClick={() => go("Mitigation")}>
                 Compare mitigation
                 <ArrowUpRight />
@@ -633,6 +751,7 @@ export function Kill({
               {[
                 ["Affected institutions", r.affected_institution_ids],
                 ["Unavailable services", r.unavailable_service_instance_ids],
+                ["Critical services", r.critical_service_instance_ids],
                 [
                   "Indeterminate services",
                   r.indeterminate_service_instance_ids,
@@ -700,6 +819,40 @@ export function Backup({
 }) {
   const [inspected, inspect] = useState("");
   const pair = m?.result.findings.comparisons[0];
+  const service = pair?.restored_service_ids.find(
+    (id) =>
+      id === "service:demo:upi" &&
+      pair.baseline.unavailable_service_instance_ids.includes(id) &&
+      !pair.modified.unavailable_service_instance_ids.includes(id),
+  );
+  const [pulse, repeat] = useState(0);
+  const modified = useMemo(() => {
+    if (
+      !service ||
+      !m ||
+      !m.graph.nodes.some((n) => n.node_id === "vendor:independent")
+    )
+      return;
+    const template = m.graph.edges.find(
+      (e) => e.source_id === service && e.semantics === "ALTERNATIVE",
+    );
+    if (!template) return;
+    // Projection of the fixed complete-v2 intervention. Never written to the evidence graph.
+    return {
+      ...m.graph,
+      edges: [
+        ...m.graph.edges,
+        {
+          ...template,
+          edge_id: "proposal:independent",
+          target_id: "vendor:independent",
+          readiness: "READY",
+          verification_status: "HYPOTHETICAL",
+          evidence_ids: [],
+        },
+      ],
+    };
+  }, [service, m]);
   return (
     <>
       <Title
@@ -723,12 +876,12 @@ export function Backup({
               <h2>Both providers share a region</h2>
               {[m.common.primary_path, m.common.backup_path].map((path) => (
                 <p className="path" key={path.node_ids.join()}>
-                  {path.node_ids.join(" → ")}
+                  {path.node_ids.map((id) => nameOf(m.graph, id)).join(" → ")}
                 </p>
               ))}
               <p>
                 Both declared paths fail when{" "}
-                {m.common.shared_upstream_dependency_id} fails.
+                {nameOf(m.graph, m.common.shared_upstream_dependency_id)} fails.
               </p>
             </section>
             <section>
@@ -747,7 +900,22 @@ export function Backup({
                     : "No verified improvement"}
               </Tag>
               <h2>Hypothetical independent provider</h2>
-              <p className="path">{pair.explanation}</p>
+              <h2 className="green">
+                Weighted impact {pair.baseline.criticality_weighted_impact} →{" "}
+                {pair.modified.criticality_weighted_impact}
+              </h2>
+              <p>
+                {pair.impact_reduction} points removed ·{" "}
+                {pair.restored_service_ids.length}{" "}
+                {pair.restored_service_ids.length === 1
+                  ? "service"
+                  : "services"}{" "}
+                restored
+              </p>
+              <details>
+                <summary>Calculation</summary>
+                {pair.explanation}
+              </details>
               <small>
                 Assumes a ready alternative outside the failed region.
               </small>
@@ -756,6 +924,46 @@ export function Backup({
                 untested.
               </p>
             </section>
+          </div>
+          <div className="split equal compare">
+            <section className="graphPanel">
+              <div className="panelHead">
+                <h2>Before · common failure</h2>
+              </div>
+              <GraphView
+                graph={m.graph}
+                result={pair.baseline}
+                selected={m.common.shared_upstream_dependency_id}
+                step={Math.max(
+                  1,
+                  ...pair.baseline.dependency_paths.map(
+                    (p) => p.edge_ids.length,
+                  ),
+                )}
+              />
+              <div className="foot">
+                Red paths · unavailable under region failure
+              </div>
+            </section>
+            {modified && (
+              <section className="graphPanel">
+                <div className="panelHead">
+                  <h2>After · proposed alternative</h2>
+                  <button onClick={() => repeat((i) => i + 1)}>
+                    Replay recovery
+                  </button>
+                </div>
+                <GraphView
+                  graph={modified}
+                  selected={service}
+                  recovery="vendor:independent"
+                  replay={pulse}
+                />
+                <div className="foot">
+                  Star · restored UPI via the proposed dotted route
+                </div>
+              </section>
+            )}
           </div>
           <section>
             <h2>Before · shared region failure</h2>

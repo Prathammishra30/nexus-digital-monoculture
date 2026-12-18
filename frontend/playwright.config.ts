@@ -8,7 +8,10 @@ export default defineConfig({
   workers: 1,
   use: {
     baseURL,
-    channel: process.env.PW_CHANNEL || undefined,
+    browserName: process.env.PW_BROWSER === "firefox" ? "firefox" : "chromium",
+    channel: process.env.PW_BROWSER
+      ? undefined
+      : process.env.PW_CHANNEL || undefined,
     viewport: { width: 1920, height: 1080 },
   },
   webServer: [

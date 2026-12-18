@@ -15,14 +15,20 @@ import { Title, Tag, Empty, Impact, EvidenceList, type Go } from "./Visual";
 import { Resource, Regulation, PairsTable } from "./Intelligence";
 
 export function Risk({
+  pick,
   w,
   go,
   pairs,
 }: {
+  pick: (id: string) => void;
   w: Workspace;
   go: Go;
   pairs?: Pairs;
 }) {
+  function inspect(id: string) {
+    pick(id);
+    go("Synapse");
+  }
   const [g, s] = [w.graph, w.summary];
   return (
     <>
@@ -47,24 +53,48 @@ export function Risk({
               <summary>
                 {h.service_category} · {h.denominator} allocations{" "}
                 <b>{h.hhi === null ? "Unknown" : h.hhi.toFixed(0)}</b>
+                {h.hhi !== null && (
+                  <span className="meter">
+                    <i style={{ width: h.hhi / 100 + "%" }} />
+                  </span>
+                )}
               </summary>
+              {h.hhi !== null && (
+                <p>
+                  {h.allocations
+                    .map(
+                      (a) =>
+                        "(" +
+                        a.service_instance_count +
+                        "/" +
+                        h.denominator +
+                        " × 100)²",
+                    )
+                    .join(" + ")}{" "}
+                  ≈ {h.hhi.toFixed(1)}
+                </p>
+              )}
               {h.allocations.map((a) => (
-                <p key={a.vendor_id}>
+                <button
+                  className="item"
+                  onClick={() => inspect(a.vendor_id)}
+                  key={a.vendor_id}
+                >
                   {nameOf(g, a.vendor_id)} · {a.service_instance_count} /{" "}
                   {h.denominator} ({a.share_percent.toFixed(1)}%)
-                </p>
+                </button>
               ))}
             </details>
           ))}
           <h3>Share of critical services by vendor</h3>
           <p>Criticality ≥ 4 · verified direct primaries only</p>
           {Object.entries(s.critical_allocations).map(([id, [n, d, p]]) => (
-            <div className="line row" key={id}>
+            <button className="item row" key={id} onClick={() => inspect(id)}>
               {nameOf(g, id)}
               <b>
                 {n}/{d} · {p === null ? "Unknown" : p.toFixed(1) + "%"}
               </b>
-            </div>
+            </button>
           ))}
         </section>
         <section>
@@ -78,7 +108,13 @@ export function Risk({
                 <b>{t.affected_institution_ids.length} institutions</b>
               </summary>
               <p>
-                Application threshold · {t.threshold_institutions} institutions
+                <button
+                  className="link"
+                  onClick={() => inspect(t.dependency_id)}
+                >
+                  View in Synapse
+                </button>{" "}
+                · Threshold · {t.threshold_institutions} institutions
               </p>
               <p>
                 {t.affected_institution_ids
@@ -126,7 +162,7 @@ export function Sources({
       />
       <div className="notice orange">
         Do not upload confidential banking data. This demonstration uses
-        temporary in-memory sessions.
+        temporary sessions. Loading replaces the active workspace.
       </div>
       <div className="split equal">
         <section>
@@ -137,7 +173,17 @@ export function Sources({
             appear in this workspace.
           </p>
           <div className="chips">
-            <button disabled={busy} className="primary" onClick={() => load()}>
+            <button
+              disabled={busy}
+              className="primary"
+              onClick={() => {
+                if (
+                  w.dataset === "register-v1" ||
+                  confirm("Replace this upload with the sample?")
+                )
+                  load();
+              }}
+            >
               Load synthetic sample
             </button>
             <a className="btn" href={BASE + "/register/sample.csv"} download>
@@ -154,12 +200,25 @@ export function Sources({
                 CSV or JSON array · 80 rows maximum · 64 KiB. Use the sample
                 headers. A valid upload starts a separate session.
               </p>
-              <input
-                aria-label="Register file"
-                type="file"
-                accept=".csv,.json"
-                onChange={(e) => set(e.target.files?.[0])}
-              />
+              <div
+                className="drop"
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (!busy) set(e.dataTransfer.files[0]);
+                }}
+              >
+                Drop one register or choose a file
+                <input
+                  name="register"
+                  disabled={busy}
+                  aria-label="Register file"
+                  type="file"
+                  accept=".csv,.json"
+                  onChange={(e) => set(e.target.files?.[0])}
+                />
+                {file && <small>Selected · {file.name}</small>}
+              </div>
               <button disabled={!file || busy} onClick={() => load(file)}>
                 <Upload />
                 Validate and load
@@ -209,6 +268,7 @@ export function Reports({
   download: (fn: (s: AbortSignal) => Promise<void>) => void;
   busy: boolean;
 }) {
+  const [saved, mark] = useState("");
   const [useBackup, choose] = useState(!sim && !!m);
   const result = useBackup ? m?.result : sim;
   const api = useBackup ? m?.api : w.api;
@@ -221,10 +281,24 @@ export function Reports({
         info="Scenario-specific findings and relevant regulatory considerations."
       />
       <div className="chips">
-        <button disabled={!sim} onClick={() => choose(false)}>
+        <button
+          disabled={!sim}
+          aria-pressed={!useBackup}
+          onClick={() => {
+            mark("");
+            choose(false);
+          }}
+        >
           Register outage
         </button>
-        <button disabled={!m} onClick={() => choose(true)}>
+        <button
+          disabled={!m}
+          aria-pressed={useBackup}
+          onClick={() => {
+            mark("");
+            choose(true);
+          }}
+        >
           Backup fixture
         </button>
       </div>
@@ -254,12 +328,14 @@ export function Reports({
                       {report.result.dataset_id}
                     </Tag>
                     <div className="chips">
+                      <button onClick={() => window.print()}>Print</button>
                       {["html", "json"].map((format) => (
                         <button
                           disabled={busy}
                           key={format}
                           onClick={() =>
-                            download(async (s) =>
+                            download(async (s) => {
+                              mark("");
                               save(
                                 await api.request<Blob>(
                                   path + "&format=" + format,
@@ -268,8 +344,11 @@ export function Reports({
                                   true,
                                 ),
                                 "nexus-report." + format,
-                              ),
-                            )
+                              );
+                              mark(
+                                format.toUpperCase() + " download requested.",
+                              );
+                            })
                           }
                         >
                           <Download />
@@ -278,7 +357,13 @@ export function Reports({
                       ))}
                     </div>
                   </div>
-                  <h2>Failure of {before.failed_dependency_ids.join(", ")}</h2>
+                  <div role="status">{saved}</div>
+                  <h2>
+                    Failure of{" "}
+                    {before.failed_dependency_ids
+                      .map((id) => nameOf(useBackup ? m!.graph : w.graph, id))
+                      .join(", ")}
+                  </h2>
                   <code>{result.snapshot_hash}</code>
                   <Impact data={before} />
                   {pair && (

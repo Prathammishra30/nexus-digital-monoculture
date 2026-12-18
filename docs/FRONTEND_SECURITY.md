@@ -1,4 +1,4 @@
-# Phase 5A browser security
+# Phase 5B.4 browser security
 
 Use fictional data exclusively. The demo has no bank identity proof, SSO, durable tenant isolation, managed deletion, production monitoring or independent security certification. Keep LOCAL_DEMO bound to loopback. PUBLIC_DEMO must be sample-only. No public deployment was performed.
 
@@ -15,3 +15,8 @@ Use fictional data exclusively. The demo has no bank identity proof, SSO, durabl
 The guide, shell and Playwright suite work with the default offline planner. External planning requires deliberate server configuration. Keep it disabled in confidential or offline rehearsals. The UI only presents recorded action summaries. Console assertions allow expected failures in explicit negative tests. Captures use synthetic snapshots. Never retain browser traces, headers or screenshots of sensitive data in the repository.
 
 Before any real deployment review the threat model, restrict network exposure, add authenticated user and tenant boundaries, enforce TLS, design a CSP for the deployed Next.js runtime, review data retention and incident response, and test independent rate limiting. An error boundary, local secret scan and dependency audits cannot establish banking security.
+## Review scope
+
+The development rewrite sends only /api/v1 paths to the fixed loopback gateway. Production expects an explicit public API base at build time or a trusted same-origin gateway. Set CORS to precise frontend origins. Robots metadata reduces indexing and offers no access control. The drawer, shortcut handler and hash reader do not grant permissions.
+
+The only added direct package is the development-only Playwright axe integration. The test context uses synthetic input. Keep generated video, logs and credentials out of source control. See [checks](PHASE_5B4_VERIFICATION.md).

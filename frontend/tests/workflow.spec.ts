@@ -3,7 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 const btn = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true });
 const nav = (p: Page, name: string) =>
-  p.locator("nav").getByRole("button", { name, exact: true }).click();
+  p.locator("nav").getByRole("link", { name, exact: true }).click();
 const graph = (p: Page) => p.locator('.canvas[data-count="90"]');
 const shot = async (p: Page, name: string) => {
   await expect(p.locator("main").getByRole("alert")).toHaveCount(0);
@@ -21,7 +21,11 @@ const shot = async (p: Page, name: string) => {
   ).toBeLessThanOrEqual(0);
   if (process.env.NEXUS_CAPTURE)
     await p.screenshot({
-      path: "../docs/screenshots/" + name + ".png",
+      path:
+        (process.env.NEXUS_CAPTURE_DIR || "../docs/screenshots") +
+        "/" +
+        name +
+        ".png",
       animations: "disabled",
     });
 };
@@ -68,6 +72,8 @@ test("register, actual propagation, mitigation and report", async ({
   await shot(p, "overview");
   await nav(p, "Synapse");
   await expect(graph(p)).toBeVisible();
+  await btn(p, "Reset view").click();
+  await shot(p, "synapse-empty");
   const select = p.getByLabel("Select graph node");
   const id = await select.locator("option").nth(1).getAttribute("value");
   const selectedAt = Date.now();
@@ -81,6 +87,7 @@ test("register, actual propagation, mitigation and report", async ({
   await expect(graph(p)).toBeVisible();
   await shot(p, "synapse");
   await btn(p, "Simulate selection").click();
+  await shot(p, "kill-before");
   const response = p.waitForResponse("**/simulate/kill");
   const t = Date.now();
   await btn(p, "Run simulation").evaluate((b: HTMLButtonElement) => {
@@ -134,7 +141,9 @@ test("register, actual propagation, mitigation and report", async ({
   await expect(p.getByText("Both providers share a region")).toBeVisible();
   await expect(p.locator(".impact strong").nth(3)).toHaveText("5");
   await expect(p.locator(".impact strong").nth(8)).toHaveText("0");
-  await expect(p.locator('.canvas[data-links="6"]')).toBeVisible();
+  await expect(p.locator('.canvas[data-links="6"]')).toHaveCount(2);
+  await expect(p.locator('.compare .canvas[data-links="6"]')).toBeVisible();
+  await expect(p.locator('.compare .canvas[data-links="7"]')).toBeVisible();
   await expect(p.locator(".inspector")).toContainText("ALTERNATIVE");
   await shot(p, "mitigation");
   await p.evaluate(() =>
@@ -144,6 +153,11 @@ test("register, actual propagation, mitigation and report", async ({
   await nav(p, "Reports");
   await expect(btn(p, "Export HTML")).toBeVisible();
   await shot(p, "reports");
+  if (process.env.NEXUS_CAPTURE && !process.env.PW_BROWSER) {
+    await p.emulateMedia({ media: "print" });
+    await shot(p, "report-print");
+    await p.emulateMedia({ media: "screen" });
+  }
   const download = p.waitForEvent("download");
   await btn(p, "Export HTML").click();
   const report = await download;
@@ -213,6 +227,8 @@ test("guided transitions, reduced motion, reset and laptop width", async ({
   await p.goto("/");
   await expect(graph(p)).toBeVisible();
   await btn(p, "Demo Mode").click();
+  await expect(p.locator(".guide")).toBeVisible();
+  await shot(p, "recording");
   for (let step = 1; step <= 9; step++) {
     await expect(p.locator(".guide")).toContainText(step + " / 9");
     expect(
@@ -226,12 +242,14 @@ test("guided transitions, reduced motion, reset and laptop width", async ({
       await expect(p.locator("main")).toContainText("FALLBACK_DETERMINISTIC");
     if (step < 9) await btn(p, "Next").click();
   }
-  await expect(p.locator("main")).toContainText("NO-GO");
+  await expect(btn(p, "Export HTML")).toBeVisible();
   await btn(p, "Back").click();
   await expect(p.locator(".guide")).toContainText("8 / 9");
   await btn(p, "Reset demo").click();
   await expect(p.locator(".guide")).toContainText("1 / 9");
   await btn(p, "Exit").click();
+  await nav(p, "Oracle");
+  await expect(p.locator("main")).toContainText("NO-GO");
   await nav(p, "Aegis");
   await expect(p.locator("main")).toContainText("No investigation");
 });

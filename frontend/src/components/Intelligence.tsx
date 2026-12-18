@@ -2,6 +2,8 @@ import { useEffect, useState, useMemo } from "react";
 import { ArrowRight, ShieldCheck, Workflow, Play } from "lucide-react";
 import {
   clean,
+  nameOf,
+  type Model,
   message,
   type Run,
   type Workspace,
@@ -52,7 +54,8 @@ export function Resource<T>({
     );
   return data ? <>{children(data)}</> : <p role="status">Loading records…</p>;
 }
-export function Timeline({ events }: { events: Span[] }) {
+export function Timeline({ events, w }: { events: Span[]; w?: Workspace }) {
+  const [open, toggle] = useState("");
   return (
     <section>
       <div className="panelHead">
@@ -65,7 +68,14 @@ export function Timeline({ events }: { events: Span[] }) {
       <div className="scroller">
         {!events.length && <Empty>No recorded spans.</Empty>}
         {events.map((e) => (
-          <details key={e.span_id} className={e.parent_span_id ? "nested" : ""}>
+          <details
+            onToggle={(x) => {
+              if (x.currentTarget.open) toggle(e.span_id);
+            }}
+            name="recorded-span"
+            key={e.span_id}
+            className={e.parent_span_id ? "nested" : ""}
+          >
             <summary>
               <span>
                 {clean(e.tool || e.operation || e.provider || e.agent)}
@@ -83,6 +93,9 @@ export function Timeline({ events }: { events: Span[] }) {
                   ? "Authorized"
                   : "Denied"}
             </p>
+            {w && open === e.span_id && !!e.evidence_ids?.length && (
+              <Stage w={w} event={e} />
+            )}
             {e.evidence_ids?.map((id) => (
               <code key={id}>{id}</code>
             ))}
@@ -92,9 +105,38 @@ export function Timeline({ events }: { events: Span[] }) {
     </section>
   );
 }
+function Stage({ w, event }: { w: Workspace; event: Span }) {
+  const related = w.graph.nodes.filter((n) =>
+    n.evidence_ids.some((id) => event.evidence_ids?.includes(id)),
+  );
+  const [id, set] = useState(related[0]?.node_id);
+  return id ? (
+    <>
+      <label>
+        Linked evidence · {related.length} nodes
+        <select value={id} onChange={(e) => set(e.target.value)}>
+          {related.map((n) => (
+            <option key={n.node_id} value={n.node_id}>
+              {nameOf(w.graph, n.node_id)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <GraphView
+        graph={w.graph}
+        selected={id}
+        intent="agent"
+        onSelect={(next) => {
+          if (related.some((n) => n.node_id === next)) set(next);
+        }}
+      />
+    </>
+  ) : null;
+}
 export const outageQ =
   "What happens if Shared TSP C becomes unavailable for 12 hours?";
 export function Cases({
+  pick,
   w,
   r,
   ask,
@@ -108,6 +150,7 @@ export function Cases({
   busy: boolean;
   go: Go;
   aegis: boolean;
+  pick: (id: string) => void;
 }) {
   const questions = [
     "Which single vendor creates the largest exposure?",
@@ -116,7 +159,13 @@ export function Cases({
     "Find consequential combinations of dependency failures.",
     "Which RBI clauses are relevant?",
   ];
-  const [q, set] = useState(questions[0]);
+  const [q, set] = useState(r?.question || questions[0]);
+  function human(text: string) {
+    return text.replace(
+      /(?:institution|vendor|region|sub_vendor|service):[\w:-]+/g,
+      (id) => nameOf(w.graph, id),
+    );
+  }
   const refs = r?.claims.flatMap((c) => c.evidence_ids) || [];
   return (
     <>
@@ -136,7 +185,11 @@ export function Cases({
         )}
       </Title>
       {!aegis ? (
-        <section>
+        <section className="prompt">
+          <div className="row">
+            <h2>Ask about your network</h2>
+            <Tag tone="purple">{w.provider}</Tag>
+          </div>
           <form
             className="tools"
             onSubmit={(e) => {
@@ -144,7 +197,10 @@ export function Cases({
               ask(q);
             }}
           >
-            <input
+            <textarea
+              rows={2}
+              name="question"
+              autoComplete="off"
               className="question"
               aria-label="Investigation question"
               required
@@ -158,7 +214,12 @@ export function Cases({
           </form>
           <div className="chips">
             {questions.map((x, i) => (
-              <button key={x} title={x} onClick={() => set(x)}>
+              <button
+                key={x}
+                title={x}
+                aria-pressed={q === x}
+                onClick={() => set(x)}
+              >
                 {
                   [
                     "Largest exposure",
@@ -189,12 +250,17 @@ export function Cases({
                 <Tag>{clean(r.status)}</Tag>
               </div>
               <h3>Recorded result</h3>
-              <h2>{r.summary || "Investigation result"}</h2>
+              {r.question && <p>{r.question}</p>}
+              <h2>{human(r.summary) || "Investigation result"}</h2>
               <p>
                 {r.tool_calls} tool calls · {r.duration_ms.toFixed(0)} ms ·{" "}
                 {r.telemetry} telemetry
               </p>
-              <code>{r.investigation_id}</code>
+              <details>
+                <summary>Investigation & snapshot</summary>
+                <code>{r.investigation_id}</code>
+                <code>{r.snapshot_hash}</code>
+              </details>
               {r.limitations.map((t) => (
                 <p key={t}>{t}</p>
               ))}
@@ -234,7 +300,29 @@ export function Cases({
                       {c.status}
                     </Tag>
                   </summary>
+                  <p>
+                    {human(c.subject)} · {clean(c.metric)} in {c.unit} for this
+                    investigation snapshot
+                  </p>
+                  {w.graph.nodes
+                    .filter(
+                      (n) =>
+                        n.node_id === c.subject ||
+                        c.subject.split(" + ").includes(n.node_id),
+                    )
+                    .map((n) => (
+                      <button
+                        key={n.node_id}
+                        onClick={() => {
+                          pick(n.node_id);
+                          go("Synapse");
+                        }}
+                      >
+                        Inspect {nameOf(w.graph, n.node_id)}
+                      </button>
+                    ))}
                   <code>{c.subject}</code>
+                  <code>{r.snapshot_hash}</code>
                   <EvidenceList
                     items={w.graph.evidence.filter((e) =>
                       c.evidence_ids.includes(e.evidence_id),
@@ -259,7 +347,7 @@ export function Cases({
                 />
               </section>
             )}
-            <Timeline events={r.events} />
+            <Timeline w={w} events={r.events} />
           </div>
         </div>
       )}
@@ -365,7 +453,7 @@ export function Reflection({
           <p>Load the synthetic register first.</p>
         )}
       </section>
-      {exp && <ExperimentView x={exp} />}
+      {exp && picked === exp.experiment_id && <ExperimentView x={exp} />}
       <Resource
         key={exp?.fault.investigation_id}
         load={async (s) => {
@@ -394,7 +482,7 @@ export function Reflection({
           <div className="split">
             <section className="graphPanel">
               <div className="panelHead">
-                <h2>Intelligence dependencies</h2>
+                <h2>AI dependencies</h2>
                 <Tag>Configuration & observations</Tag>
               </div>
               <MirrorGraph g={g} choose={choose} node={node} />
@@ -486,7 +574,7 @@ function MirrorGraph({
 function ExperimentView({ x }: { x: Experiment }) {
   const a = x.comparison;
   return (
-    <section>
+    <section className="experiment">
       <div className="row wrap">
         <h2>{clean(x.experiment_id)} · recorded trial</h2>
         <Tag tone={a.equal ? "green" : "orange"}>
@@ -547,6 +635,7 @@ export function Oracle({
   busy: boolean;
   pairs?: Pairs;
 }) {
+  const [method, setMethod] = useState("gfsrt");
   const [split, change] = useState("test");
   return (
     <>
@@ -582,9 +671,7 @@ export function Oracle({
                 Research records incomplete. Neural ranking remains disabled.
               </section>
             );
-          const max = Math.max(
-            ...model.history.flatMap((r) => [r.train, r.validation]),
-          );
+
           return (
             <>
               <section>
@@ -629,7 +716,18 @@ export function Oracle({
                   {Object.entries(bench.splits[split].summary)
                     .sort((a, b) => b[1].recall.mean - a[1].recall.mean)
                     .map(([k, v]) => (
-                      <div key={k} className="bench">
+                      <button
+                        key={k}
+                        className="bench"
+                        title={
+                          k +
+                          " · " +
+                          (v.recall.mean * 100).toFixed(2) +
+                          "% mean recall"
+                        }
+                        aria-pressed={method === k}
+                        onClick={() => setMethod(k)}
+                      >
                         <div className="row">
                           {k}
                           <small>{v.total_ms.mean.toFixed(2)} ms</small>
@@ -643,8 +741,15 @@ export function Oracle({
                             }}
                           />
                         </div>
-                      </div>
+                      </button>
                     ))}
+                  <p aria-live="polite">
+                    {method} · mean runtime{" "}
+                    {bench.splits[split].summary[method]?.total_ms.mean.toFixed(
+                      2,
+                    )}{" "}
+                    ms
+                  </p>
                 </section>
                 <section>
                   <h2>
@@ -675,30 +780,7 @@ export function Oracle({
                     ))}
                   </details>
                   <h3>Loss by epoch</h3>
-                  <svg
-                    className="chart"
-                    viewBox="0 0 500 128"
-                    role="img"
-                    aria-label="Training and validation loss"
-                  >
-                    <title>Loss history</title>
-                    {(["train", "validation"] as const).map((k) => (
-                      <polyline
-                        key={k}
-                        stroke={k === "train" ? "#36d9ef" : "#a78bfa"}
-                        strokeWidth="2"
-                        fill="none"
-                        points={model.history
-                          .map((r, i) =>
-                            [
-                              (i * 496) / (model.history.length - 1) + 2,
-                              125 - (120 * r[k]) / max,
-                            ].join(","),
-                          )
-                          .join(" ")}
-                      />
-                    ))}
-                  </svg>
+                  <Loss model={model} />
                   <div className="row">
                     <span className="cyan">Training</span>
                     <span className="purple">Validation</span>
@@ -719,6 +801,90 @@ export function Oracle({
           );
         }}
       </Resource>
+    </>
+  );
+}
+function Loss({ model }: { model: Model }) {
+  const { history, best_epoch } = model;
+  const [selected, select] = useState(
+    Math.max(0, Math.min(history.length - 1, best_epoch - 1)),
+  );
+  const max = Math.max(
+    ...history.flatMap((r) => [r.train, r.validation]),
+    0.00001,
+  );
+  const x = (i: number) => 30 + (450 * i) / Math.max(1, history.length - 1);
+  const y = (n: number) => 138 - (120 * n) / max;
+  return (
+    <>
+      <svg
+        className="chart"
+        viewBox="0 0 500 164"
+        role="img"
+        aria-label="Training and validation loss"
+        onPointerMove={(e) => {
+          if (e.pointerType === "mouse")
+            select(
+              Math.max(
+                0,
+                Math.min(
+                  history.length - 1,
+                  Math.round(
+                    (((e.nativeEvent.offsetX * 500) /
+                      e.currentTarget.clientWidth -
+                      30) *
+                      (history.length - 1)) /
+                      450,
+                  ),
+                ),
+              ),
+            );
+        }}
+      >
+        <text x={0} y={14} fill="currentColor">
+          {max.toFixed(2)}
+        </text>
+        <text x={5} y={138} fill="currentColor">
+          0
+        </text>
+        <path
+          d={"M" + x(best_epoch - 1) + " 14v128"}
+          stroke="#f5b85a"
+          strokeDasharray="4 3"
+        />
+        {(["train", "validation"] as const).map((k) => (
+          <g key={k} stroke={k === "train" ? "#38d9f5" : "#b699ff"}>
+            <polyline
+              strokeWidth="2.5"
+              fill="none"
+              points={history.map((r, i) => x(i) + "," + y(r[k])).join(" ")}
+            />
+            <circle
+              key={selected}
+              cx={x(selected)}
+              cy={y(history[selected][k])}
+              r={5}
+              fill="currentColor"
+            />
+          </g>
+        ))}
+      </svg>
+      <label>
+        Epoch {selected + 1} / {history.length}
+        <input
+          className="epoch"
+          type="range"
+          min="1"
+          max={history.length}
+          value={selected + 1}
+          onChange={(e) => select(Number(e.target.value) - 1)}
+        />
+      </label>
+      <div className="row">
+        <b>{history[selected].train.toFixed(5)}</b>
+        <b>{history[selected].validation.toFixed(5)}</b>
+        <button onClick={() => select(best_epoch - 1)}>Best epoch</button>
+      </div>
     </>
   );
 }
