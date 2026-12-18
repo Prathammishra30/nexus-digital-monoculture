@@ -1,0 +1,147 @@
+--- privacy
+4 policies, zero cookies, storage entries, databases, cache names and unexpected origins at checkpoints
+  ok 1 tests\privacy.test.ts:3:1 › production policy links, storage, network and revocation (4.0s)
+  1 passed (10.9s)
+--- foxprivacy
+4 policies, zero cookies, storage entries, databases, cache names and unexpected origins at checkpoints
+  ok 1 tests\privacy.test.ts:3:1 › production policy links, storage, network and revocation (6.3s)
+  1 passed (11.3s)
+--- wkprivacy
+4 policies, zero cookies, storage entries, databases, cache names and unexpected origins at checkpoints
+  ok 1 tests\privacy.test.ts:3:1 › production policy links, storage, network and revocation (5.3s)
+  1 passed (10.4s)
+--- repeat
+Tour guided verification 1 3594 11065474 20508790 1 []
+  ok  1 tests\observatory.spec.ts:100:7 › rehearsals › guided verification 1 (3.7s)
+Tour guided verification 2 3215 11369225 21935236 1 []
+  ok  2 tests\observatory.spec.ts:100:7 › rehearsals › guided verification 2 (3.3s)
+Tour guided verification 3 3384 11573326 21641336 1 []
+  ok  3 tests\observatory.spec.ts:100:7 › rehearsals › guided verification 3 (3.5s)
+Tour guided verification 4 3247 11541866 20740047 1 []
+  ok  4 tests\observatory.spec.ts:100:7 › rehearsals › guided verification 4 (3.3s)
+Tour guided verification 5 3094 10805088 20798391 1 []
+  ok  5 tests\observatory.spec.ts:100:7 › rehearsals › guided verification 5 (3.2s)
+Tour guided verification 6 3172 11124140 22118194 1 []
+  ok  6 tests\observatory.spec.ts:100:7 › rehearsals › guided verification 6 (3.3s)
+Tour guided verification 7 3140 11499597 21685683 1 []
+  ok  7 tests\observatory.spec.ts:100:7 › rehearsals › guided verification 7 (3.2s)
+Tour guided verification 8 3190 11492402 20670862 1 []
+  ok  8 tests\observatory.spec.ts:100:7 › rehearsals › guided verification 8 (3.3s)
+Tour guided verification 9 3045 12182884 21129518 1 []
+  ok  9 tests\observatory.spec.ts:100:7 › rehearsals › guided verification 9 (3.1s)
+Tour guided verification 10 3250 11462786 21832967 1 []
+  ok 10 tests\observatory.spec.ts:100:7 › rehearsals › guided verification 10 (3.3s)
+  10 passed (38.0s)
+--- paced
+Tour guided verification 1 150035 10829318 10194272 1 []
+  ok 1 tests\observatory.spec.ts:100:7 › rehearsals › guided verification 1 (2.5m)
+  1 passed (2.6m)
+--- mobile
+Tour guided verification 1 7739 10967265 31492779 1 []
+  ok 1 tests\observatory.spec.ts:100:7 › rehearsals › guided verification 1 (7.9s)
+  1 passed (20.3s)
+--- views
+  ok  1 tests\observatory.spec.ts:21:1 › navigation, routes, custom 404 and history (902ms)
+  ok  2 tests\observatory.spec.ts:42:1 › width matrix, keyboard and accessibility (11.5s)
+  lcp: 244,
+  cls: 0.044750733328454285,
+  fcp: 64,
+  graph: 327.1000000005588,
+  js: 271111
+Contact ms 46
+Frames [ 6.900000000000091, 7.100000000000023 ]
+  ok  3 tests\signals.spec.ts:5:1 › measure real pointer and touch contact, viewport alignment and cleanup (3.1s)
+  ok  4 tests\signals.spec.ts:120:1 › expired session rejected and fresh sample recovers (633ms)
+Select to inspector ms 22
+Simulation response ms 22.825
+Simulation to counters ms 61
+Simulation to full cascade ms 1964
+  ok  5 tests\workflow.spec.ts:53:1 › register, actual propagation, mitigation and report (6.7s)
+  ok  6 tests\workflow.spec.ts:178:1 › Cortex and Aegis, recorded Mirror experiment, Oracle research (2.6s)
+  ok  7 tests\workflow.spec.ts:222:1 › guided transitions, reduced motion, reset and laptop width (2.0s)
+  ok  8 tests\workflow.spec.ts:256:1 › verifier, telemetry and missing model trials (1.8s)
+  ok  9 tests\workflow.spec.ts:274:1 › upload limits, untrusted text and per-session isolation (3.5s)
+  ok 10 tests\workflow.spec.ts:328:1 › unauthorized, stale, unknown and foreign simulation requests (618ms)
+  ok 11 tests\workflow.spec.ts:363:1 › disconnect, malformed payload, missing benchmark and recovery (637ms)
+  ok 12 tests\workflow.spec.ts:384:1 › rapid navigation and refresh abandon pending investigations (818ms)
+  12 passed (39.7s)
+--- chrome-final
+  ok  1 tests\observatory.spec.ts:21:1 › navigation, routes, custom 404 and history (859ms)
+  ok  2 tests\observatory.spec.ts:42:1 › width matrix, keyboard and accessibility (10.6s)
+  lcp: 208,
+  cls: 0.044750733328454285,
+  fcp: 60,
+  graph: 282.6000000005588,
+  js: 271111
+Contact ms 47
+Frames [ 6.900000000000091, 7.100000000000023 ]
+  ok  3 tests\signals.spec.ts:5:1 › measure real pointer and touch contact, viewport alignment and cleanup (3.1s)
+  ok  4 tests\signals.spec.ts:120:1 › expired session rejected and fresh sample recovers (623ms)
+Select to inspector ms 20
+Simulation response ms 34.897
+Simulation to counters ms 69
+Simulation to full cascade ms 1965
+  ok  5 tests\workflow.spec.ts:53:1 › register, actual propagation, mitigation and report (5.3s)
+  ok  6 tests\workflow.spec.ts:178:1 › Cortex and Aegis, recorded Mirror experiment, Oracle research (1.4s)
+  ok  7 tests\workflow.spec.ts:222:1 › guided transitions, reduced motion, reset and laptop width (1.6s)
+  ok  8 tests\workflow.spec.ts:256:1 › verifier, telemetry and missing model trials (1.1s)
+  ok  9 tests\workflow.spec.ts:274:1 › upload limits, untrusted text and per-session isolation (3.2s)
+  ok 10 tests\workflow.spec.ts:334:1 › unauthorized, stale, unknown and foreign simulation requests (443ms)
+  ok 11 tests\workflow.spec.ts:369:1 › disconnect, malformed payload, missing benchmark and recovery (562ms)
+  ok 12 tests\workflow.spec.ts:411:1 › rapid navigation and refresh abandon pending investigations (713ms)
+  12 passed (34.3s)
+--- firefox-final
+  ok  1 tests\observatory.spec.ts:21:1 › navigation, routes, custom 404 and history (1.7s)
+  ok  2 tests\observatory.spec.ts:42:1 › width matrix, keyboard and accessibility (17.8s)
+Contact ms 67
+Frames [ 6.940000000000055, 6.960000000000036 ]
+  ok  3 tests\signals.spec.ts:5:1 › measure real pointer and touch contact, viewport alignment and cleanup (3.6s)
+  ok  4 tests\signals.spec.ts:120:1 › expired session rejected and fresh sample recovers (1.3s)
+Select to inspector ms 45
+Simulation response ms 22.09912109375
+Simulation to counters ms 60
+Simulation to full cascade ms 1997
+  ok  5 tests\workflow.spec.ts:53:1 › register, actual propagation, mitigation and report (6.1s)
+  ok  6 tests\workflow.spec.ts:178:1 › Cortex and Aegis, recorded Mirror experiment, Oracle research (1.8s)
+  ok  7 tests\workflow.spec.ts:222:1 › guided transitions, reduced motion, reset and laptop width (2.1s)
+  ok  8 tests\workflow.spec.ts:256:1 › verifier, telemetry and missing model trials (1.4s)
+  ok  9 tests\workflow.spec.ts:274:1 › upload limits, untrusted text and per-session isolation (2.0s)
+  ok 10 tests\workflow.spec.ts:334:1 › unauthorized, stale, unknown and foreign simulation requests (1.1s)
+  ok 11 tests\workflow.spec.ts:369:1 › disconnect, malformed payload, missing benchmark and recovery (820ms)
+  ok 12 tests\workflow.spec.ts:411:1 › rapid navigation and refresh abandon pending investigations (954ms)
+  12 passed (45.8s)
+--- webkit-final
+  ok  1 tests\observatory.spec.ts:21:1 › navigation, routes, custom 404 and history (1.3s)
+  ok  2 tests\observatory.spec.ts:42:1 › width matrix, keyboard and accessibility (17.0s)
+Contact ms 77
+Frames [ 16, 33 ]
+  ok  3 tests\signals.spec.ts:5:1 › measure real pointer and touch contact, viewport alignment and cleanup (2.3s)
+  ok  4 tests\signals.spec.ts:120:1 › expired session rejected and fresh sample recovers (1.1s)
+Select to inspector ms 41
+Simulation response ms 29.241
+Simulation to counters ms 108
+Simulation to full cascade ms 2043
+  ok  5 tests\workflow.spec.ts:53:1 › register, actual propagation, mitigation and report (6.8s)
+  ok  6 tests\workflow.spec.ts:178:1 › Cortex and Aegis, recorded Mirror experiment, Oracle research (2.4s)
+  ok  7 tests\workflow.spec.ts:222:1 › guided transitions, reduced motion, reset and laptop width (2.5s)
+  ok  8 tests\workflow.spec.ts:256:1 › verifier, telemetry and missing model trials (2.2s)
+  ok  9 tests\workflow.spec.ts:274:1 › upload limits, untrusted text and per-session isolation (1.9s)
+  ok 10 tests\workflow.spec.ts:334:1 › unauthorized, stale, unknown and foreign simulation requests (654ms)
+  ok 11 tests\workflow.spec.ts:369:1 › disconnect, malformed payload, missing benchmark and recovery (1.0s)
+  ok 12 tests\workflow.spec.ts:411:1 › rapid navigation and refresh abandon pending investigations (1.0s)
+  12 passed (45.0s)
+--- firefoxcheck
+  ok 1 tests\workflow.spec.ts:274:1 › upload limits, untrusted text and per-session isolation (3.0s)
+  ok 2 tests\workflow.spec.ts:369:1 › disconnect, malformed payload, missing benchmark and recovery (761ms)
+  2 passed (8.7s)
+--- webkitcheck
+  ok 1 tests\workflow.spec.ts:274:1 › upload limits, untrusted text and per-session isolation (2.0s)
+  ok 2 tests\workflow.spec.ts:369:1 › disconnect, malformed payload, missing benchmark and recovery (1.1s)
+  2 passed (7.9s)
+--- chromecheck
+  ok 1 tests\workflow.spec.ts:274:1 › upload limits, untrusted text and per-session isolation (3.2s)
+  ok 2 tests\workflow.spec.ts:369:1 › disconnect, malformed payload, missing benchmark and recovery (652ms)
+  2 passed (8.3s)
+durations [ 24, 104 ]
+  ok 1 tests\localLab.spec.ts:2:1 › local interaction and text-scale probe (1.1m)
+  1 passed (1.4m)

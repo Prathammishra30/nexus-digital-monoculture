@@ -1,0 +1,28 @@
+--- finalphase4
+SKIPPED [1] tests\unit\test_oracle_neural.py:9: could not import 'torch': No module named 'torch'
+250 passed, 1 skipped, 1 warning in 22.50s
+--- finaloracle
+254 passed, 1 warning in 26.93s
+--- architecture
+Architecture validation: OK
+--- test
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 334.9509
+--- recording
+[NEXUS] Starting backend on http://127.0.0.1:8286 (GRAPH_BACKEND=memory)
+[NEXUS] Starting frontend on http://127.0.0.1:3286
+[NEXUS] Backend /health -> HTTP 200
+[NEXUS] Frontend /      -> HTTP 200
+[NEXUS] Demo startup check PASSED (no Docker required).
+--- scripts.gateway_smoke
+CONTROLLED_EXPERIMENT mirror_provider_failure True COMPLETE
+CONTROLLED_EXPERIMENT mirror_verifier_failure None COMPLETE
+CONTROLLED_EXPERIMENT mirror_telemetry_failure True DEGRADED
+Cortex OFFLINE_DETERMINISTIC vendor:cbs-provider-a vendor:independent
+SYNTHETIC [12, 12, 38] 60 5

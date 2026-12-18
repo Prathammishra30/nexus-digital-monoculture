@@ -1,5 +1,7 @@
 # NEXUS
 
+**Local synthetic demonstration only.** Read the [Phase 5C release assessment](docs/production-readiness/final-readiness-report.md), [PowerShell verification guide](docs/production-readiness/commands.md), [security boundary](SECURITY.md) and [asset notices](ASSET_LICENSES.md). The dashboard footer links to four draft policies and End session. Production and staging settings are intentionally refused.
+
 ## NEXUS for Co-operative Banks
 
 **Which single vendor can switch off your bank?** Explore a SYNTHETIC register across 25 fictional institutions. Inspect a provider, simulate failure, separate outages from uncertain outcomes and check claim evidence. The guided comparison uses a separate backup fixture. This demonstration cannot certify compliance or establish actual banking reliability.

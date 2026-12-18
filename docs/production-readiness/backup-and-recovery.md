@@ -1,0 +1,7 @@
+# Disposable recovery
+
+Run `python -m scripts.recovery_drill` in the locked environment. The script generates a fresh synthetic owner and simulation, copies SQLite using its backup API including committed WAL state, switches the copy to a standalone journal and validates integrity, relationships, schema and counts. It seals the copy with a one-use AES-256-GCM key and fresh nonce. A modified ciphertext must fail authentication before file creation. The restored file uses exclusive creation in a separate temporary directory. The gateway reopens the snapshot, resolves the synthetic session and verifies its matching run. Revocation must cascade to zero records.
+
+The private temporary source, plaintext working copy, ciphertext and restored database expire together at normal script exit. No key is retained. A crash can leave files. Check OS permissions. This is a recovery exercise, unsuitable for durable customer backups. Never restore old live bearer capabilities. The supported demo recovery is a clean directory and reseed. Uploaded data has no backup.
+
+Proposed recording objectives for owner approval are zero loss of the versioned fixture, possible loss of the entire transient session and a five-minute restart after dependencies are installed. The measured restore covers just the isolated data step. No agreed production RPO/RTO, key custody, off-site copy, schedule, retention or restore SLA exists.

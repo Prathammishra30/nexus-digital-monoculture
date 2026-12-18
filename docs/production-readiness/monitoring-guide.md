@@ -1,0 +1,7 @@
+# Local monitoring
+
+GET /health checks process and graph. GET /ready returns 503 on unavailable storage or fixtures. Run the smoke module to exercise real synthetic paths. The admission window includes probes, so keep polling infrequent. Use one worker. Review readiness together with API 5xx, 429, request latency, ledger growth, CPU, disk headroom and memory. The benchmark measures Python allocations separately from browser timing.
+
+nexus.http emits UTC time, generated correlation/request ID, method, normalized route, status, category and milliseconds. nexus.audit.security records session operations and denials. nexus.audit.business records other writes and report requests. The same correlation ID links them. Browser-only JSON downloads are outside server visibility. No consent, account, role change or vendor CRUD APIs exist. Restrict console and state-directory access to the evaluator. Console events have no tamper-proof store or approved retention. Disable raw HTTP access logs. Do not enable prompt export or external tracing.
+
+Inspect Mirror mode, fallback, span timings and tool outcomes when a provider fails. Offline operation should continue. A verifier failure must stop unsupported claims. Investigate sweep warnings immediately. On persistent readiness failure stop admission, isolate storage and reseed. For sustained overload reduce concurrent work. No real paging, long-term retention, background job supervision or production SLA has been tested.

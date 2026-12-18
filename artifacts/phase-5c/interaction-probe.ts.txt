@@ -1,0 +1,19 @@
+import {test,expect} from "@playwright/test";
+test("local interaction and text-scale probe", async({page})=>{
+ test.setTimeout(95000);
+ await page.addInitScript(()=>{
+  window.timings=[];
+  new PerformanceObserver(list=>list.getEntries().filter(e=>e.interactionId).forEach(e=>window.timings.push(e.duration))).observe({type:"event",durationThreshold:16});
+ });
+ await page.goto("/");
+ await expect(page.locator(".canvas")).toBeVisible();
+ await page.evaluate(()=>document.documentElement.style.fontSize="200%");
+ for(const name of ["Synapse","Kill Switch","Mitigation","Cortex","Aegis","Mirror","Oracle","Risk Analysis","Reports","Data Sources","Overview"]){
+ await page.locator("nav").getByRole("link",{name,exact:true}).click();
+ await expect(page).toHaveTitle(new RegExp(name));
+ expect.soft(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),name).toBeLessThanOrEqual(0);
+ }
+ await page.waitForTimeout(800);
+ console.log("durations",await page.evaluate(()=>[window.timings.length,Math.max(...window.timings)]));
+ await page.waitForTimeout(65000);
+});
