@@ -36,6 +36,7 @@ export type Graph = {
   evidence: Evidence[];
 };
 export type Spof = {
+  unavailable_service_instance_ids: string[];
   dependency_id: string;
   affected_institution_ids: string[];
   criticality_weighted_impact: number;
@@ -135,6 +136,7 @@ export type Clause = {
   evidence_id: string;
 };
 export type Run = {
+  question?: string;
   investigation_id: string;
   snapshot_hash: string;
   mode: string;
@@ -173,6 +175,7 @@ export type Experiment = {
   };
 };
 export type Workspace = {
+  provider: string;
   api: Client;
   graph: Graph;
   summary: Summary;
@@ -301,7 +304,9 @@ export class Client {
           {
             401: "Session expired. Start a new session.",
             403: "Operation not authorized.",
-            404: "Record unavailable or expired.",
+            404: path.startsWith("/sessions?")
+              ? "API configuration mismatch. Check the gateway URL and version."
+              : "Record unavailable or expired.",
             409: "Snapshot or dataset mismatch.",
             413: "File too large.",
             422: "Invalid input. Check the file schema or scenario.",
@@ -309,6 +314,8 @@ export class Client {
           } as Record<number, string>
         )[res.status] || "Backend request failed (" + res.status + ").",
       );
+    if (res.headers.get("content-type")?.includes("text/html") && !download)
+      throw Error("API configuration mismatch. Check the gateway URL.");
     if (download) return (await res.blob()) as T;
     const data = await res.json().catch(() => null);
     if (!data || typeof data !== "object") throw Error("Invalid API response.");
@@ -362,14 +369,16 @@ export async function workspace(signal: AbortSignal, file?: File) {
     !Array.isArray(common.findings)
   )
     throw Error("Incomplete risk response.");
-  const cap = await api.request<{ uploads: boolean }>(
-    "/system/capabilities",
-    signal,
-  );
-  const scenarios = await api.request<{ id: string; target: string }[]>(
-    "/scenarios",
-    signal,
-  );
+  const [model, cap, scenarios] = await Promise.all([
+    api
+      .request<{ gemini_configured: boolean }>(
+        "/intelligence/models/status",
+        signal,
+      )
+      .catch(() => null),
+    api.request<{ uploads: boolean }>("/system/capabilities", signal),
+    api.request<{ id: string; target: string }[]>("/scenarios", signal),
+  ]);
   const target =
     (file
       ? null
@@ -379,6 +388,11 @@ export async function workspace(signal: AbortSignal, file?: File) {
   return {
     api,
     graph: data,
+    provider: model
+      ? model.gemini_configured
+        ? "Gemini configured"
+        : "Offline engine"
+      : "Provider unknown",
     summary: summary.findings,
     hhi: hhi.findings,
     common: common.findings,
@@ -417,6 +431,23 @@ export const clean = (s: string) =>
   s.replaceAll("_", " ").replace(/^SYNTHETIC Co-operative Bank /, "Bank ");
 export function nameOf(g: Graph, id: string) {
   const n = g.nodes.find((n) => n.node_id === id);
+  if (
+    n?.label === id &&
+    g.nodes.some((node) => node.node_id === "service:demo:upi")
+  ) {
+    return (
+      (
+        {
+          "institution:demo": "Demo bank",
+          "vendor:tsp": "Primary",
+          "vendor:backup": "Backup",
+          "vendor:independent": "Independent",
+          "region:shared": "Shared region",
+          "region:other": "Other region",
+        } as Record<string, string>
+      )[id] || id
+    );
+  }
   if (!n) return id;
   const bank =
     n.entity_type === "service"

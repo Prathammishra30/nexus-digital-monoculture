@@ -1,3 +1,4 @@
+import { signals, type Link } from "../src/components/ripple";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { renderToStaticMarkup as html } from "react-dom/server";
@@ -70,4 +71,72 @@ test("absent events never create live telemetry", () => {
   const result = html(<Timeline events={[]} />);
   assert.match(result, /No recorded spans/);
   assert.match(result, /Completed replay/);
+});
+const edge = (source: string, target: string, kind = "REQUIRED"): Link => ({
+  source,
+  target,
+  id: source + "-" + target,
+  kind,
+});
+test("Ripple follows direction, stops at unknowns and never crosses to a sibling", () => {
+  const edges = [
+    edge("bank", "vendor"),
+    edge("vendor", "region"),
+    edge("other", "region"),
+    edge("vendor", "maybe", "UNKNOWN"),
+    edge("maybe", "hidden"),
+  ];
+  assert.deepEqual(
+    signals(edges, "vendor").map((x) => [x.edge.id, x.reverse]),
+    [
+      ["vendor-region", false],
+      ["vendor-maybe", false],
+      ["bank-vendor", true],
+    ],
+  );
+});
+test("cycles, convergence and fanout have bounded arrivals", () => {
+  const links = [
+    edge("A", "B"),
+    edge("A", "C"),
+    edge("B", "D"),
+    edge("C", "D"),
+    edge("D", "A"),
+  ];
+  const wave = signals(links, "A");
+  assert.equal(wave.filter((x) => x.arrival).length, 3);
+  assert.equal(new Set(wave.map((x) => x.edge.id)).size, wave.length);
+  assert.equal(
+    signals(
+      Array.from({ length: 200 }, (_, i) => edge("root", String(i))),
+      "root",
+    ).length,
+    96,
+  );
+});
+test("outage animation consumes only reported edges, in reverse, without mutation", () => {
+  const links = [
+    edge("bank", "s"),
+    edge("s", "v"),
+    edge("s", "other", "ALTERNATIVE"),
+    edge("near", "v"),
+  ];
+  const data = {
+    failed_dependency_ids: ["v"],
+    dependency_paths: [
+      { node_ids: ["bank", "s", "v"], edge_ids: ["bank-s", "s-v"] },
+      { node_ids: ["bank", "s", "v"], edge_ids: ["bank-s", "near-v"] },
+    ],
+  } as Simulation;
+  const before = JSON.stringify(data);
+  assert.deepEqual(
+    signals(links, "v", data, 0).map((x) => x.edge.id),
+    ["s-v"],
+  );
+  assert.deepEqual(
+    signals(links, "v", data, 1).map((x) => x.edge.id),
+    ["bank-s"],
+  );
+  assert.deepEqual(signals(links, "v", data, 2), []);
+  assert.equal(JSON.stringify(data), before);
 });

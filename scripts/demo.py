@@ -70,6 +70,7 @@ def main() -> int:
         action="store_true",
         help="Verify both services start and respond 200, then shut down cleanly.",
     )
+    parser.add_argument("--recording", action="store_true", help="Build and start an offline production frontend.")
     args = parser.parse_args()
 
     if not (FRONTEND_DIR / "node_modules").exists():
@@ -80,6 +81,12 @@ def main() -> int:
     env.setdefault("GRAPH_BACKEND", "memory")
     env.setdefault("CORS_ORIGINS", json.dumps([f"http://{host}:{args.frontend_port}" for host in ("localhost", "127.0.0.1")]))
     env.setdefault("NEXT_PUBLIC_API_URL", f"http://127.0.0.1:{args.backend_port}/api/v1")
+
+    if args.recording:
+        env["GEMINI_API_KEY"] = ""
+        env["NEXT_TELEMETRY_DISABLED"] = "1"
+        env["NEXT_PUBLIC_API_URL"] = f"http://127.0.0.1:{args.backend_port}/api/v1"
+        subprocess.run([_npm_executable(), "run", "build"], cwd=FRONTEND_DIR, env=env, check=True)
 
     popen_kwargs: dict = {}
     if os.name != "nt":
@@ -99,7 +106,7 @@ def main() -> int:
     frontend_cmd = [
         _npm_executable(),
         "run",
-        "dev",
+        "start" if args.recording else "dev",
         "--",
         "-H",
         "127.0.0.1",

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import cytoscape, { type Core, type StylesheetJson } from "cytoscape";
-import { Maximize, Minus, Plus } from "lucide-react";
+import { animate, signals, type Intent } from "./ripple";
+import { Expand, Focus, Hand, Maximize, Minus, Plus } from "lucide-react";
 import { clean, nameOf, type Graph, type Simulation } from "../services/api";
 
 export const colors: Record<string, string> = {
@@ -96,7 +97,7 @@ function layout(net: Network, ai: boolean) {
         ...n,
         size,
         label: label.length > 24 ? label.slice(0, 22) + "…" : label,
-        full: n.label,
+        full: n.label.length > 32 ? n.label.slice(0, 30) + "…" : n.label,
         color:
           colors[n.type] || (n.type === "capability" ? "#a78bfa" : "#36d9ef"),
       },
@@ -119,7 +120,7 @@ const style: StylesheetJson = [
       "outline-opacity": 0.8,
       label: "data(label)",
       color: "#daeafd",
-      "font-size": 14,
+      "font-size": 16,
       "font-weight": 600,
       "font-family": "Inter Variable,Arial",
       "text-margin-y": 7,
@@ -128,7 +129,7 @@ const style: StylesheetJson = [
       "text-background-padding": "3px",
       "text-background-shape": "roundrectangle",
       "text-valign": "bottom",
-      "min-zoomed-font-size": 7,
+      "min-zoomed-font-size": 10,
     },
   },
   {
@@ -171,7 +172,7 @@ const style: StylesheetJson = [
     style: {
       "line-style": "dashed",
       "line-color": "#e4b566",
-      opacity: 0.52,
+      opacity: 0.78,
       "target-arrow-shape": "none",
     },
   },
@@ -184,7 +185,7 @@ const style: StylesheetJson = [
       'edge[kind="OBSERVES"], edge[kind="OBSERVED_PROVIDER"], edge[kind="INVOKES"], edge[kind="VERIFIES"], edge[kind="STORES"], edge[kind="EXPERIMENTAL"]',
     style: { "line-style": "dashed", "line-color": "#9f95c6" },
   },
-  { selector: ".dim", style: { opacity: 0.16 } },
+  { selector: ".dim", style: { opacity: 0.32 } },
   {
     selector: "edge.focus",
     style: {
@@ -206,7 +207,7 @@ const style: StylesheetJson = [
       "outline-offset": 5,
       "outline-opacity": 1,
       "z-index": 30,
-      label: "data(full)",
+      "border-color": "#fff",
     },
   },
   {
@@ -232,6 +233,29 @@ const style: StylesheetJson = [
     },
   },
   { selector: "edge.failed", style: { width: 3.5 } },
+  {
+    selector: "node:active, node.over",
+    style: {
+      "underlay-color": "#72eaff",
+      "underlay-opacity": 0.2,
+      "underlay-padding": 10,
+    },
+  },
+  {
+    selector: ".restored",
+    style: {
+      "background-color": "#38d6a1",
+      "line-color": "#38d6a1",
+      "outline-color": "#38d6a1",
+      "target-arrow-color": "#38d6a1",
+      opacity: 1,
+      width: 4,
+    },
+  },
+  {
+    selector: "node.restored",
+    style: { width: 20, height: 20, shape: "star" },
+  },
   { selector: ".hide", style: { display: "none" } },
 ];
 export default function GraphView({
@@ -242,6 +266,11 @@ export default function GraphView({
   filter = "",
   result,
   step = 0,
+  paused = false,
+  speed = 1,
+  replay = 0,
+  recovery,
+  intent = "inspect",
 }: {
   graph?: Graph;
   network?: Network;
@@ -250,8 +279,19 @@ export default function GraphView({
   filter?: string;
   result?: Simulation;
   step?: number;
+  paused?: boolean;
+  speed?: number;
+  replay?: number;
+  recovery?: string;
+  intent?: Intent;
 }) {
   const host = useRef<HTMLDivElement>(null);
+  const overlay = useRef<HTMLCanvasElement>(null);
+  const player = useRef<ReturnType<typeof animate> | null>(null);
+  const [repeat, tick] = useState(0),
+    [focused, focus] = useState(false),
+    [touch, gestures] = useState(false),
+    [error, warn] = useState("");
   const cy = useRef<Core | null>(null);
   const handler = useRef(onSelect);
   handler.current = onSelect;
@@ -280,20 +320,37 @@ export default function GraphView({
       minZoom: 0.12,
       maxZoom: 4,
 
-      autoungrabify: true,
+      autoungrabify: false,
+      userZoomingEnabled: false,
       boxSelectionEnabled: false,
     });
     cy.current = core;
-    core.on("tap", "node", (e) => handler.current?.(e.target.id()));
-    core.on("mouseover", "node", (e) => setTip(e.target.data("full")));
-    core.on("mouseout", "node", () => setTip(""));
+    core.on("tap", "node", (e) => {
+      if (!handler.current) return;
+      handler.current(e.target.id());
+      tick((k) => k + 1);
+    });
+    core.on("dbltap", "node", (e) => {
+      if (!handler.current) return;
+      handler.current(e.target.id());
+      focus(true);
+    });
+    core.on("mouseover", "node", (e) => {
+      e.target.addClass("over");
+      setTip(e.target.data("full"));
+    });
+    core.on("mouseout", "node", (e) => {
+      e.target.removeClass("over");
+      setTip("");
+    });
     const observer = new ResizeObserver(() => {
       core.resize();
-      core.fit(undefined, 38);
+      core.fit(core.elements(":visible"), 30);
     });
     observer.observe(el);
     setReady(true);
     return () => {
+      player.current?.stop();
       observer.disconnect();
       core.destroy();
       cy.current = null;
@@ -302,22 +359,24 @@ export default function GraphView({
   useEffect(() => {
     const c = cy.current;
     if (!c) return;
+    player.current?.stop();
+    const node = c.getElementById(selected || "");
     c.batch(() => {
-      c.elements().removeClass("dim picked focus unknown failed hide");
+      c.elements().removeClass("dim picked focus unknown failed hide restored");
       if (filter)
         c.nodes()
           .filter((n) => n.data("type") !== filter)
           .addClass("hide");
-      const node = c.getElementById(selected || "");
-      if (node.length && !filter) {
+      if (node.length && (!filter || node.data("type") === filter)) {
         node.addClass("picked");
-        if (!result) {
+        if (!result && !recovery) {
           const related = node
             .predecessors()
             .union(node.successors())
             .union(node);
           c.elements().difference(related).addClass("dim");
           related.addClass("focus");
+          if (focused) c.elements().difference(related).addClass("hide");
         }
       }
       if (result) {
@@ -355,6 +414,10 @@ export default function GraphView({
           hits.forEach((id) => c.getElementById(id).addClass("failed"));
       }
     });
+    if (recovery && node.length) {
+      c.getElementById(recovery).addClass("restored");
+      node.addClass("restored");
+    }
     const el = host.current!;
     el.dataset.affected = c
       .nodes('.failed[type="institution"]')
@@ -367,11 +430,68 @@ export default function GraphView({
       .map((e) => e.id())
       .join(",");
     el.dataset.count = String(c.nodes().length);
-  }, [graph, network, result, step, selected, filter]);
+    el.dataset.selected = selected || "";
+    const links = c.edges(":visible").map((e) => e.data());
+    const source = recovery || selected;
+    if (source && c.getElementById(source).length) {
+      const plan = signals(links, source, result, step).filter(
+        (x) =>
+          !recovery ||
+          (x.edge.source === selected && x.edge.target === recovery),
+      );
+      if (recovery)
+        plan.forEach((item) =>
+          c.getElementById(item.edge.id).addClass("restored"),
+        );
+      player.current = animate(
+        c,
+        overlay.current!,
+        source,
+        plan,
+        result ? "failure" : recovery ? "recover" : intent,
+        !step,
+        speed,
+      );
+    }
+    return () => player.current?.stop();
+  }, [
+    graph,
+    network,
+    result,
+    step,
+    selected,
+    filter,
+    replay,
+    repeat,
+    focused,
+    intent,
+    recovery,
+    speed,
+  ]);
+  useEffect(() => {
+    player.current?.pause(paused);
+  }, [paused, step, replay, repeat, speed]);
+  useEffect(() => {
+    const c = cy.current;
+    if (!c) return;
+    const small = matchMedia("(pointer:coarse), (max-width: 800px)");
+    function change() {
+      c!.userPanningEnabled(!small.matches || touch);
+      c!.userZoomingEnabled(touch);
+      c!.autoungrabify(small.matches && !touch);
+    }
+    change();
+    small.addEventListener("change", change);
+    return () => small.removeEventListener("change", change);
+  }, [graph, network, touch]);
+  useEffect(() => {
+    const c = cy.current;
+    if (c && c.nodes(":visible").length) c.fit(c.elements(":visible"), 32);
+  }, [focused, filter, focused ? selected : "", graph, network]);
   function zoom(by: number) {
     const c = cy.current;
     if (!c) return;
-    if (!by) c.fit(undefined, 38);
+    if (!by) c.fit(c.elements(":visible"), 32);
     else
       c.zoom({
         level: c.zoom() * by,
@@ -379,7 +499,7 @@ export default function GraphView({
       });
   }
   return (
-    <div className="graph">
+    <div className="graph" data-touch={touch}>
       <div
         className="canvas"
         ref={host}
@@ -390,8 +510,44 @@ export default function GraphView({
             : "Register dependency network"
         }
       />
+      <canvas ref={overlay} className="ripple" aria-hidden="true" />
+      {error && <span role="alert">{error}</span>}
       {!ready && <span role="status">Drawing graph…</span>}
       <div className="controls">
+        <button
+          className="gesture"
+          aria-label={touch ? "Resume page scrolling" : "Enable graph gestures"}
+          aria-pressed={touch}
+          title={touch ? "Resume page scrolling" : "Enable graph gestures"}
+          onClick={() => gestures(!touch)}
+        >
+          <Hand />
+          {touch ? "Done" : ""}
+        </button>
+        {selected && !result && !recovery && (
+          <button
+            title="Focus neighborhood"
+            aria-label="Focus neighborhood"
+            aria-pressed={focused}
+            onClick={() => focus(!focused)}
+          >
+            <Focus />
+          </button>
+        )}
+        <button
+          aria-label="Fullscreen"
+          title="Fullscreen"
+          onClick={async () => {
+            try {
+              if (document.fullscreenElement) await document.exitFullscreen();
+              else await host.current!.parentElement!.requestFullscreen();
+            } catch {
+              warn("Fullscreen unavailable. Use Fit graph.");
+            }
+          }}
+        >
+          <Expand />
+        </button>
         {[
           [Plus, "Zoom in", 1.25],
           [Minus, "Zoom out", 0.8],
@@ -410,7 +566,11 @@ export default function GraphView({
           );
         })}
       </div>
-      {tip && <span className="tip">{tip}</span>}
+      {(tip || selected) && (
+        <span className="tip">
+          {tip || (graph ? nameOf(graph, selected!) : clean(selected!))}
+        </span>
+      )}
     </div>
   );
 }

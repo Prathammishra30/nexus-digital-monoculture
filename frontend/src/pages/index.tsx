@@ -2,6 +2,7 @@ import Head from "next/head";
 import { useState, useEffect, useRef } from "react";
 import {
   LayoutDashboard,
+  Menu,
   Network,
   Unplug,
   BrainCircuit,
@@ -78,22 +79,22 @@ const steps = [
   "Synapse",
   "Kill Switch",
   "Kill Switch",
+  "Mitigation",
   "Cortex",
   "Aegis",
-  "Mitigation",
   "Mirror",
-  "Oracle",
+  "Reports",
 ];
 const guide = [
   "Review the synthetic register",
   "Inspect Shared TSP C",
   "Review the failure target",
   "Inspect modeled impact",
+  "Compare the separate UPI fixture",
   "Review the investigation",
   "Check supporting evidence",
-  "Compare the separate UPI fixture",
   "Inspect controlled fallback",
-  "Review the neural decision",
+  "Read the executive report",
 ];
 const available = (page: string) =>
   groups.find((g) => g.items.some(([n]) => n === page));
@@ -110,11 +111,19 @@ export default function Home() {
     [busy, loading] = useState(true),
     [error, fail] = useState(""),
     [online, connect] = useState(false);
+  const [mobile, setMobile] = useState(false),
+    [speed, pace] = useState(1),
+    [notice, notify] = useState(""),
+    [generation, newSession] = useState(0);
+  const drawer = useRef<HTMLDialogElement>(null),
+    menu = useRef<HTMLButtonElement>(null);
+  const initialSample = useRef<number | null>(null);
   const active = useRef<AbortController | null>(null);
   const start = (fn: (s: AbortSignal) => Promise<void>) => {
     if (active.current) return;
     const c = new AbortController();
     active.current = c;
+    notify("");
     fail("");
     loading(true);
     fn(c.signal)
@@ -136,12 +145,17 @@ export default function Home() {
       });
   };
   function navigate(next: string) {
+    drawer.current?.close();
     show(next);
+    document.getElementById("content")?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
-    history.replaceState(null, "", "#" + encodeURIComponent(next));
+    if (location.hash !== "#" + encodeURIComponent(next))
+      history.pushState(history.state, "", "#" + encodeURIComponent(next));
   }
   function go(next: string) {
+    initialSample.current = null;
     if (busy && !w) return;
+    notify("");
     active.current?.abort();
     active.current = null;
     loading(false);
@@ -153,7 +167,15 @@ export default function Home() {
     start(async (s) => {
       const next = await workspace(s, file);
       if (s.aborted) return;
+      initialSample.current = !file && !guided ? performance.now() : null;
       put(next);
+      newSession((n) => n + 1);
+      if (!guided && w)
+        notify(
+          file
+            ? "Register loaded. Review the new snapshot."
+            : "Synthetic sample loaded in a fresh session.",
+        );
       select(next.target);
       setSim(undefined);
       setM(undefined);
@@ -164,8 +186,38 @@ export default function Home() {
     });
   }
   useEffect(() => {
-    const route = location.hash.slice(1).replaceAll("%20", " ");
-    if (available(route)) show(route);
+    const responsive = matchMedia("(max-width: 950px), (max-height: 679px)");
+    const adapt = () => {
+      drawer.current?.close();
+      setMobile(responsive.matches);
+    };
+    adapt();
+    responsive.addEventListener("change", adapt);
+    function route() {
+      let key = "";
+      try {
+        key = decodeURIComponent(location.hash.slice(1)) || "Overview";
+      } catch {
+        key = "Missing";
+      }
+      show(available(key) ? key : "Missing");
+    }
+    function restore() {
+      initialSample.current = null;
+      drawer.current?.close();
+      if (document.getElementById("content")?.dataset.loaded === "true") {
+        active.current?.abort();
+        active.current = null;
+        loading(false);
+        fail("");
+        notify("");
+      }
+      stage(-1);
+      route();
+      window.scrollTo(0, 0);
+    }
+    route();
+    window.addEventListener("popstate", restore);
     boot();
     const heartbeat = setInterval(() => {
       if (!document.hidden && !active.current)
@@ -181,6 +233,8 @@ export default function Home() {
     }, 30000);
     return () => {
       clearInterval(heartbeat);
+      window.removeEventListener("popstate", restore);
+      responsive.removeEventListener("change", adapt);
       active.current?.abort();
       active.current = null;
     };
@@ -224,7 +278,7 @@ export default function Home() {
       !Array.isArray(r.events)
     )
       throw Error("Invalid investigation response.");
-    if (!s.aborted) setRun(r);
+    if (!s.aborted) setRun({ ...r, question: q });
   }
   async function trial(s: AbortSignal, id: string) {
     if (!faults.includes(id)) throw Error("Invalid experiment");
@@ -259,8 +313,8 @@ export default function Home() {
         )
           await kill(s, 12, w!.target);
       }
-      if (i === 4 && !run) await ask(s, outageQ);
-      if (i === 6 && !mitigation) await backup(s);
+      if (i === 5 && !run) await ask(s, outageQ);
+      if (i === 4 && !mitigation) await backup(s);
       if (i === 7 && experiment?.experiment_id !== faults[0])
         await trial(s, faults[0]);
       if (!s.aborted) {
@@ -269,75 +323,152 @@ export default function Home() {
       }
     });
   }
+  useEffect(() => {
+    if (demo < 0) return;
+    function shortcut(e: KeyboardEvent) {
+      if (
+        busy ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        drawer.current?.open ||
+        (e.target as Element).closest("input,textarea,select,[contenteditable]")
+      )
+        return;
+      if (e.key === "ArrowRight") advance(demo + 1);
+      if (e.key === "ArrowLeft" && demo > 0) advance(demo - 1);
+      if (e.key === "Escape" && !document.fullscreenElement) go(page);
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  });
+  function follow(event: React.MouseEvent<HTMLAnchorElement>, view: string) {
+    if (event.altKey || event.ctrlKey || event.shiftKey || event.metaKey)
+      return;
+    event.preventDefault();
+    go(view);
+  }
+  const navigation = (
+    <aside>
+      <button
+        className="brand"
+        aria-label="NEXUS home"
+        onClick={() => go("Overview")}
+      >
+        <svg viewBox="0 0 44 44" fill="none" aria-hidden>
+          <path
+            fill="#38daee"
+            d="M3 35V10l7-4 24 22v-9l7-5v21l-7 4L10 17v13z"
+          />
+          <path
+            fill="#799aff"
+            d="m16 7 7-4 9 8 9-5v5l-10 7zM3 39l10-7v-9l14 14-7 4-6-6-11 7z"
+          />
+        </svg>
+        <span>NEXUS</span>
+      </button>
+      <nav aria-label="Workspace">
+        {groups.map((g) => (
+          <div key={g.name}>
+            <div className="group">{g.name}</div>
+            {g.items.map(([n, Icon]) => (
+              <a
+                href={"#" + encodeURIComponent(n)}
+                key={n}
+                title={n}
+                aria-label={n}
+                aria-current={page === n ? "page" : undefined}
+                onClick={(e) => follow(e, n)}
+              >
+                <Icon />
+                <span>{n}</span>
+              </a>
+            ))}
+          </div>
+        ))}
+      </nav>
+      <div className="runtime" data-online={online}>
+        <Activity />
+        <div>
+          <b>
+            {online ? "API connected" : busy ? "Connecting" : "API unavailable"}
+          </b>
+          <small>
+            {run?.mode.replaceAll("_", " ") ||
+              w?.provider ||
+              "No execution yet"}
+          </small>
+        </div>
+      </div>
+    </aside>
+  );
   const group = available(page);
   const pairs = run?.findings.oracle;
   return (
-    <div className={compact ? "shell compact" : "shell"}>
+    <div
+      className={compact && !mobile ? "shell compact" : "shell"}
+      data-view={page}
+      data-recording={demo >= 0}
+    >
       <Head>
+        <meta
+          name="description"
+          content={
+            page +
+            " · Explore modeled bank dependencies, outages and resilience evidence."
+          }
+        />
+        <meta name="robots" content="noindex,nofollow" />
+        <meta name="theme-color" content="#070b12" />
+        <meta property="og:title" content="NEXUS Observatory" />
+        <link rel="apple-touch-icon" href="/nexus.svg" />
         <link rel="icon" href="/nexus.svg" />
         <title>{page + " · NEXUS Observatory"}</title>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </Head>
-      <a className="skip" href="#content">
+      <a
+        className="skip"
+        href="#content"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById("content")?.focus();
+        }}
+      >
         Skip navigation
       </a>
-      <aside>
-        <div className="brand">
-          <svg viewBox="0 0 44 44" fill="none" aria-hidden>
-            <path
-              fill="#38daee"
-              d="M3 35V10l7-4 24 22v-9l7-5v21l-7 4L10 17v13z"
-            />
-            <path
-              fill="#799aff"
-              d="m16 7 7-4 9 8 9-5v5l-10 7zM3 39l10-7v-9l14 14-7 4-6-6-11 7z"
-            />
-          </svg>
-          <span>NEXUS</span>
+      {!mobile && navigation}
+      <dialog
+        ref={drawer}
+        aria-label="Navigation"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) drawer.current?.close();
+        }}
+        onClose={() => menu.current?.focus()}
+      >
+        <div>
+          <button
+            className="close"
+            aria-label="Close navigation"
+            onClick={() => drawer.current?.close()}
+          >
+            <X />
+          </button>
+          {mobile && navigation}
         </div>
-        <nav>
-          {groups.map((g) => (
-            <div key={g.name}>
-              <h3>{g.name}</h3>
-              {g.items.map(([n, Icon]) => (
-                <button
-                  key={n}
-                  title={n}
-                  aria-label={n}
-                  aria-current={page === n ? "page" : undefined}
-                  onClick={() => go(n)}
-                >
-                  <Icon />
-                  <span>{n}</span>
-                </button>
-              ))}
-            </div>
-          ))}
-        </nav>
-        <div className="runtime" data-online={online}>
-          <Activity />
-          <div>
-            <b>
-              {online
-                ? "API connected"
-                : busy
-                  ? "Connecting"
-                  : "API unavailable"}
-            </b>
-            <small>
-              {run?.mode.replaceAll("_", " ") || "No execution yet"}
-            </small>
-          </div>
-        </div>
-      </aside>
+      </dialog>
       <div className="workspace">
         <div className="top">
           <button
             className="plain"
-            aria-label="Toggle navigation"
-            onClick={() => toggle(!compact)}
+            ref={menu}
+            aria-label={mobile ? "Open navigation" : "Toggle navigation"}
+            aria-haspopup={mobile ? "dialog" : undefined}
+            aria-expanded={mobile ? undefined : !compact}
+            onClick={() =>
+              mobile ? drawer.current?.showModal() : toggle(!compact)
+            }
           >
-            <PanelLeft />
+            {mobile ? <Menu /> : <PanelLeft />}
           </button>
           <span className="crumb">
             {group?.name} <ChevronRight /> <b>{page}</b>
@@ -367,23 +498,58 @@ export default function Home() {
                 </span>
               </>
             )}
-            <button
-              className="demo"
-              disabled={busy}
-              onClick={() => boot(undefined, true)}
-            >
-              <Play />
-              Demo Mode
-            </button>
+            {demo < 0 && (
+              <button
+                className="demo"
+                disabled={busy}
+                onClick={() => {
+                  if (
+                    w &&
+                    online &&
+                    !error &&
+                    page === "Overview" &&
+                    initialSample.current !== null &&
+                    performance.now() - initialSample.current < 30000
+                  ) {
+                    initialSample.current = null;
+                    select(w.target);
+                    stage(0);
+                    newSession((n) => n + 1);
+                    navigate("Overview");
+                    return;
+                  }
+                  if (
+                    !w ||
+                    w.dataset === "register-v1" ||
+                    confirm("Replace this workspace with the synthetic tour?")
+                  )
+                    boot(undefined, true);
+                }}
+              >
+                <Play />
+                Demo Mode
+              </button>
+            )}
           </div>
         </div>
-        <main id="content" aria-busy={busy}>
+        <main id="content" tabIndex={-1} data-loaded={!!w} aria-busy={busy}>
           {demo >= 0 && (
             <div className="guide">
               <Tag tone="purple">
                 {demo + 1} / {steps.length}
               </Tag>
               <b>{guide[demo]}</b>
+              <select
+                aria-label="Playback speed"
+                value={speed}
+                onChange={(e) => pace(Number(e.target.value))}
+              >
+                {[0.5, 1, 1.5].map((n) => (
+                  <option key={n} value={n}>
+                    {n}×
+                  </option>
+                ))}
+              </select>
               <button
                 disabled={busy || !demo}
                 onClick={() => advance(demo - 1)}
@@ -420,10 +586,21 @@ export default function Home() {
               <button onClick={() => boot()}>New session</button>
             </div>
           )}
+          {notice && (
+            <div className="notice green" role="status">
+              {notice}
+            </div>
+          )}
+          {!group && (
+            <section>
+              <h1>Unknown view</h1>
+              <button onClick={() => go("Overview")}>Return to Overview</button>
+            </section>
+          )}
           {w && (
             <div
               className="stack"
-              key={w.dataset + w.graph.snapshot_hash + page}
+              key={generation + w.dataset + w.graph.snapshot_hash + page}
             >
               {page === "Overview" && (
                 <Overview w={w} go={go} pick={pick} last={run?.status} />
@@ -435,6 +612,7 @@ export default function Home() {
                 <Kill
                   g={w.graph}
                   id={target}
+                  speed={speed}
                   result={sim}
                   go={go}
                   pick={pick}
@@ -456,6 +634,7 @@ export default function Home() {
               )}
               {(page === "Cortex" || page === "Aegis") && (
                 <Cases
+                  pick={pick}
                   w={w}
                   go={go}
                   aegis={page === "Aegis"}
@@ -500,7 +679,9 @@ export default function Home() {
                   }
                 />
               )}
-              {page === "Risk Analysis" && <Risk w={w} go={go} pairs={pairs} />}
+              {page === "Risk Analysis" && (
+                <Risk pick={pick} w={w} go={go} pairs={pairs} />
+              )}
               {page === "Reports" && (
                 <Reports
                   w={w}
@@ -517,6 +698,15 @@ export default function Home() {
             </div>
           )}
         </main>
+        <footer>
+          © {new Date().getFullYear()} NEXUS{" "}
+          <a href="#Data%20Sources" onClick={(e) => follow(e, "Data Sources")}>
+            Dataset & sources
+          </a>
+          <a href="#Reports" onClick={(e) => follow(e, "Reports")}>
+            Reports
+          </a>
+        </footer>
       </div>
     </div>
   );
