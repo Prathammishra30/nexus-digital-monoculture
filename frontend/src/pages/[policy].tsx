@@ -14,7 +14,7 @@ const policies: Record<string, [string, ...[string, string][]]> = {
     ],
     [
       "Storage and deletion",
-      "The browser keeps workspace data in memory. Local SQLite can retain synthetic session digests and results in plaintext. Uploaded registers stay in server memory. Sessions expire after 15 minutes. Expired records are pruned periodically during operation and at startup. End session requests deletion of current access and comparison records. Refresh alone does not revoke access. Remove downloads separately. Log and backup retention await approval.",
+      "The browser keeps demo workspace data in memory. Local SQLite can retain synthetic session digests and results in plaintext. Uploaded registers stay in server memory. Demo sessions expire after 15 minutes and are pruned periodically during operation and at startup. End session requests deletion of current access and comparison records. Refresh alone does not revoke access. Where an operator explicitly enables institutional OIDC mode, a separate tenant-scoped store supports configurable retention, JSON data export, and cascading tenant deletion. Remove downloads separately. Production log and backup retention await formal approval.",
     ],
     [
       "AI, processors and sharing",

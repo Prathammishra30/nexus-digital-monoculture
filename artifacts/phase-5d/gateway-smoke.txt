@@ -1,0 +1,6 @@
+Oracle 60 fallback verified
+CONTROLLED_EXPERIMENT mirror_provider_failure True COMPLETE
+CONTROLLED_EXPERIMENT mirror_verifier_failure None COMPLETE
+CONTROLLED_EXPERIMENT mirror_telemetry_failure True DEGRADED
+Cortex OFFLINE_DETERMINISTIC vendor:cbs-provider-a vendor:independent
+SYNTHETIC [12, 12, 38] 60 5

@@ -10,20 +10,25 @@ import sqlite3
 from contextlib import asynccontextmanager, suppress
 from datetime import datetime, timezone
 
-from fastapi import FastAPI
+import hmac
+from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import PlainTextResponse
 
 from backend.api.cortex import router as cortex_router
 from backend.api.gateway import RESPONSES, install, router
+from backend.api.institutional import router as institutional_router
 from backend.api.mirror import router as mirror_router
 from backend.api.oracle import router as oracle_router
 from backend.api.router import api_router
 from backend.app.config import get_settings
 from backend.app.dependencies import close_graph_store, init_graph_store
 from backend.app.logging import setup_logging
+from backend.observability import TelemetryRegistry
+from backend.security.identity import JWKSVerifier, OIDCConfig
 
 settings = get_settings()
-setup_logging(log_level=settings.log_level, app_env=settings.app_env)
+setup_logging(log_level=settings.log_level, app_env=settings.app_env, log_dir=settings.log_dir)
 
 
 async def expire_sessions(app):
@@ -49,8 +54,9 @@ async def lifespan(app: FastAPI):
         close_graph_store()
         if app.state.gateway.ledger:
             app.state.gateway.ledger.close()
-        if app.state.gateway.ledger:
-            app.state.gateway.ledger.close()
+        tenant_store = getattr(app.state, "tenant_store", None)
+        if tenant_store is not None:
+            tenant_store.close()
 
 
 app = FastAPI(
@@ -78,7 +84,21 @@ if settings.cors_origins:
         expose_headers=["X-Request-ID", "Retry-After"],
     )
 
+app.state.telemetry = TelemetryRegistry()
+app.state.metrics_token = settings.metrics_token
+app.state.tls_enabled = settings.tls_enabled
+if settings.auth_mode == "oidc" and settings.oidc_issuer and settings.oidc_jwks_uri:
+    app.state.oidc_verifier = JWKSVerifier(
+        OIDCConfig(
+            issuer=settings.oidc_issuer,
+            audience=settings.oidc_audience,
+            jwks_uri=settings.oidc_jwks_uri,
+            allow_loopback_http=settings.app_env in {"development", "test"},
+        )
+    )
+
 # Register aggregated API routes under configured prefix (default: /api/v1)
+app.include_router(institutional_router, prefix=settings.api_prefix, responses=RESPONSES)
 app.include_router(oracle_router, prefix=settings.api_prefix, responses=RESPONSES)
 app.include_router(mirror_router, prefix=settings.api_prefix, responses=RESPONSES)
 app.include_router(cortex_router, prefix=settings.api_prefix, responses=RESPONSES)
@@ -109,6 +129,30 @@ def health_check():
         "environment": settings.app_env,
         "graph": store.healthcheck(),
     }
+
+
+@app.get("/metrics", tags=["Observability"], response_class=PlainTextResponse)
+def metrics_endpoint(request: Request, authorization: str | None = Header(default=None)):
+    """Prometheus text exposition endpoint (restricted to token or local development loopback)."""
+    expected = getattr(app.state, "metrics_token", "")
+    if expected:
+        presented = ""
+        if authorization and authorization.lower().startswith("bearer "):
+            presented = authorization[7:].strip()
+        if not hmac.compare_digest(presented, expected):
+            raise HTTPException(403, "Metrics access denied")
+    else:
+        host = request.client.host if request.client else ""
+        if settings.execution_mode != "LOCAL_DEMO" or host not in {"127.0.0.1", "::1", "testclient"}:
+            raise HTTPException(403, "Metrics access denied")
+    telemetry = getattr(app.state, "telemetry", None)
+    if telemetry is None:
+        return PlainTextResponse("")
+    telemetry.record_sessions(len(app.state.gateway.sessions))
+    return PlainTextResponse(
+        telemetry.render_prometheus(),
+        media_type="text/plain; version=0.0.4; charset=utf-8",
+    )
 
 
 if __name__ == "__main__":

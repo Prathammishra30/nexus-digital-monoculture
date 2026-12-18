@@ -289,3 +289,22 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ~~~
+
+
+---
+
+## Phase 5D — Software, Model, Dataset, and Asset Licensing Summary
+
+*Generated 2026-12-19 from locked local inventories (`artifacts/phase-5d/license-compliance.json`, `sbom-*.cdx.json`). Legal counsel clearance remains required before commercial or public redistribution.*
+
+| Category | Item | License | Status / Action |
+| :--- | :--- | :--- | :--- |
+| Application Code | NEXUS repository (`LICENSE`) | MIT | Retain copyright and MIT notice. |
+| Synthetic Datasets | `datasets/samples/coop_banks_demo.csv`, `complete-v2` fixture, Oracle synthetic corpus (`research/oracle/.cache/`) | MIT (original synthetic) | Zero external bank or personal datasets. |
+| Model Checkpoints | `research/oracle/results/{gfsrt,mlp}-{17,41,73}.safetensors` | MIT (trained from scratch on synthetic data) | Experimental NO-GO; disabled in production runtime. |
+| Brand / Vector Assets | `frontend/public/nexus.svg` | MIT (original project mark) | No stock photos or third-party logos bundled. |
+| Webfont | `@fontsource-variable/inter` 5.3.2 | SIL OFL-1.1 | Retain OFL notice; do not sell font alone or rename Reserved Font Name. |
+| Data Attribution | npm transitive `CC-BY-4.0` package (1 component) | CC-BY-4.0 | Retain attribution notice in redistribution. |
+| Python (light, 63 dists) | 61 permissive (`MIT`, `MIT-0`, `BSD-*`, `Apache-2.0`, `PSF-2.0`); **2 flagged**: `certifi` (`MPL-2.0`), `meteorjson` (`MPL-2.0 AND (Apache-2.0 OR MIT)`) | See `sbom-python-light.cdx.json` | Counsel review of MPL-2.0 file-level obligations if redistributing binaries. |
+| Python (neural, 73 dists) | 71 permissive (incl. PyTorch/sympy/numpy/safetensors); **2 flagged**: `certifi` (`MPL-2.0`), `meteorjson` (`MPL-2.0 AND (Apache-2.0 OR MIT)`) | See `sbom-python-neural.cdx.json` | Counsel review before shipping neural image. |
+| npm (150 components) | 146 permissive/attribution; **4 flagged**: `@axe-core/playwright` (`MPL-2.0`, dev-only), `axe-core` (`MPL-2.0`, dev-only), `@img/sharp-wasm32` (`Apache-2.0 AND LGPL-3.0-or-later AND MIT`), `@img/sharp-win32-x64` (`Apache-2.0 AND LGPL-3.0-or-later`) | See `sbom-npm.cdx.json` | Dev-only axe excluded by `npm prune --omit=dev`; counsel review of optional `sharp` LGPL-3.0 dynamic linking in container builds. |

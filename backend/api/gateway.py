@@ -201,19 +201,27 @@ def install(app, mode):
                 admission.leave()
         else:
             response = error(request, 429)
+            telemetry = getattr(request.app.state, "telemetry", None)
+            if telemetry is not None:
+                telemetry.record_rate_limit("admission")
         deadline.reset(scope)
-        response.headers.update(
-            {
-                "Cache-Control": "no-store",
-                "X-Content-Type-Options": "nosniff",
-                "X-Request-ID": request.state.id,
-                "X-Frame-Options": "DENY",
-            }
-        )
+        headers = {
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+            "X-Request-ID": request.state.id,
+            "X-Frame-Options": "DENY",
+        }
+        if getattr(request.app.state, "tls_enabled", False):
+            headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        response.headers.update(headers)
         if response.status_code == 429:
             response.headers["Retry-After"] = "60"
         route = getattr(request.scope.get("route"), "path", "unmatched")
         method = request.method if request.method in {"GET", "POST", "DELETE", "OPTIONS", "HEAD"} else "OTHER"
+        elapsed_s = time.monotonic() - start
+        telemetry = getattr(request.app.state, "telemetry", None)
+        if telemetry is not None:
+            telemetry.record_http(method, route, response.status_code, elapsed_s)
         event = {
             "request_id": request.state.id,
             "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -223,7 +231,7 @@ def install(app, mode):
             "event": method + " " + route,
             "error": ERRORS.get(response.status_code, "Rejected") if response.status_code >= 400 else None,
             "status": response.status_code,
-            "duration_ms": round((time.monotonic() - start) * 1000, 2),
+            "duration_ms": round(elapsed_s * 1000, 2),
         }
         logger.info(json.dumps(event))
         audit_operation(event)
@@ -232,7 +240,12 @@ def install(app, mode):
     @app.get("/ready", response_model=Readiness, responses={503: {"model": Readiness}})
     def ready(request: Request, response: Response):
         gateway = request.app.state.gateway
+        probe_start = time.perf_counter()
         ok = gateway.ledger is None or gateway.ledger.ready()
+        probe_ms = (time.perf_counter() - probe_start) * 1000
+        telemetry = getattr(request.app.state, "telemetry", None)
+        if telemetry is not None:
+            telemetry.record_db(ok, probe_ms)
         available = bool(gateway.samples)
         if not ok or not available:
             response.status_code = 503

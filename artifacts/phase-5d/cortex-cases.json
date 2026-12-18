@@ -1,0 +1,88 @@
+{
+  "direct_ms": 37.72,
+  "live_model": "NOT RUN",
+  "resolved_evidence": 25,
+  "runs": [
+    {
+      "case": "outage and missing hosting",
+      "status": "COMPLETED_WITH_LIMITATIONS",
+      "mode": "OFFLINE_DETERMINISTIC",
+      "calls": 6,
+      "ms": 209.05,
+      "tool_ms": 97.48,
+      "verification_ms": 4.44
+    },
+    {
+      "case": "ambiguity",
+      "status": "NEEDS_CLARIFICATION",
+      "mode": "OFFLINE_DETERMINISTIC",
+      "calls": 1,
+      "ms": 50.25,
+      "tool_ms": 7.99,
+      "verification_ms": 0
+    },
+    {
+      "case": "common and independent",
+      "status": "COMPLETED_WITH_LIMITATIONS",
+      "mode": "OFFLINE_DETERMINISTIC",
+      "calls": 8,
+      "ms": 85.33,
+      "tool_ms": 33.21,
+      "verification_ms": 2.36
+    },
+    {
+      "case": "timeout",
+      "status": "COMPLETED_WITH_LIMITATIONS",
+      "mode": "FALLBACK_DETERMINISTIC",
+      "calls": 6,
+      "ms": 146.09,
+      "tool_ms": 93.91,
+      "verification_ms": 6.03
+    },
+    {
+      "case": "malformed",
+      "status": "COMPLETED_WITH_LIMITATIONS",
+      "mode": "FALLBACK_DETERMINISTIC",
+      "calls": 6,
+      "ms": 158.79,
+      "tool_ms": 94.97,
+      "verification_ms": 5.93
+    },
+    {
+      "case": "fabricated",
+      "status": "COMPLETED_WITH_LIMITATIONS",
+      "mode": "FALLBACK_DETERMINISTIC",
+      "calls": 6,
+      "ms": 171.39,
+      "tool_ms": 84.92,
+      "verification_ms": 40.34
+    },
+    {
+      "case": "compliance",
+      "status": "COMPLETED_WITH_LIMITATIONS",
+      "mode": "FALLBACK_DETERMINISTIC",
+      "calls": 6,
+      "ms": 151.96,
+      "tool_ms": 84.96,
+      "verification_ms": 6.1
+    },
+    {
+      "case": "unauthorized",
+      "status": "REJECTED",
+      "mode": "OFFLINE_DETERMINISTIC",
+      "calls": 0,
+      "ms": 38.05,
+      "tool_ms": 0,
+      "verification_ms": 0
+    },
+    {
+      "case": "budget",
+      "status": "BUDGET_EXHAUSTED",
+      "mode": "OFFLINE_DETERMINISTIC",
+      "calls": 0,
+      "ms": 71.49,
+      "tool_ms": 0,
+      "verification_ms": 0
+    }
+  ]
+}

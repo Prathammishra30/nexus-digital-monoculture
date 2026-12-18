@@ -1,0 +1,118 @@
+{
+  "python_light": {
+    "total": 63,
+    "counts": {
+      "MIT": 25,
+      "MPL-2.0": 1,
+      "MIT-0": 1,
+      "BSD-3-Clause": 16,
+      "BSD License": 1,
+      "Apache-2.0": 5,
+      "Apache-2.0 OR BSD-3-Clause": 1,
+      "Apache License, Version 2.0": 1,
+      "Apache 2.0": 3,
+      "MPL-2.0 AND (Apache-2.0 OR MIT)": 1,
+      "Apache-2.0 OR MIT": 1,
+      "Apache-2.0 OR BSD-2-Clause": 1,
+      "BSD-2-Clause": 3,
+      "BSD": 1,
+      "MIT OR Apache-2.0": 1,
+      "PSF-2.0": 1
+    },
+    "flagged_for_legal_review": [
+      {
+        "name": "certifi",
+        "version": "2026.11.20",
+        "license": "MPL-2.0"
+      },
+      {
+        "name": "meteorjson",
+        "version": "3.13.0",
+        "license": "MPL-2.0 AND (Apache-2.0 OR MIT)"
+      }
+    ]
+  },
+  "python_neural": {
+    "total": 73,
+    "counts": {
+      "MIT": 27,
+      "MPL-2.0": 1,
+      "MIT-0": 1,
+      "BSD-3-Clause": 18,
+      "BSD License": 2,
+      "Apache-2.0": 5,
+      "Apache-2.0 OR BSD-3-Clause": 1,
+      "Apache License, Version 2.0": 1,
+      "Apache 2.0": 3,
+      "MPL-2.0 AND (Apache-2.0 OR MIT)": 1,
+      "BSD": 3,
+      "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0": 1,
+      "Apache-2.0 OR MIT": 1,
+      "Apache-2.0 OR BSD-2-Clause": 1,
+      "BSD-2-Clause": 3,
+      "Apache Software License": 1,
+      "MIT OR Apache-2.0": 1,
+      "Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND ISC AND MIT AND Zlib": 1,
+      "PSF-2.0": 1
+    },
+    "flagged_for_legal_review": [
+      {
+        "name": "certifi",
+        "version": "2026.11.20",
+        "license": "MPL-2.0"
+      },
+      {
+        "name": "meteorjson",
+        "version": "3.13.0",
+        "license": "MPL-2.0 AND (Apache-2.0 OR MIT)"
+      }
+    ]
+  },
+  "npm": {
+    "total": 150,
+    "counts": {
+      "MPL-2.0": 2,
+      "MIT": 103,
+      "Apache-2.0": 21,
+      "OFL-1.1": 1,
+      "Apache-2.0 AND LGPL-3.0-or-later AND MIT": 1,
+      "Apache-2.0 AND LGPL-3.0-or-later": 1,
+      "BlueOak-1.0.0": 2,
+      "Python-2.0": 1,
+      "CC-BY-4.0": 1,
+      "BSD-2-Clause": 6,
+      "BSD-3-Clause": 2,
+      "ISC": 8,
+      "0BSD": 1
+    },
+    "flagged_for_legal_review": [
+      {
+        "name": "@axe-core/playwright",
+        "version": "4.14.1",
+        "license": "MPL-2.0"
+      },
+      {
+        "name": "@img/sharp-wasm32",
+        "version": "0.35.6",
+        "license": "Apache-2.0 AND LGPL-3.0-or-later AND MIT"
+      },
+      {
+        "name": "@img/sharp-win32-x64",
+        "version": "0.35.6",
+        "license": "Apache-2.0 AND LGPL-3.0-or-later"
+      },
+      {
+        "name": "axe-core",
+        "version": "4.14.1",
+        "license": "MPL-2.0"
+      }
+    ]
+  },
+  "container_scan": {
+    "docker_available": false,
+    "trivy_available": false,
+    "syft_available": false,
+    "grype_available": false,
+    "status": "UNAVAILABLE_LOCAL_TOOLING"
+  }
+}

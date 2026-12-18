@@ -45,6 +45,28 @@ try:
         neo4j_password: str = Field(default="", alias="NEO4J_PASSWORD")
         neo4j_database: str = Field(default="neo4j", alias="NEO4J_DATABASE")
 
+        # Institutional Identity (OIDC/JWKS; strictly required outside demo modes)
+        auth_mode: str = Field(default="demo", alias="AUTH_MODE")
+        oidc_issuer: str = Field(default="", alias="OIDC_ISSUER")
+        oidc_audience: str = Field(default="", alias="OIDC_AUDIENCE")
+        oidc_jwks_uri: str = Field(default="", alias="OIDC_JWKS_URI")
+
+        # Distributed Rate Limiting & Managed Secrets
+        rate_limit_backend: str = Field(default="memory", alias="RATE_LIMIT_BACKEND")
+        redis_url: str = Field(default="", alias="REDIS_URL")
+        secret_provider: str = Field(default="env", alias="SECRET_PROVIDER")
+        secrets_dir: str = Field(default="", alias="SECRETS_DIR")
+        vault_addr: str = Field(default="", alias="VAULT_ADDR")
+        vault_mount: str = Field(default="secret", alias="VAULT_MOUNT")
+
+        # Observability, Logging & Transport Hardening
+        log_dir: str = Field(default="", alias="NEXUS_LOG_DIR")
+        log_retention_days: int = Field(default=180, alias="NEXUS_LOG_RETENTION_DAYS")
+        metrics_token: str = Field(default="", alias="METRICS_TOKEN")
+        tls_enabled: bool = Field(default=False, alias="TLS_ENABLED")
+        alert_webhook_url: str = Field(default="", alias="ALERT_WEBHOOK_URL")
+        otel_endpoint: str = Field(default="", alias="OTEL_EXPORTER_OTLP_ENDPOINT")
+
         model_config = SettingsConfigDict(
             env_file=".env",
             env_file_encoding="utf-8",
@@ -85,6 +107,64 @@ except ImportError:
         neo4j_password: str = Field(default_factory=lambda: os.getenv("NEO4J_PASSWORD", ""))
         neo4j_database: str = Field(default_factory=lambda: os.getenv("NEO4J_DATABASE", "neo4j"))
 
+        # Institutional Identity
+        auth_mode: str = Field(default_factory=lambda: os.getenv("AUTH_MODE", "demo"))
+        oidc_issuer: str = Field(default_factory=lambda: os.getenv("OIDC_ISSUER", ""))
+        oidc_audience: str = Field(default_factory=lambda: os.getenv("OIDC_AUDIENCE", ""))
+        oidc_jwks_uri: str = Field(default_factory=lambda: os.getenv("OIDC_JWKS_URI", ""))
+
+        # Distributed Rate Limiting & Managed Secrets
+        rate_limit_backend: str = Field(default_factory=lambda: os.getenv("RATE_LIMIT_BACKEND", "memory"))
+        redis_url: str = Field(default_factory=lambda: os.getenv("REDIS_URL", ""))
+        secret_provider: str = Field(default_factory=lambda: os.getenv("SECRET_PROVIDER", "env"))
+        secrets_dir: str = Field(default_factory=lambda: os.getenv("SECRETS_DIR", ""))
+        vault_addr: str = Field(default_factory=lambda: os.getenv("VAULT_ADDR", ""))
+        vault_mount: str = Field(default_factory=lambda: os.getenv("VAULT_MOUNT", "secret"))
+
+        # Observability, Logging & Transport Hardening
+        log_dir: str = Field(default_factory=lambda: os.getenv("NEXUS_LOG_DIR", ""))
+        log_retention_days: int = Field(default_factory=lambda: int(os.getenv("NEXUS_LOG_RETENTION_DAYS", "180")))
+        metrics_token: str = Field(default_factory=lambda: os.getenv("METRICS_TOKEN", ""))
+        tls_enabled: bool = Field(default_factory=lambda: os.getenv("TLS_ENABLED", "false").lower() == "true")
+        alert_webhook_url: str = Field(default_factory=lambda: os.getenv("ALERT_WEBHOOK_URL", ""))
+        otel_endpoint: str = Field(default_factory=lambda: os.getenv("OTEL_EXPORTER_OTLP_ENDPOINT", ""))
+
+
+def validate_production(settings: Settings) -> Settings:
+    """Strict fail-closed configuration validator for staging and production environments."""
+    if settings.app_env not in {"staging", "production"}:
+        raise ValueError("Expected staging or production APP_ENV")
+    if settings.debug:
+        raise ValueError("DEBUG must be false in staging/production")
+    if settings.auth_mode != "oidc":
+        raise ValueError("Demo authentication is forbidden in staging/production; set AUTH_MODE=oidc")
+    for field_name in ("oidc_issuer", "oidc_audience", "oidc_jwks_uri"):
+        if not getattr(settings, field_name):
+            raise ValueError(f"{field_name} is required in staging/production")
+    for url in (settings.oidc_issuer, settings.oidc_jwks_uri):
+        if not url.startswith("https://"):
+            raise ValueError("OIDC endpoints must use HTTPS in staging/production")
+    if settings.secret_provider not in {"vault", "file"}:
+        raise ValueError("Plaintext env secret provider is forbidden in staging/production")
+    if settings.secret_provider == "vault" and not settings.vault_addr.startswith("https://"):  # pragma: allowlist secret
+        raise ValueError("VAULT_ADDR must use HTTPS in staging/production")
+    if settings.secret_provider == "file" and not settings.secrets_dir:  # pragma: allowlist secret
+        raise ValueError("SECRETS_DIR is required when SECRET_PROVIDER=file")
+    if settings.rate_limit_backend != "redis" or not settings.redis_url.startswith(("redis://", "rediss://")):
+        raise ValueError("Distributed Redis rate limiting is required in staging/production")
+    if settings.log_retention_days < 180:
+        raise ValueError("NEXUS_LOG_RETENTION_DAYS must be >= 180 for institutional environments")
+    if not settings.metrics_token or len(settings.metrics_token) < 24:
+        raise ValueError("METRICS_TOKEN (>=24 chars) is required in staging/production")
+    if settings.graph_backend == "neo4j" and not settings.neo4j_password:
+        raise ValueError("Neo4j requires an explicit credential")
+    if not settings.cors_origins or "*" in settings.cors_origins:
+        raise ValueError("Explicit HTTPS CORS origins required")
+    for origin in settings.cors_origins:
+        if not re.fullmatch(r"https://[a-zA-Z0-9.-]+(?::\d{1,5})?", origin):
+            raise ValueError("Only HTTPS CORS origins allowed in staging/production")
+    return settings
+
 
 def validate_demo(settings: Settings) -> Settings:
     if settings.app_env not in {"development", "test", "demo"}:
@@ -111,6 +191,9 @@ def validate_demo(settings: Settings) -> Settings:
 def get_settings() -> Settings:
     """Return a cached singleton instance of application settings."""
     try:
-        return validate_demo(Settings())
+        cfg = Settings()
+        if cfg.app_env in {"staging", "production"} and cfg.auth_mode == "oidc":
+            return validate_production(cfg)
+        return validate_demo(cfg)
     except Exception:
-        raise RuntimeError("Invalid or unsupported NEXUS demo configuration") from None
+        raise RuntimeError("Invalid or unsupported NEXUS configuration") from None

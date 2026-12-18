@@ -10,15 +10,21 @@ permissions:
   contents: read
 
 jobs:
-  validate-and-lint:
-    name: Code Compilation & Architecture Validation
+  validate-and-backend:
+    name: Backend Tests, Coverage, Migrations & Recovery
     runs-on: ubuntu-latest
-
+    env:
+      APP_ENV: development
+      EXECUTION_MODE: LOCAL_DEMO
+      AUTH_MODE: demo
+      GRAPH_BACKEND: memory
+      NEXUS_PLANNER: offline
+      GEMINI_API_KEY: ""
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -26,90 +32,158 @@ jobs:
           python-version: "3.14"
           cache: "pip"
 
-      - name: Install dependencies
+      - name: Install locked dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements-phase4a.lock
-      - name: Verify backend execution
+          python -m pip check
+
+      - name: Compile and validate architecture
         run: |
-          python -m coverage run --branch -m pytest -q
-          python -m coverage report --include="backend/*"
+          python -m compileall -q backend nexus_domain discovery_engine ai_engine risk_engine graph tests scripts
+          python scripts/validation/validate_architecture.py
+
+      - name: Run lightweight suite with coverage
+        run: |
+          NEXUS_STATE_DIR="${{ runner.temp }}/state" python -m coverage run --branch --source=backend,ai_engine,discovery_engine,risk_engine,nexus_domain,graph -m pytest -q -rs
+          python -m coverage report
           python -m coverage json -o coverage.json
+
+      - name: Verify migrations, recovery, rollback & smoke
+        run: |
           python -m scripts.recovery_drill
+          python -m scripts.recovery_drill --rollback
+          python -m scripts.backup_manager
           python -m scripts.gateway_smoke
           python -m ai_engine.evaluation.cortex_cases
           python -m ai_engine.evaluation.mirror_cases
           git diff --check HEAD^ HEAD
 
-      - name: Validate Python syntax & compilation
-        run: |
-          python -m compileall backend nexus_domain discovery_engine ai_engine risk_engine graph tests scripts
-
-      - name: Run Architecture Contract Validator
-        run: |
-          python scripts/validation/validate_architecture.py
-
-      - name: Validate Docker Compose Configuration
-        run: |
-          docker compose config -q
-      - uses: actions/upload-artifact@v4
+      - name: Upload coverage artifact
+        uses: actions/upload-artifact@v4
         with:
           name: python-coverage
           path: coverage.json
-          retention-days: 7
+          retention-days: 14
+
+  neural-tests:
+    name: Oracle Neural Suite
+    runs-on: ubuntu-latest
+    env:
+      NEXUS_PLANNER: offline
+      GEMINI_API_KEY: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: "pip"
+      - run: |
+          pip install -r requirements-oracle.lock
+          python -m pip check
+      - run: |
+          NEXUS_STATE_DIR="${{ runner.temp }}/neural" python -m pytest -q -rs
 
   frontend:
-    name: Frontend Build
+    name: Frontend Unit, Lint, Typecheck & Build
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: frontend
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-      - name: Set up Node
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: "24"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - name: Install dependencies
-        run: npm ci
+      - run: npm ci
       - run: npm test
       - run: npm run typecheck
       - run: npm run lint
-      - name: Build frontend
-        run: npm run build
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-next-build
+          path: frontend/.next
+          retention-days: 7
 
-  security:
-    name: Dependency and secret checks
+  security-and-sbom:
+    name: SCA, Secret, License & SBOM Checks
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
-      - run: python -m pip install pip-audit detect-secrets
+      - run: python -m pip install pip-audit==2.10.1 detect-secrets==1.5.0
+      - run: pip-audit --no-deps --disable-pip -r requirements-phase3.lock
       - run: pip-audit --no-deps --disable-pip -r requirements-phase4a.lock
       - run: pip-audit --no-deps --disable-pip -r requirements-oracle.lock
+      - run: npm --prefix frontend ci
       - run: npm --prefix frontend audit
       - run: |
           detect-secrets scan > "$RUNNER_TEMP/scan.json"
           python -c "import json,os; assert not json.load(open(os.environ['RUNNER_TEMP']+'/scan.json'))['results']"
+      - run: python -m scripts.check_history
+      - run: python -m scripts.supply_chain
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom-and-licenses
+          path: artifacts/phase-5d/
+          retention-days: 30
+
+  container-hardening:
+    name: Container Build & Trivy Scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose config -q
+      - run: docker build -f backend/Dockerfile -t nexus-backend:ci .
+      - run: docker build -f frontend/Dockerfile -t nexus-frontend:ci ./frontend
+      - name: Scan images with Trivy
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: nexus-backend:ci
+          format: sarif
+          output: trivy-backend.sarif
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+      - name: Scan frontend image with Trivy
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: nexus-frontend:ci
+          format: sarif
+          output: trivy-frontend.sarif
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trivy-reports
+          path: trivy-*.sarif
+          retention-days: 14
 
   browser:
-    name: Offline observatory workflows
+    name: Cross-Browser, Accessibility & Privacy (${{ matrix.engine }})
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: ["chrome", "firefox", "webkit"]
     env:
       NEXT_PUBLIC_API_URL: http://127.0.0.1:8185/api/v1
-      PW_CHANNEL: chrome
       NEXUS_PLANNER: offline
+      PW_CHANNEL: ${{ matrix.engine == 'chrome' && 'chrome' || '' }}
+      PW_BROWSER: ${{ matrix.engine == 'chrome' && '' || matrix.engine }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -123,12 +197,32 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: python -m pip install -r requirements-phase4a.lock
       - run: npm --prefix frontend ci
+      - run: |
+          if [ "${{ matrix.engine }}" != "chrome" ]; then
+            ./frontend/node_modules/.bin/playwright install --with-deps "${{ matrix.engine }}"
+          fi
       - run: npm --prefix frontend run build
       - run: npm --prefix frontend run e2e
         env:
           AXE: "1"
-          NEXUS_STATE_DIR: ${{ runner.temp }}/views
+          NEXUS_STATE_DIR: ${{ runner.temp }}/views-${{ matrix.engine }}
       - run: npm --prefix frontend run e2e
         env:
           PRIVACY: "1"
-          NEXUS_STATE_DIR: ${{ runner.temp }}/privacy
+          NEXUS_STATE_DIR: ${{ runner.temp }}/privacy-${{ matrix.engine }}
+      - run: npm --prefix frontend run e2e -- observatory.spec.ts -g guided
+        if: matrix.engine == 'chrome'
+        env:
+          REHEARSE: quick
+          TOURS: "10"
+          NEXUS_STATE_DIR: ${{ runner.temp }}/rehearse
+
+  # Deployment remains intentionally manual until operator, legal, and staging gates are signed off.
+  staging-gate:
+    name: Manual Staging Approval Gate (Not Auto-Deployed)
+    if: github.event_name == 'workflow_dispatch'
+    needs: [validate-and-backend, neural-tests, frontend, security-and-sbom, container-hardening, browser]
+    runs-on: ubuntu-latest
+    environment: staging-approval
+    steps:
+      - run: echo "All CI gates passed; authorized release manager must execute staging rollout."

@@ -1,0 +1,60 @@
+{
+  "version": "1.0",
+  "description": "Configurable operational alert thresholds for NEXUS observability. No external endpoints configured by default.",
+  "rules": [
+    {
+      "id": "db_unavailable",
+      "severity": "critical",
+      "metric": "db_ready",
+      "op": "==",
+      "threshold": 0,
+      "cooldown_seconds": 60,
+      "summary": "Primary database readiness probe failed"
+    },
+    {
+      "id": "http_5xx_rate_high",
+      "severity": "critical",
+      "metric": "http_5xx_rate",
+      "op": ">",
+      "threshold": 0.05,
+      "cooldown_seconds": 120,
+      "summary": "HTTP 5xx error ratio exceeded 5%"
+    },
+    {
+      "id": "rate_limit_surge",
+      "severity": "warning",
+      "metric": "http_429",
+      "op": ">=",
+      "threshold": 10,
+      "cooldown_seconds": 60,
+      "summary": "Rate limiter rejected 10 or more requests"
+    },
+    {
+      "id": "auth_denial_spike",
+      "severity": "warning",
+      "metric": "auth_denied",
+      "op": ">=",
+      "threshold": 10,
+      "cooldown_seconds": 60,
+      "summary": "Authentication or authorization denials reached spike threshold"
+    },
+    {
+      "id": "provider_failure_detected",
+      "severity": "warning",
+      "metric": "provider_failures",
+      "op": ">=",
+      "threshold": 3,
+      "cooldown_seconds": 120,
+      "summary": "External AI provider failures triggered fallback three or more times"
+    },
+    {
+      "id": "unauthorized_tool_attempt",
+      "severity": "critical",
+      "metric": "unauthorized_tool_calls",
+      "op": ">=",
+      "threshold": 1,
+      "cooldown_seconds": 60,
+      "summary": "Agent attempted an unauthorized tool invocation"
+    }
+  ]
+}
