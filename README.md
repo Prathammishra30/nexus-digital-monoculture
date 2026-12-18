@@ -14,9 +14,11 @@ python scripts/demo.py
 
 Alternatively run `make demo` after installation. Open [the local observatory](http://127.0.0.1:3000) and choose **Demo Mode**. Use fictional records only. The default workflow runs locally without Docker, Gemini credentials, PyTorch or a database.
 
-[Browser verification and screenshots](docs/PHASE_5A_VERIFICATION.md) · [Interface architecture](docs/FRONTEND_ARCHITECTURE.md) · [Security boundaries](docs/FRONTEND_SECURITY.md)
+For a production-build rehearsal run `python scripts/demo.py --recording`. See the [recording guide](docs/RECORDING_GUIDE.md) and [150-second script](docs/DEMO_SCRIPT.md). Local development forwards an unset API base to port 8000. Production needs a same-origin gateway or `NEXT_PUBLIC_API_URL` set before building.
 
-![Synthetic modeled impact of a shared provider failure](docs/screenshots/kill-switch.png)
+[Browser verification and screenshots](docs/PHASE_5B4_VERIFICATION.md) · [Interface architecture](docs/FRONTEND_ARCHITECTURE.md) · [Security boundaries](docs/FRONTEND_SECURITY.md)
+
+![Synthetic modeled impact of a shared provider failure](docs/screenshots/5b4/kill-switch.png)
 
 ## Phase 5B.1 · backend recovery
 
