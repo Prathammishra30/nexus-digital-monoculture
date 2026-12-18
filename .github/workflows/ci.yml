@@ -32,8 +32,10 @@ jobs:
           pip install -r requirements-phase4a.lock
       - name: Verify backend execution
         run: |
-          python -m coverage run -m pytest -q
+          python -m coverage run --branch -m pytest -q
           python -m coverage report --include="backend/*"
+          python -m coverage json -o coverage.json
+          python -m scripts.recovery_drill
           python -m scripts.gateway_smoke
           python -m ai_engine.evaluation.cortex_cases
           python -m ai_engine.evaluation.mirror_cases
@@ -49,7 +51,12 @@ jobs:
 
       - name: Validate Docker Compose Configuration
         run: |
-          docker compose config
+          docker compose config -q
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-coverage
+          path: coverage.json
+          retention-days: 7
 
   frontend:
     name: Frontend Build
@@ -118,3 +125,10 @@ jobs:
       - run: npm --prefix frontend ci
       - run: npm --prefix frontend run build
       - run: npm --prefix frontend run e2e
+        env:
+          AXE: "1"
+          NEXUS_STATE_DIR: ${{ runner.temp }}/views
+      - run: npm --prefix frontend run e2e
+        env:
+          PRIVACY: "1"
+          NEXUS_STATE_DIR: ${{ runner.temp }}/privacy

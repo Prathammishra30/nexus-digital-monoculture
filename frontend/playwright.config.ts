@@ -3,12 +3,17 @@ import { defineConfig } from "@playwright/test";
 const baseURL = "http://127.0.0.1:3185";
 export default defineConfig({
   testDir: "./tests",
-  testMatch: "**/*.spec.ts",
+  testMatch: process.env.PRIVACY ? "**/privacy.test.ts" : "**/*.spec.ts",
   timeout: 45000,
   workers: 1,
   use: {
     baseURL,
-    browserName: process.env.PW_BROWSER === "firefox" ? "firefox" : "chromium",
+    browserName:
+      process.env.PW_BROWSER === "webkit"
+        ? "webkit"
+        : process.env.PW_BROWSER === "firefox"
+          ? "firefox"
+          : "chromium",
     channel: process.env.PW_BROWSER
       ? undefined
       : process.env.PW_CHANNEL || undefined,

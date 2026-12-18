@@ -227,3 +227,10 @@ __marimo__/
 .nexus/
 *.sqlite3
 *.sqlite3-*
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.sqlite3.enc

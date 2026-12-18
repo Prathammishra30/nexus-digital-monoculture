@@ -3,6 +3,7 @@
 import logging
 import math
 import os
+import tracemalloc
 import tempfile
 import time
 from collections import defaultdict
@@ -97,10 +98,20 @@ def main():
 
         logging.disable(logging.INFO)
         start = time.process_time()
+        wall = time.perf_counter()
+        tracemalloc.start()
         with TestClient(app) as client:
             for _ in range(12):
                 exercise(client, samples)
             concurrent(client, samples)
+            elapsed = time.perf_counter() - wall
+            print("measured calls/s including setup", round(sum(map(len, samples.values())) / elapsed, 2),
+                  "peak Python allocation bytes", tracemalloc.get_traced_memory()[1])
+            tracemalloc.stop()
+            for _ in range(50):
+                begin = time.perf_counter()
+                assert app.state.gateway.ledger.ready()
+                samples["sqlite_readiness"].append(((time.perf_counter() - begin) * 1000, 200))
         print(
             "CPU seconds",
             round(time.process_time() - start, 3),
@@ -114,8 +125,8 @@ def main():
             len(rows),
             "errors",
             sum(code != 200 for _, code in rows),
-            "p50 p95 ms",
-            *(round(times[math.ceil(len(rows) * q) - 1], 2) for q in (0.5, 0.95)),
+            "p50 p95 p99 ms",
+            *(round(times[math.ceil(len(rows) * q) - 1], 2) for q in (0.5, 0.95, 0.99)),
         )
 
 

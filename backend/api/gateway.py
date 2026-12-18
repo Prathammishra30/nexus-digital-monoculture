@@ -7,6 +7,7 @@ import os
 import sqlite3
 import time
 from collections import deque
+from datetime import datetime, timezone
 from pathlib import Path
 from threading import Lock
 from typing import Annotated, Literal
@@ -102,14 +103,25 @@ class Admission:
         self.active = 0
         self.lock = Lock()
 
-    def enter(self):
+        self.per_peer = int(os.getenv("NEXUS_PEER_RPM", "240"))
+        if not 1 <= self.per_peer <= 240:
+            raise ValueError("Invalid request limit")
+
+    def enter(self, peer=None, operation=""):
         with self.lock:
             now = time.monotonic()
-            while self.recent and self.recent[0] < now - 60:
+            while self.recent and self.recent[0][0] < now - 60:
                 self.recent.popleft()
             if self.active >= 4 or len(self.recent) >= 240:
                 return False
-            self.recent.append(now)
+            # The process window also bounds memory and lookup cost.
+            if peer is not None:
+                calls = [op for _, host, op in self.recent if host == peer]
+                if len(calls) >= self.per_peer:
+                    return False
+                if operation and calls.count(operation) >= 30:
+                    return False
+            self.recent.append((now, peer, operation))
             self.active += 1
             return True
 
@@ -156,7 +168,14 @@ def install(app, mode):
         request.state.id = uuid4().hex
         scope = deadline.set(start + 10)
         admission = request.app.state.admission
-        if admission.enter():
+        peer = request.client.host if request.client else "unknown"
+        path = request.scope["path"].rstrip("/")
+        operation = next(
+            (op for op in ("/sessions", "/register/upload", "/intelligence/investigate",
+                           "/observatory/simulate-provider-failure", "/report")
+             if path.endswith(op)), ""
+        )
+        if admission.enter(peer, operation):
             try:
                 response = await bounded(request, call_next)
             finally:
@@ -172,11 +191,20 @@ def install(app, mode):
                 "X-Frame-Options": "DENY",
             }
         )
+        if response.status_code == 429:
+            response.headers["Retry-After"] = "60"
+        route = getattr(request.scope.get("route"), "path", "unmatched")
+        method = request.method if request.method in {"GET", "POST", "DELETE", "OPTIONS", "HEAD"} else "OTHER"
         logger.info(
             json.dumps(
                 {
                     "request_id": request.state.id,
-                    "route": getattr(request.scope.get("route"), "path", "unmatched"),
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                    "correlation_id": request.state.id,
+                    "method": method,
+                    "route": route,
+                    "event": method + " " + route,
+                    "error": ERRORS.get(response.status_code, "Rejected") if response.status_code >= 400 else None,
                     "status": response.status_code,
                     "duration_ms": round((time.monotonic() - start) * 1000, 2),
                 }

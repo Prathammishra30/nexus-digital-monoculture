@@ -200,6 +200,22 @@ export function Sources({
                 CSV or JSON array · 80 rows maximum · 64 KiB. Use the sample
                 headers. A valid upload starts a separate session.
               </p>
+              <p id="upload-help">
+                Required for import only. Use fictional records you may share to
+                build a temporary graph. A successful import replaces this
+                workspace.{" "}
+                <a href="/privacy-policy" target="_blank" rel="noreferrer">
+                  Privacy (new tab)
+                </a>{" "}
+                ·{" "}
+                <a
+                  href="/terms-and-conditions"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Terms (new tab)
+                </a>
+              </p>
               <div
                 className="drop"
                 onDragOver={(e) => e.preventDefault()}
@@ -212,6 +228,7 @@ export function Sources({
                 <input
                   name="register"
                   disabled={busy}
+                  aria-describedby="upload-help"
                   aria-label="Register file"
                   type="file"
                   accept=".csv,.json"
@@ -232,6 +249,25 @@ export function Sources({
       <section>
         <h2>Active dataset · {w.classification}</h2>
         <code>{g.snapshot_hash}</code>
+        <button
+          onClick={() =>
+            save(
+              new Blob(
+                [
+                  JSON.stringify(
+                    { classification: w.classification, graph: g },
+                    null,
+                    2,
+                  ),
+                ],
+                { type: "application/json" },
+              ),
+              "nexus-graph.json",
+            )
+          }
+        >
+          Export graph JSON
+        </button>
         <h3>Register preview</h3>
         <div className="scroller">
           {g.nodes

@@ -163,6 +163,29 @@ export default function Home() {
     stage(-1);
     navigate(next);
   }
+  function logout() {
+    if (!w || active.current) return;
+    start(async (signal) => {
+      const results = await Promise.allSettled([
+        w.api.revoke(),
+        mitigation?.api.revoke(),
+      ]);
+      if (results.some((r) => r.status === "rejected"))
+        throw Error(
+          "Deletion incomplete. Retry End session or wait for expiry.",
+        );
+      if (signal.aborted) return;
+      put(undefined);
+      select("");
+      setSim(undefined);
+      setRun(undefined);
+      setM(undefined);
+      setExp(undefined);
+      stage(-1);
+      navigate("Overview");
+      notify("Session ended. Server access revoked.");
+    });
+  }
   function boot(file?: File, guided = false) {
     start(async (s) => {
       const next = await workspace(s, file);
@@ -597,6 +620,9 @@ export default function Home() {
               <button onClick={() => go("Overview")}>Return to Overview</button>
             </section>
           )}
+          {!w && !busy && !error && (
+            <button onClick={() => boot()}>Start new session</button>
+          )}
           {w && (
             <div
               className="stack"
@@ -706,6 +732,15 @@ export default function Home() {
           <a href="#Reports" onClick={(e) => follow(e, "Reports")}>
             Reports
           </a>
+          <a href="/privacy-policy">Privacy Policy</a>
+          <a href="/terms-and-conditions">Terms and Conditions</a>
+          <a href="/cookie-policy">Cookie Policy</a>
+          <a href="/refund-policy">Refund Policy</a>
+          {w && (
+            <button disabled={busy} onClick={logout}>
+              End session
+            </button>
+          )}
         </footer>
       </div>
     </div>

@@ -83,6 +83,9 @@ def main() -> int:
     env.setdefault("NEXT_PUBLIC_API_URL", f"http://127.0.0.1:{args.backend_port}/api/v1")
 
     if args.recording:
+        env["NEXUS_PLANNER"] = "offline"
+        env["GRAPH_BACKEND"] = "memory"
+        env["DEBUG"] = "false"
         env["GEMINI_API_KEY"] = ""
         env["NEXT_TELEMETRY_DISABLED"] = "1"
         env["NEXT_PUBLIC_API_URL"] = f"http://127.0.0.1:{args.backend_port}/api/v1"
@@ -98,6 +101,7 @@ def main() -> int:
         "uvicorn",
         "backend.app.main:app",
         "--no-access-log",
+        "--no-proxy-headers",
         "--host",
         "127.0.0.1",
         "--port",

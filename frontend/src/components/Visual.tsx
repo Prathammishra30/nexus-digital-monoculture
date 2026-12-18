@@ -550,6 +550,31 @@ export function Synapse({
           <Inspector g={g} id={id} pick={choose} />
         </section>
       </div>
+      <details>
+        <summary>Network relationships · text table</summary>
+        <table>
+          <caption>Register snapshot · {g.edges.length} relationships</caption>
+          <thead>
+            <tr>
+              <th scope="col">From</th>
+              <th scope="col">To</th>
+              <th scope="col">Relationship</th>
+            </tr>
+          </thead>
+          <tbody>
+            {g.edges.map((e) => (
+              <tr key={e.edge_id}>
+                <td>{nameOf(g, e.source_id)}</td>
+                <td>{nameOf(g, e.target_id)}</td>
+                <td>
+                  {clean(e.relationship_type)} · {clean(e.semantics)} ·{" "}
+                  {e.verification_status}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
     </>
   );
 }

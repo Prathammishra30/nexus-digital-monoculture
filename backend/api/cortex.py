@@ -71,7 +71,9 @@ def run(payload: Investigation, ctx: Annotated[tuple, Depends(context)]):
                 session.starts.popleft()
             require(len(session.starts) < 6, 429)
             session.starts.append(now)
-            output = investigate(gateway, token, payload, configured(gateway.mode))
+            output = investigate(gateway, token, payload, configured(
+                gateway.mode if session.dataset in gateway.samples else "PUBLIC_DEMO"
+            ))
             require(session.expires > time.monotonic(), 401)
             require(
                 session.dataset == output["dataset_id"]

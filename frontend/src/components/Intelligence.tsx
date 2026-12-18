@@ -190,6 +190,15 @@ export function Cases({
             <h2>Ask about your network</h2>
             <Tag tone="purple">{w.provider}</Tag>
           </div>
+          <p id="question-help">
+            Required question · synthetic details only.{" "}
+            {w.provider === "Offline engine"
+              ? "Processed locally."
+              : "If enabled, Google Gemini may receive the question."}{" "}
+            <a href="/privacy-policy" target="_blank" rel="noreferrer">
+              Privacy (new tab)
+            </a>
+          </p>
           <form
             className="tools"
             onSubmit={(e) => {
@@ -200,6 +209,7 @@ export function Cases({
             <textarea
               rows={2}
               name="question"
+              aria-describedby="question-help"
               autoComplete="off"
               className="question"
               aria-label="Investigation question"
@@ -249,9 +259,11 @@ export function Cases({
                 <Tag tone="purple">{clean(r.mode)}</Tag>
                 <Tag>{clean(r.status)}</Tag>
               </div>
-              <h3>Recorded result</h3>
+              <h3 role="status">Recorded result</h3>
               {r.question && <p>{r.question}</p>}
-              <h2>{human(r.summary) || "Investigation result"}</h2>
+              <h2 aria-live="polite">
+                {human(r.summary) || "Investigation result"}
+              </h2>
               <p>
                 {r.tool_calls} tool calls · {r.duration_ms.toFixed(0)} ms ·{" "}
                 {r.telemetry} telemetry

@@ -1597,3 +1597,38 @@ main:focus-visible {
     display: none !important;
   }
 }
+.policy {
+  max-width: 800px;
+  line-height: 1.65;
+}
+.policy h1,
+.policy section,
+.policy footer {
+  margin-top: 1.25rem;
+}
+.policy p {
+  color: #bfd0e3;
+}
+table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  text-align: left;
+}
+th,
+td {
+  border-bottom: 1px solid var(--edge);
+  padding: 0.6rem;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+footer a {
+  min-height: 44px;
+}
+@media (max-width: 500px) {
+  td,
+  th {
+    padding: 0.35rem;
+    font-size: 0.875rem;
+  }
+}

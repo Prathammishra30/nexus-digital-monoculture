@@ -49,6 +49,8 @@ async def lifespan(app: FastAPI):
         close_graph_store()
         if app.state.gateway.ledger:
             app.state.gateway.ledger.close()
+        if app.state.gateway.ledger:
+            app.state.gateway.ledger.close()
 
 
 app = FastAPI(
@@ -56,8 +58,8 @@ app = FastAPI(
     description="Observatory measuring digital monoculture and systemic fragility across software ecosystems.",
     version="0.1.0",
     lifespan=lifespan,
-    docs_url="/docs",
-    redoc_url="/redoc",
+    docs_url="/docs" if settings.execution_mode == "LOCAL_DEMO" else None,
+    redoc_url="/redoc" if settings.execution_mode == "LOCAL_DEMO" else None,
 )
 
 # Configure Cross-Origin Resource Sharing (CORS)
@@ -73,7 +75,7 @@ if settings.cors_origins:
         allow_credentials=False,
         allow_methods=["GET", "POST", "DELETE"],
         allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
-        expose_headers=["X-Request-ID"],
+        expose_headers=["X-Request-ID", "Retry-After"],
     )
 
 # Register aggregated API routes under configured prefix (default: /api/v1)
@@ -117,4 +119,6 @@ if __name__ == "__main__":
         host=settings.api_host,
         port=settings.api_port,
         reload=settings.debug,
+        access_log=False,
+        proxy_headers=False,
     )

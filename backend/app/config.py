@@ -8,6 +8,7 @@ with graceful fallback to environment variables.
 import os
 from functools import lru_cache
 from typing import List
+import re
 from pydantic import Field
 
 try:
@@ -41,7 +42,7 @@ try:
         # Neo4j Graph Database (Optional Adapter)
         neo4j_uri: str = Field(default="bolt://localhost:7687", alias="NEO4J_URI")
         neo4j_user: str = Field(default="neo4j", alias="NEO4J_USER")
-        neo4j_password: str = Field(default="nexus_secure_password", alias="NEO4J_PASSWORD")
+        neo4j_password: str = Field(default="", alias="NEO4J_PASSWORD")
         neo4j_database: str = Field(default="neo4j", alias="NEO4J_DATABASE")
 
         model_config = SettingsConfigDict(
@@ -60,7 +61,7 @@ except ImportError:
         execution_mode: str = Field(default_factory=lambda: os.getenv("EXECUTION_MODE", "LOCAL_DEMO"))
         app_name: str = "NEXUS - Digital Monoculture & Systemic Risk Observatory"
         app_env: str = Field(default_factory=lambda: os.getenv("APP_ENV", "development"))
-        debug: bool = Field(default_factory=lambda: os.getenv("DEBUG", "true").lower() == "true")
+        debug: bool = Field(default_factory=lambda: os.getenv("DEBUG", "false").lower() == "true")
         log_level: str = Field(default_factory=lambda: os.getenv("LOG_LEVEL", "INFO"))
 
         # API Server
@@ -81,11 +82,35 @@ except ImportError:
         # Neo4j Graph Database (Optional Adapter)
         neo4j_uri: str = Field(default_factory=lambda: os.getenv("NEO4J_URI", "bolt://localhost:7687"))
         neo4j_user: str = Field(default_factory=lambda: os.getenv("NEO4J_USER", "neo4j"))
-        neo4j_password: str = Field(default_factory=lambda: os.getenv("NEO4J_PASSWORD", "nexus_secure_password"))
+        neo4j_password: str = Field(default_factory=lambda: os.getenv("NEO4J_PASSWORD", ""))
         neo4j_database: str = Field(default_factory=lambda: os.getenv("NEO4J_DATABASE", "neo4j"))
+
+
+def validate_demo(settings: Settings) -> Settings:
+    if settings.app_env not in {"development", "test", "demo"}:
+        raise ValueError("Only demonstration environments are supported")
+    if settings.execution_mode not in {"LOCAL_DEMO", "PUBLIC_DEMO"}:
+        raise ValueError("Unknown demo mode")
+    if settings.execution_mode == "PUBLIC_DEMO" and (
+        settings.debug or settings.graph_backend != "memory"
+        or settings.log_level.upper() not in {"INFO", "WARNING", "ERROR"}
+    ):
+        raise ValueError("Public demo requires restricted logging and memory graph")
+    if settings.graph_backend == "neo4j" and not settings.neo4j_password:
+        raise ValueError("Neo4j requires an explicit credential")
+    for origin in settings.cors_origins:
+        if not re.fullmatch(
+            r"(?:https://[a-zA-Z0-9.-]+|http://(?:localhost|127\.0\.0\.1|\[::1\]))(?::\d{1,5})?",
+            origin,
+        ):
+            raise ValueError("Expected explicit HTTPS or loopback CORS origin")
+    return settings
 
 
 @lru_cache()
 def get_settings() -> Settings:
     """Return a cached singleton instance of application settings."""
-    return Settings()
+    try:
+        return validate_demo(Settings())
+    except Exception:
+        raise RuntimeError("Invalid or unsupported NEXUS demo configuration") from None
