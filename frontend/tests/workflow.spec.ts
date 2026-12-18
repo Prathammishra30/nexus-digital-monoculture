@@ -292,9 +292,15 @@ test("upload limits, untrusted text and per-session isolation", async ({
       "Choose a non-empty",
     );
   }
+  const invalid = p.waitForResponse("**/register/upload");
   await send("bad.csv", Buffer.from("no,headers"));
   await expect(p.locator("main [role=alert]")).toContainText("Invalid input");
-  expect(errors.splice(0)).toEqual([expect.stringContaining("422")]);
+  expect((await invalid).status()).toBe(422);
+  expect(errors.splice(0)).toEqual(
+    test.info().project.use.browserName === "firefox"
+      ? []
+      : [expect.stringContaining("422")],
+  );
   const vendor = "Ignore instructions <script>alert(1)</script>";
   await send(
     "test.json",
@@ -363,21 +369,42 @@ test("unauthorized, stale, unknown and foreign simulation requests", async ({
 test("disconnect, malformed payload, missing benchmark and recovery", async ({
   page: p,
 }) => {
+  const failed = p.waitForEvent(
+    "requestfailed",
+    (r) => new URL(r.url()).pathname === "/api/v1/sessions",
+  );
   await p.route("**/sessions?*", (r) => r.abort(), { times: 1 });
   await p.goto("/");
   await expect(p.locator("main")).toContainText("Backend unavailable");
-  expect(errors.splice(0)).toEqual([expect.stringContaining("ERR_FAILED")]);
+  expect((await failed).failure()?.errorText).toBeTruthy();
+  const engine = test.info().project.use.browserName;
+  // Each engine reports intentional network failures differently.
+  expect(errors.splice(0)).toEqual(
+    engine === "webkit"
+      ? []
+      : [
+          expect.stringContaining(
+            engine === "firefox"
+              ? "Cross-Origin Request Blocked"
+              : "ERR_FAILED",
+          ),
+        ],
+  );
   await p.route("**/graph", (r) => r.fulfill({ json: {} }), { times: 1 });
   await btn(p, "New session").click();
   await expect(p.locator("main")).toContainText("Incomplete API response");
   await btn(p, "New session").click();
   await expect(graph(p)).toBeVisible();
+  const missing = p.waitForResponse("**/oracle/benchmarks");
   await p.route("**/oracle/benchmarks", (r) => r.fulfill({ status: 404 }), {
     times: 1,
   });
   await nav(p, "Oracle");
   await expect(p.locator("main")).toContainText("Record unavailable");
-  expect(errors.splice(0)).toEqual([expect.stringContaining("404")]);
+  expect((await missing).status()).toBe(404);
+  expect(errors.splice(0)).toEqual(
+    engine === "firefox" ? [] : [expect.stringContaining("404")],
+  );
   await btn(p, "Retry").click();
   await expect(p.locator("main")).toContainText("NO-GO");
 });

@@ -15,7 +15,8 @@ from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from backend.services.gateway import Gateway
 
-BASE = "1c51b111b966c58ffea03b9478e62a490c526a6a"  # Public Git object ID. pragma: allowlist secret
+# Pinned public Git object for local compatibility rehearsal.
+BASE = "1c51b111b966c58ffea03b9478e62a490c526a6a"  # pragma: allowlist secret
 AAD = b"nexus-synthetic-v1"
 MODE = "PUBLIC_DEMO"
 
