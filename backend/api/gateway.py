@@ -85,6 +85,25 @@ router = APIRouter()
 logger = logging.getLogger("nexus.http")
 
 
+def audit_operation(event):
+    """Separate streams using normalized route templates only, never request values."""
+    status = event["status"]
+    route = event["route"]
+    if status in {401, 403, 413, 429} or route in {"/sessions", "/sessions/current"}:
+        stream = "security"
+    elif event["method"] in {"POST", "DELETE"} or route == "/report":
+        stream = "business"
+    else:
+        return
+    logging.getLogger("nexus.audit." + stream).info(json.dumps({
+        "timestamp": event["timestamp"],
+        "correlation_id": event["correlation_id"],
+        "operation": event["event"],
+        "status": status,
+        "outcome": "accepted" if 200 <= status < 300 else "refused_or_failed",
+    }))
+
+
 def error(request, status):
     body = ErrorBody(
         code=f"NEXUS_{status}",
@@ -195,21 +214,19 @@ def install(app, mode):
             response.headers["Retry-After"] = "60"
         route = getattr(request.scope.get("route"), "path", "unmatched")
         method = request.method if request.method in {"GET", "POST", "DELETE", "OPTIONS", "HEAD"} else "OTHER"
-        logger.info(
-            json.dumps(
-                {
-                    "request_id": request.state.id,
-                    "timestamp": datetime.now(timezone.utc).isoformat(),
-                    "correlation_id": request.state.id,
-                    "method": method,
-                    "route": route,
-                    "event": method + " " + route,
-                    "error": ERRORS.get(response.status_code, "Rejected") if response.status_code >= 400 else None,
-                    "status": response.status_code,
-                    "duration_ms": round((time.monotonic() - start) * 1000, 2),
-                }
-            )
-        )
+        event = {
+            "request_id": request.state.id,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "correlation_id": request.state.id,
+            "method": method,
+            "route": route,
+            "event": method + " " + route,
+            "error": ERRORS.get(response.status_code, "Rejected") if response.status_code >= 400 else None,
+            "status": response.status_code,
+            "duration_ms": round((time.monotonic() - start) * 1000, 2),
+        }
+        logger.info(json.dumps(event))
+        audit_operation(event)
         return response
 
     @app.get("/ready", response_model=Readiness, responses={503: {"model": Readiness}})

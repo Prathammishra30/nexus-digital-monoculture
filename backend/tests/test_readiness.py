@@ -94,3 +94,19 @@ def test_audit_has_no_path_query_or_credential(monkeypatch):
     event = json.loads(messages[-1])
     assert event["method"] == "GET" and event["error"]
     assert event["correlation_id"] == reply.headers["X-Request-ID"]
+
+def test_audit_streams_are_distinct(monkeypatch):
+    import json
+    import logging
+    from backend.api.gateway import audit_operation
+
+    security, business = [], []
+    for stream, sink in [("security", security), ("business", business)]:
+        monkeypatch.setattr(logging.getLogger("nexus.audit." + stream), "info", sink.append)
+    for status in (403, 200):
+        audit_operation(dict(status=status, route="/report", method="GET",
+                             timestamp="utc", correlation_id="request",
+                             event="GET /report", token="must-be-omitted"))
+    assert json.loads(security[0])["status"] == 403
+    assert json.loads(business[0])["status"] == 200
+    assert "must-be-omitted" not in str(security + business)
