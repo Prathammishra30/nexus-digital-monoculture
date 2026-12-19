@@ -113,7 +113,8 @@ export function VendorIndex({
                   >
                     <button
                       className="plain"
-                      onClick={() => {
+                      onClick={(event) => {
+                        event.currentTarget.focus({ preventScroll: true });
                         capture();
                         asc(key === sort ? !ascending : key === "name");
                         by(key);

@@ -205,3 +205,20 @@ test("double root size, mobile reflow and no hidden actions", async ({
     await p.evaluate(() => document.documentElement.scrollWidth - innerWidth),
   ).toBeLessThanOrEqual(0);
 });
+
+test.describe("touch controls", () => {
+  test.use({ hasTouch: true, viewport: { width: 844, height: 390 } });
+  test("landscape review without precision dragging", async ({ page: p }) => {
+    await p.goto("/");
+    await p.getByRole("tab", { name: "Review list" }).tap();
+    const queue = p.locator(".queueName");
+    const names = await queue.allTextContents();
+    expect(names.length).toBeGreaterThan(1);
+    await p.getByRole("button", { name: /^Move down / }).first().tap();
+    await expect(queue.nth(1)).toHaveText(names[0]);
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.getByRole("button", { name: /^Move up / }).nth(1).tap();
+    await expect(queue).toHaveText(names);
+    expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+});
