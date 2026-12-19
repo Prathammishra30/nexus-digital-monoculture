@@ -1,0 +1,88 @@
+{
+  "direct_ms": 16.02,
+  "live_model": "NOT RUN",
+  "resolved_evidence": 25,
+  "runs": [
+    {
+      "case": "outage and missing hosting",
+      "status": "COMPLETED_WITH_LIMITATIONS",
+      "mode": "OFFLINE_DETERMINISTIC",
+      "calls": 6,
+      "ms": 99.47,
+      "tool_ms": 41.65,
+      "verification_ms": 2.11
+    },
+    {
+      "case": "ambiguity",
+      "status": "NEEDS_CLARIFICATION",
+      "mode": "OFFLINE_DETERMINISTIC",
+      "calls": 1,
+      "ms": 25.89,
+      "tool_ms": 6.06,
+      "verification_ms": 0
+    },
+    {
+      "case": "common and independent",
+      "status": "COMPLETED_WITH_LIMITATIONS",
+      "mode": "OFFLINE_DETERMINISTIC",
+      "calls": 8,
+      "ms": 33.89,
+      "tool_ms": 11.77,
+      "verification_ms": 1.15
+    },
+    {
+      "case": "timeout",
+      "status": "COMPLETED_WITH_LIMITATIONS",
+      "mode": "FALLBACK_DETERMINISTIC",
+      "calls": 6,
+      "ms": 64.47,
+      "tool_ms": 40.24,
+      "verification_ms": 3.04
+    },
+    {
+      "case": "malformed",
+      "status": "COMPLETED_WITH_LIMITATIONS",
+      "mode": "FALLBACK_DETERMINISTIC",
+      "calls": 6,
+      "ms": 72.67,
+      "tool_ms": 45.83,
+      "verification_ms": 2.12
+    },
+    {
+      "case": "fabricated",
+      "status": "COMPLETED_WITH_LIMITATIONS",
+      "mode": "FALLBACK_DETERMINISTIC",
+      "calls": 6,
+      "ms": 69.67,
+      "tool_ms": 46.35,
+      "verification_ms": 2.13
+    },
+    {
+      "case": "compliance",
+      "status": "COMPLETED_WITH_LIMITATIONS",
+      "mode": "FALLBACK_DETERMINISTIC",
+      "calls": 6,
+      "ms": 72.07,
+      "tool_ms": 44.07,
+      "verification_ms": 5.22
+    },
+    {
+      "case": "unauthorized",
+      "status": "REJECTED",
+      "mode": "OFFLINE_DETERMINISTIC",
+      "calls": 0,
+      "ms": 37.67,
+      "tool_ms": 0,
+      "verification_ms": 0
+    },
+    {
+      "case": "budget",
+      "status": "BUDGET_EXHAUSTED",
+      "mode": "OFFLINE_DETERMINISTIC",
+      "calls": 0,
+      "ms": 14.84,
+      "tool_ms": 0,
+      "verification_ms": 0
+    }
+  ]
+}

@@ -7,6 +7,7 @@ import os
 import sqlite3
 import time
 from collections import deque
+from datetime import datetime, timezone
 from pathlib import Path
 from threading import Lock
 from typing import Annotated, Literal
@@ -84,6 +85,25 @@ router = APIRouter()
 logger = logging.getLogger("nexus.http")
 
 
+def audit_operation(event):
+    """Separate streams using normalized route templates only, never request values."""
+    status = event["status"]
+    route = event["route"]
+    if status in {401, 403, 413, 429} or route in {"/sessions", "/sessions/current"}:
+        stream = "security"
+    elif event["method"] in {"POST", "DELETE"} or route == "/report":
+        stream = "business"
+    else:
+        return
+    logging.getLogger("nexus.audit." + stream).info(json.dumps({
+        "timestamp": event["timestamp"],
+        "correlation_id": event["correlation_id"],
+        "operation": event["event"],
+        "status": status,
+        "outcome": "accepted" if 200 <= status < 300 else "refused_or_failed",
+    }))
+
+
 def error(request, status):
     body = ErrorBody(
         code=f"NEXUS_{status}",
@@ -102,14 +122,25 @@ class Admission:
         self.active = 0
         self.lock = Lock()
 
-    def enter(self):
+        self.per_peer = int(os.getenv("NEXUS_PEER_RPM", "240"))
+        if not 1 <= self.per_peer <= 240:
+            raise ValueError("Invalid request limit")
+
+    def enter(self, peer=None, operation=""):
         with self.lock:
             now = time.monotonic()
-            while self.recent and self.recent[0] < now - 60:
+            while self.recent and self.recent[0][0] < now - 60:
                 self.recent.popleft()
             if self.active >= 4 or len(self.recent) >= 240:
                 return False
-            self.recent.append(now)
+            # The process window also bounds memory and lookup cost.
+            if peer is not None:
+                calls = [op for _, host, op in self.recent if host == peer]
+                if len(calls) >= self.per_peer:
+                    return False
+                if operation and calls.count(operation) >= 30:
+                    return False
+            self.recent.append((now, peer, operation))
             self.active += 1
             return True
 
@@ -156,38 +187,65 @@ def install(app, mode):
         request.state.id = uuid4().hex
         scope = deadline.set(start + 10)
         admission = request.app.state.admission
-        if admission.enter():
+        peer = request.client.host if request.client else "unknown"
+        path = request.scope["path"].rstrip("/")
+        operation = next(
+            (op for op in ("/sessions", "/register/upload", "/intelligence/investigate",
+                           "/observatory/simulate-provider-failure", "/report")
+             if path.endswith(op)), ""
+        )
+        if admission.enter(peer, operation):
             try:
                 response = await bounded(request, call_next)
             finally:
                 admission.leave()
         else:
             response = error(request, 429)
+            telemetry = getattr(request.app.state, "telemetry", None)
+            if telemetry is not None:
+                telemetry.record_rate_limit("admission")
         deadline.reset(scope)
-        response.headers.update(
-            {
-                "Cache-Control": "no-store",
-                "X-Content-Type-Options": "nosniff",
-                "X-Request-ID": request.state.id,
-                "X-Frame-Options": "DENY",
-            }
-        )
-        logger.info(
-            json.dumps(
-                {
-                    "request_id": request.state.id,
-                    "route": getattr(request.scope.get("route"), "path", "unmatched"),
-                    "status": response.status_code,
-                    "duration_ms": round((time.monotonic() - start) * 1000, 2),
-                }
-            )
-        )
+        headers = {
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+            "X-Request-ID": request.state.id,
+            "X-Frame-Options": "DENY",
+        }
+        if getattr(request.app.state, "tls_enabled", False):
+            headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+        response.headers.update(headers)
+        if response.status_code == 429:
+            response.headers["Retry-After"] = "60"
+        route = getattr(request.scope.get("route"), "path", "unmatched")
+        method = request.method if request.method in {"GET", "POST", "DELETE", "OPTIONS", "HEAD"} else "OTHER"
+        elapsed_s = time.monotonic() - start
+        telemetry = getattr(request.app.state, "telemetry", None)
+        if telemetry is not None:
+            telemetry.record_http(method, route, response.status_code, elapsed_s)
+        event = {
+            "request_id": request.state.id,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "correlation_id": request.state.id,
+            "method": method,
+            "route": route,
+            "event": method + " " + route,
+            "error": ERRORS.get(response.status_code, "Rejected") if response.status_code >= 400 else None,
+            "status": response.status_code,
+            "duration_ms": round(elapsed_s * 1000, 2),
+        }
+        logger.info(json.dumps(event))
+        audit_operation(event)
         return response
 
     @app.get("/ready", response_model=Readiness, responses={503: {"model": Readiness}})
     def ready(request: Request, response: Response):
         gateway = request.app.state.gateway
+        probe_start = time.perf_counter()
         ok = gateway.ledger is None or gateway.ledger.ready()
+        probe_ms = (time.perf_counter() - probe_start) * 1000
+        telemetry = getattr(request.app.state, "telemetry", None)
+        if telemetry is not None:
+            telemetry.record_db(ok, probe_ms)
         available = bool(gateway.samples)
         if not ok or not available:
             response.status_code = 503

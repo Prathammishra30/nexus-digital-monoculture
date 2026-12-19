@@ -1,0 +1,12 @@
+measured calls/s including setup 10.88 peak Python allocation bytes 37993377
+CPU seconds 10.438 database bytes 2940928
+graph 12 errors 0 p50 p95 p99 ms 45.74 90.31 90.31
+single 12 errors 0 p50 p95 p99 ms 86.37 191.3 191.3
+multi 12 errors 0 p50 p95 p99 ms 85.1 213.27 213.27
+concentration 12 errors 0 p50 p95 p99 ms 10.83 19.01 19.01
+mitigation 12 errors 0 p50 p95 p99 ms 29.88 65.19 65.19
+evidence 12 errors 0 p50 p95 p99 ms 7.28 12.21 12.21
+investigation 12 errors 0 p50 p95 p99 ms 273.92 690.57 690.57
+report 12 errors 0 p50 p95 p99 ms 32.15 64.67 64.67
+two_clients 20 errors 0 p50 p95 p99 ms 182.75 230.8 236.19
+sqlite_readiness 50 errors 0 p50 p95 p99 ms 0.01 0.02 0.13

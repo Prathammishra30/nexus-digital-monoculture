@@ -1,0 +1,17 @@
+**/.git
+**/.env*
+**/.nexus
+**/.venv*
+**/.next
+**/node_modules
+**/__pycache__
+**/*.sqlite*
+**/*.pem
+**/*.key
+**/*.log
+**/test-results
+**/artifacts
+**/.npmrc
+**/.pypirc
+**/.coverage
+**/playwright-report

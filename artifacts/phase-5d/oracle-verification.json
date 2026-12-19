@@ -1,0 +1,101 @@
+{
+  "selected": "gfsrt-73",
+  "eligible": false,
+  "decision": "NO-GO (keep experimental neural ranking disabled)",
+  "graphs": 136,
+  "pairs": 5129,
+  "checkpoints": [
+    {
+      "name": "mlp-17",
+      "sha256_match": true,
+      "bytes": 21972,
+      "load_ms": 5363.74,
+      "infer_ms": 97.13,
+      "predictions": 105,
+      "deterministic": true
+    },
+    {
+      "name": "mlp-41",
+      "sha256_match": true,
+      "bytes": 21972,
+      "load_ms": 2.06,
+      "infer_ms": 30.24,
+      "predictions": 105,
+      "deterministic": true
+    },
+    {
+      "name": "mlp-73",
+      "sha256_match": true,
+      "bytes": 21972,
+      "load_ms": 2.8,
+      "infer_ms": 56.15,
+      "predictions": 105,
+      "deterministic": true
+    },
+    {
+      "name": "gfsrt-17",
+      "sha256_match": true,
+      "bytes": 92596,
+      "load_ms": 14.0,
+      "infer_ms": 181.36,
+      "predictions": 105,
+      "deterministic": true
+    },
+    {
+      "name": "gfsrt-41",
+      "sha256_match": true,
+      "bytes": 92596,
+      "load_ms": 9.3,
+      "infer_ms": 143.73,
+      "predictions": 105,
+      "deterministic": true
+    },
+    {
+      "name": "gfsrt-73",
+      "sha256_match": true,
+      "bytes": 92596,
+      "load_ms": 8.74,
+      "infer_ms": 112.47,
+      "predictions": 105,
+      "deterministic": true
+    }
+  ],
+  "gate_evaluation": {
+    "test": {
+      "gfsrt_recall": 0.7188,
+      "mlp_recall": 0.6823,
+      "pruning_recall": 1.0,
+      "best_other_method": "pruning",
+      "gfsrt_minus_best_other_recall": -0.2812,
+      "gfsrt_total_ms": 5.969,
+      "pruning_total_ms": 4.924,
+      "latency_ratio_vs_pruning": 1.212,
+      "recall_criterion_met": false,
+      "latency_criterion_met": true
+    },
+    "regional": {
+      "gfsrt_recall": 0.7083,
+      "mlp_recall": 0.6042,
+      "pruning_recall": 1.0,
+      "best_other_method": "pruning",
+      "gfsrt_minus_best_other_recall": -0.2917,
+      "gfsrt_total_ms": 6.58,
+      "pruning_total_ms": 4.856,
+      "latency_ratio_vs_pruning": 1.355,
+      "recall_criterion_met": false,
+      "latency_criterion_met": false
+    },
+    "incomplete": {
+      "gfsrt_recall": 0.25,
+      "mlp_recall": 0.3264,
+      "pruning_recall": 0.3958,
+      "best_other_method": "pruning",
+      "gfsrt_minus_best_other_recall": -0.1458,
+      "gfsrt_total_ms": 5.654,
+      "pruning_total_ms": 4.367,
+      "latency_ratio_vs_pruning": 1.295,
+      "recall_criterion_met": false,
+      "latency_criterion_met": false
+    }
+  }
+}

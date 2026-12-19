@@ -30,8 +30,8 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements-phase4a.lock
 
       - name: Run Test Suites
         run: |
-          python -m pytest tests/unit tests/contract tests/integration backend/tests ai_engine/tests -v
+          NEXUS_STATE_DIR="${{ runner.temp }}/matrix-${{ matrix.python-version }}" python -m pytest -q -rs

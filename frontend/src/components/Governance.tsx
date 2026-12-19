@@ -1,3 +1,4 @@
+import { VendorIndex } from "./VendorIndex";
 import { useState } from "react";
 import { Download, Upload } from "lucide-react";
 import {
@@ -30,11 +31,14 @@ export function Risk({
     go("Synapse");
   }
   const [g, s] = [w.graph, w.summary];
+  const highest = w.hhi
+    .filter((h) => h.hhi !== null)
+    .sort((a, b) => Number(b.hhi) - Number(a.hhi))[0];
   return (
     <>
       <Title
         text="Risk analysis"
-        info="Direct primary service allocations and modeled single points of failure."
+        info="Compare service concentration and identify providers that could interrupt critical services."
       >
         <button className="primary" onClick={() => go("Oracle")}>
           Explore failure pairs
@@ -43,6 +47,15 @@ export function Risk({
       <div className="split equal">
         <section>
           <h2>Concentration by service</h2>
+          {highest && (
+            <div className="riskLeader">
+              <strong>{highest.hhi?.toFixed(0)}</strong> Highest HHI ·{" "}
+              {highest.service_category}
+              {w.hhi.filter((h) => h.hhi === highest.hhi).length > 1
+                ? " (tied)"
+                : ""}
+            </div>
+          )}
           <p>
             HHI = sum of squared percentage shares, on a 0–10,000 scale.
             Denominator is verified primary service instances, not transaction
@@ -144,11 +157,13 @@ export function Risk({
   );
 }
 export function Sources({
+  trace,
   w,
   load,
   busy,
 }: {
   w: Workspace;
+  trace: (id: string) => void;
   load: (f?: File) => void;
   busy: boolean;
 }) {
@@ -200,6 +215,22 @@ export function Sources({
                 CSV or JSON array · 80 rows maximum · 64 KiB. Use the sample
                 headers. A valid upload starts a separate session.
               </p>
+              <p id="upload-help">
+                Required for import only. Use fictional records you may share to
+                build a temporary graph. A successful import replaces this
+                workspace.{" "}
+                <a href="/privacy-policy" target="_blank" rel="noreferrer">
+                  Privacy (new tab)
+                </a>{" "}
+                ·{" "}
+                <a
+                  href="/terms-and-conditions"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Terms (new tab)
+                </a>
+              </p>
               <div
                 className="drop"
                 onDragOver={(e) => e.preventDefault()}
@@ -212,6 +243,7 @@ export function Sources({
                 <input
                   name="register"
                   disabled={busy}
+                  aria-describedby="upload-help"
                   aria-label="Register file"
                   type="file"
                   accept=".csv,.json"
@@ -229,9 +261,29 @@ export function Sources({
           )}
         </section>
       </div>
+      <VendorIndex w={w} trace={trace} />
       <section>
         <h2>Active dataset · {w.classification}</h2>
         <code>{g.snapshot_hash}</code>
+        <button
+          onClick={() =>
+            save(
+              new Blob(
+                [
+                  JSON.stringify(
+                    { classification: w.classification, graph: g },
+                    null,
+                    2,
+                  ),
+                ],
+                { type: "application/json" },
+              ),
+              "nexus-graph.json",
+            )
+          }
+        >
+          Export graph JSON
+        </button>
         <h3>Register preview</h3>
         <div className="scroller">
           {g.nodes
@@ -240,6 +292,7 @@ export function Sources({
               <div key={n.node_id} className="row line">
                 <span>{nameOf(g, n.node_id)}</span>
                 <span>
+                  Linked to{" "}
                   {g.edges
                     .filter((e) => e.source_id === n.node_id)
                     .map((e) => nameOf(g, e.target_id))
@@ -278,7 +331,7 @@ export function Reports({
     <>
       <Title
         text="Resilience reports"
-        info="Scenario-specific findings and relevant regulatory considerations."
+        info="Review one simulated outage and its evidence before exporting."
       />
       <div className="chips">
         <button
@@ -333,6 +386,7 @@ export function Reports({
                         <button
                           disabled={busy}
                           key={format}
+                          className={format === "html" ? "primary" : ""}
                           onClick={() =>
                             download(async (s) => {
                               mark("");
@@ -404,7 +458,9 @@ export function Reports({
           <Empty>
             No simulation selected. Run a scenario to generate a report.
           </Empty>
-          <button onClick={() => go("Kill Switch")}>Open Kill Switch</button>
+          <button className="primary" onClick={() => go("Kill Switch")}>
+            Open Kill Switch
+          </button>
         </section>
       )}
     </>

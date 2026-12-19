@@ -111,6 +111,11 @@ class Session:
     permissions: frozenset
     expires: float
     owner: str = field(default_factory=lambda: uuid4().hex)
+    tenant_id: str = "synthetic-demo"
+    principal_id: str = "anonymous"
+    roles: frozenset = field(default_factory=frozenset)
+    mfa_verified: bool = False
+    auth_mode: str = "demo"
     experiments: dict = field(default_factory=dict)
     trials: deque = field(default_factory=deque)
     investigations: dict = field(default_factory=dict)
@@ -220,6 +225,7 @@ class Gateway:
         self.samples = fixtures()
         self.ledger = Ledger(directory, mode) if directory else None
         self.sessions = {}
+        self.tenant_cache = {}
         self.audit = deque(maxlen=256)
         self.lock = RLock()
         self.slots = BoundedSemaphore(4)
@@ -320,6 +326,8 @@ class Gateway:
             ctx.durable = False
         ctx.replay.clear()
         ctx.graph_result = None
+        if ctx.tenant_id != "synthetic-demo":
+            self.tenant_cache.pop((ctx.tenant_id, ctx.graph.snapshot_hash), None)
         ctx.runs.clear()
         ctx.investigations.clear()
         ctx.experiments.clear()
@@ -473,6 +481,12 @@ class Gateway:
             data = next((e for e in RBI["clauses"] if e["clause"] == arg.id), None)
             require(data, 404)
         elif name == "graph":
+            cache_key = (ctx.tenant_id, graph.snapshot_hash)
+            cached = self.tenant_cache.get(cache_key)
+            if cached is not None:
+                return cached.model_copy(
+                    deep=True, update={"investigation_id": run, "dataset_id": ctx.dataset}
+                )
             if (
                 ctx.graph_result
                 and ctx.graph_result.snapshot_hash == graph.snapshot_hash
@@ -579,4 +593,7 @@ class Gateway:
             self.retain(ctx, "runs", run, result, modified, replay)
         elif name == "graph":
             ctx.graph_result = result.model_copy(deep=True)
+            if len(self.tenant_cache) >= 64:
+                self.tenant_cache.pop(next(iter(self.tenant_cache)))
+            self.tenant_cache[(ctx.tenant_id, graph.snapshot_hash)] = result.model_copy(deep=True)
         return result

@@ -1,0 +1,22 @@
+{
+  "policy_version": "1.0",
+  "ledger_backup_ms": 33.49,
+  "ledger_restore_ms": 11.45,
+  "ledger_tamper_rejected": true,
+  "tenant_backup_ms": 28.0,
+  "tenant_restore_ms": 80.88,
+  "tenant_isolation_verified": true,
+  "audit_chain_valid": true,
+  "retention_pruned_count": 1,
+  "ai_rollback": {
+    "current_model": "gfsrt-73",
+    "rollback_target": "gfsrt-41",
+    "checksums_verified": true,
+    "tamper_rejected": true,
+    "runtime_gate_unchanged": true,
+    "neural_enabled_in_app": false,
+    "duration_ms": 16.87
+  },
+  "scope": "isolated_local_drill_only",
+  "production_rpo_rto": "PENDING_OPERATOR_APPROVAL"
+}

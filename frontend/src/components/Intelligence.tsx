@@ -174,7 +174,7 @@ export function Cases({
         info={
           aegis
             ? "Check individual claims against their snapshot evidence."
-            : "Investigate a bounded question using the active dependency graph."
+            : "Ask which services could fail. Check each answer against the active register."
         }
       >
         {r && (
@@ -190,6 +190,15 @@ export function Cases({
             <h2>Ask about your network</h2>
             <Tag tone="purple">{w.provider}</Tag>
           </div>
+          <p id="question-help">
+            Required question · synthetic details only.{" "}
+            {w.provider === "Offline engine"
+              ? "Processed locally."
+              : "If enabled, Google Gemini may receive the question."}{" "}
+            <a href="/privacy-policy" target="_blank" rel="noreferrer">
+              Privacy (new tab)
+            </a>
+          </p>
           <form
             className="tools"
             onSubmit={(e) => {
@@ -200,6 +209,7 @@ export function Cases({
             <textarea
               rows={2}
               name="question"
+              aria-describedby="question-help"
               autoComplete="off"
               className="question"
               aria-label="Investigation question"
@@ -249,9 +259,11 @@ export function Cases({
                 <Tag tone="purple">{clean(r.mode)}</Tag>
                 <Tag>{clean(r.status)}</Tag>
               </div>
-              <h3>Recorded result</h3>
+              <h3 role="status">Recorded result</h3>
               {r.question && <p>{r.question}</p>}
-              <h2>{human(r.summary) || "Investigation result"}</h2>
+              <h2 aria-live="polite">
+                {human(r.summary) || "Investigation result"}
+              </h2>
               <p>
                 {r.tool_calls} tool calls · {r.duration_ms.toFixed(0)} ms ·{" "}
                 {r.telemetry} telemetry
@@ -417,8 +429,8 @@ export function Reflection({
   return (
     <>
       <Title
-        text="Mirror"
-        info="Inspect the dependencies of the intelligence system itself."
+        text="Mirror · AI resilience"
+        info="Test whether an investigation can finish when an AI dependency fails. These are controlled trials."
       />
       <section>
         <div className="row wrap">
@@ -569,7 +581,33 @@ function MirrorGraph({
     }),
     [g],
   );
-  return <GraphView network={network} selected={node} onSelect={choose} />;
+  return (
+    <>
+      <GraphView network={network} selected={node} onSelect={choose} />
+      <details>
+        <summary>Read AI relationships</summary>
+        <table>
+          <caption>Observed and configured links</caption>
+          <thead>
+            <tr>
+              <th scope="col">From</th>
+              <th scope="col">Relation</th>
+              <th scope="col">To</th>
+            </tr>
+          </thead>
+          <tbody>
+            {network.edges.map((e) => (
+              <tr key={e.id}>
+                <td>{e.source}</td>
+                <td>{clean(e.kind)}</td>
+                <td>{e.target}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    </>
+  );
 }
 function ExperimentView({ x }: { x: Experiment }) {
   const a = x.comparison;
@@ -641,7 +679,7 @@ export function Oracle({
     <>
       <Title
         text="Oracle research lab"
-        info="Recorded synthetic evaluation · candidate priority is not outage probability."
+        info="Compare experimental rankings on synthetic data. Only exact checks determine reported impact."
       >
         <button className="primary" disabled={busy} onClick={run}>
           Investigate failure pairs

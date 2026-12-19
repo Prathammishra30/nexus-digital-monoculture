@@ -1,0 +1,379 @@
+:root {
+  --press: 80ms;
+  --fast: 140ms;
+  --normal: 200ms;
+  --medium: 240ms;
+  --spring: cubic-bezier(0.22, 1.5, 0.42, 1);
+  --settle: cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.numeric {
+  font-variant-numeric: tabular-nums;
+  display: inline-grid;
+  min-width: 2ch;
+}
+button,
+.btn,
+nav a,
+summary {
+  touch-action: manipulation;
+}
+button,
+.btn {
+  transition:
+    scale var(--medium) var(--spring),
+    background-color var(--fast),
+    color var(--fast),
+    border-color var(--fast);
+}
+button:not(:disabled):active,
+.btn:active {
+  transform: none;
+  scale: 0.975;
+  transition-duration: var(--press);
+}
+button:disabled {
+  scale: 1;
+}
+.lean {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: translate var(--fast) ease-out;
+}
+.navToggle span {
+  display: inline-block;
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    max-width var(--normal),
+    opacity var(--fast);
+}
+.navToggle:is(:hover, :focus-visible) span {
+  max-width: 10em;
+  opacity: 1;
+}
+@media (min-width: 951px) and (min-height: 680px) {
+  .navToggle {
+    position: relative;
+    margin-right: 5.5rem;
+  }
+  .navToggle span {
+    position: absolute;
+    left: 100%;
+    padding-left: 0;
+  }
+  .navToggle:is(:hover, :focus-visible) span {
+    padding-left: 4px;
+  }
+}
+@media (max-width: 1240px) {
+  .navToggle {
+    margin-right: 0;
+  }
+  .navToggle span {
+    display: none;
+  }
+}
+@media (pointer: coarse) and (min-width: 1241px) {
+  .navToggle span {
+    max-width: none;
+    opacity: 1;
+  }
+  .navToggle {
+    margin-right: 6rem;
+  }
+}
+.switcher {
+  display: flex;
+  gap: 16px;
+  align-items: flex-end;
+  position: relative;
+  border-bottom: 1px solid var(--edge);
+  overflow-x: auto;
+}
+.switcher button {
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  padding: 8px 0;
+  border-radius: 0;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.switcher button:focus-visible {
+  outline-offset: -3px;
+}
+.switcher button[aria-selected="true"] {
+  color: var(--cyan);
+}
+.switcher:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  width: var(--width);
+  translate: var(--x) 0;
+  background: var(--cyan);
+  transition:
+    translate var(--normal) var(--settle),
+    width var(--normal) var(--settle);
+}
+.grow [role="tabpanel"] {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.grow [role="tabpanel"] p {
+  margin: 12px 0;
+}
+.rank {
+  position: relative;
+  isolation: isolate;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .rank::before {
+    position: absolute;
+    inset: 0;
+    content: "";
+    background: radial-gradient(
+      120px at var(--spot, 50% 50%),
+      #ffffff10,
+      transparent
+    );
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--fast);
+  }
+  .rank:hover::before {
+    opacity: 1;
+  }
+}
+.queueRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  border-top: 1px solid var(--edge);
+  padding: 8px 0;
+}
+.queueRow button {
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  min-width: 40px;
+}
+.queueRow button:enabled:hover {
+  background: #23323c;
+}
+.queueName {
+  text-align: left;
+  justify-content: flex-start;
+  flex: 1 1 6rem;
+}
+.queueRow .handle {
+  touch-action: none;
+  cursor: grab;
+  color: var(--muted);
+}
+.queueRow[data-dragging] {
+  background: #153632;
+  outline: 2px solid var(--cyan);
+  position: relative;
+  z-index: 1;
+}
+.queueRow[data-dragging] button {
+  cursor: grabbing;
+}
+.inventory .tools {
+  margin-block: 16px;
+}
+.inventory th:first-child {
+  width: 60%;
+}
+.inventory th:not(:first-child),
+.inventory td:not(:first-child) {
+  text-align: right;
+}
+.inventory th button {
+  color: var(--fg);
+  padding: 4px;
+}
+.inventory th button svg {
+  opacity: 0.5;
+}
+.inventory th[aria-sort="ascending"] svg,
+.inventory th[aria-sort="descending"] svg {
+  opacity: 1;
+  color: var(--cyan);
+}
+.inventory th[aria-sort="descending"] svg {
+  rotate: 180deg;
+}
+.inventory td {
+  vertical-align: top;
+  padding: 12px;
+  line-height: 1.6;
+}
+.inventory tr:hover {
+  background: #18242d;
+}
+.inventory td:not(:first-child) {
+  padding-top: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.fold button.plain {
+  justify-content: space-between;
+  width: 100%;
+  text-align: left;
+  padding: 4px 0;
+  color: var(--fg);
+  min-height: 44px;
+}
+.fold button[aria-expanded="true"] {
+  color: var(--cyan);
+}
+.fold svg,
+.inventory th svg {
+  transition: rotate var(--fast);
+}
+.fold [aria-expanded="true"] svg {
+  rotate: 180deg;
+}
+.foldBody {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--medium) var(--settle);
+}
+.foldBody > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.foldBody > div > button:focus-visible {
+  outline-offset: -3px;
+}
+.foldBody:not([inert]) {
+  grid-template-rows: 1fr;
+}
+.riskLeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px;
+  margin: 16px 0;
+}
+button.primary:disabled {
+  color: #b7c7d0;
+  background: #22323b;
+  border-color: var(--edge);
+  opacity: 1;
+}
+.alerts summary {
+  align-content: center;
+}
+.alerts summary:after {
+  display: none;
+}
+#reviewPanel {
+  position: relative;
+}
+#content > .stack {
+  min-width: 0;
+}
+.queueRow[data-dragging] .handle {
+  color: var(--cyan);
+}
+@media (max-width: 690px) {
+  .inventory th:first-child {
+    width: 45%;
+  }
+  .inventory th,
+  .inventory td {
+    padding: 4px;
+  }
+  .inventory th button {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .inventory td:not(:first-child) {
+    padding-top: 12px;
+  }
+  .queueRow button {
+    min-width: 44px;
+  }
+  .queueRow .queueName {
+    flex-basis: calc(100% - 52px);
+  }
+  .queueRow button:nth-child(3) {
+    margin-left: auto;
+  }
+  .switcher {
+    gap: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled):active,
+  .btn:active {
+    scale: 1;
+    filter: brightness(0.85);
+  }
+  .lean {
+    translate: none !important;
+  }
+}
+@media print {
+  .switcher,
+  .queueRow .handle {
+    display: none;
+  }
+}
+@media (max-width: 690px) {
+  .inventory th button {
+    overflow-wrap: normal;
+  }
+  .inventory th:first-child {
+    width: 42%;
+  }
+  .inventory td {
+    padding-inline: 0;
+  }
+  .inventory .fold button.plain {
+    align-items: flex-start;
+  }
+  .tools .primary {
+    width: 100%;
+  }
+}
+@media (min-width: 951px) and (max-height: 840px) {
+  nav .group {
+    margin-block: 8px 4px;
+  }
+  .runtime {
+    padding-block: 12px;
+  }
+}
+@media print {
+  .stack {
+    gap: 16px;
+  }
+  .row,
+  .line {
+    break-inside: avoid;
+  }
+  .controls,
+  .alerts,
+  .queueRow {
+    display: none !important;
+  }
+}

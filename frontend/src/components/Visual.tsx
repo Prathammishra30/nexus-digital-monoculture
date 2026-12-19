@@ -1,3 +1,5 @@
+import { Review, type ReviewState } from "./Review";
+import { MagneticLabel } from "./Motion";
 import dynamic from "next/dynamic";
 import { useState, useEffect, useMemo } from "react";
 import {
@@ -111,7 +113,11 @@ export function Overview({
   go,
   pick,
   last,
+  review,
+  saveReview,
 }: {
+  review?: ReviewState;
+  saveReview: (x: ReviewState) => void;
   w: Workspace;
   go: Go;
   pick: (id: string) => void;
@@ -190,25 +196,36 @@ export function Overview({
     <>
       {lead ? (
         <header className="lead">
-          <div>
+          <div className="exposure">
             <div className="eyeline">
-              <TriangleAlert /> Largest modeled exposure{" "}
+              <TriangleAlert /> Largest modeled exposure
               {top[1]?.affected_institution_ids.length ===
               lead.affected_institution_ids.length
                 ? " · tied"
                 : ""}
             </div>
             <h1>
-              {nameOf(g, lead.dependency_id)} <span>affects</span>{" "}
-              <em>
-                {lead.affected_institution_ids.length} of {total}
-              </em>{" "}
-              banks
+              <em>{lead.affected_institution_ids.length}</em> of {total} banks
             </h1>
+            <div
+              aria-hidden
+              className="bankScale"
+              style={
+                {
+                  "--portion":
+                    (100 * lead.affected_institution_ids.length) / total + "%",
+                  "--count": Math.min(40, total),
+                } as React.CSSProperties
+              }
+            />
+          </div>
+          <div className="thesis">
+            <h2>{nameOf(g, lead.dependency_id)}</h2>
             <p>
-              If this dependency fails,{" "}
+              If this provider fails,{" "}
               {lead.unavailable_service_instance_ids.length} critical service
-              instances become unavailable in the model.
+              instances would stop. Trace the dependencies or simulate an
+              outage.
             </p>
           </div>
           <button
@@ -218,8 +235,9 @@ export function Overview({
               go("Kill Switch");
             }}
           >
-            <Unplug />
-            Investigate outage
+            <MagneticLabel>
+              <Unplug /> Investigate outage
+            </MagneticLabel>
           </button>
         </header>
       ) : (
@@ -281,46 +299,67 @@ export function Overview({
                 <ChevronRight />
               </button>
             </div>
-            <p>Institutions losing critical services if a dependency fails</p>
-            {top.length ? (
-              top.map((r, i) => (
-                <button
-                  key={r.dependency_id}
-                  className="rank"
-                  aria-pressed={selected === r.dependency_id}
-                  onClick={() => {
-                    activate(r.dependency_id);
-                    if (matchMedia("(max-width:950px)").matches)
-                      document
-                        .querySelector(".graphPanel")
-                        ?.scrollIntoView({ block: "center" });
-                  }}
-                >
-                  <span className="mono">0{i + 1}</span>
-                  <div>
-                    <div className="row">
-                      <b>{nameOf(g, r.dependency_id)}</b>
-                      <span>
-                        {r.affected_institution_ids.length}{" "}
-                        <small>/ {total}</small>
-                      </span>
+            <Review
+              initial={top.map((r) => r.dependency_id)}
+              graph={g}
+              review={review}
+              save={saveReview}
+              select={activate}
+            >
+              <p>Institutions losing critical services if a dependency fails</p>
+              {top.length ? (
+                top.map((r, i) => (
+                  <button
+                    key={r.dependency_id}
+                    className="rank"
+                    onPointerMove={(e) => {
+                      if (
+                        e.pointerType !== "mouse" ||
+                        matchMedia("(prefers-reduced-motion:reduce)").matches
+                      )
+                        return;
+                      const b = e.currentTarget.getBoundingClientRect();
+                      e.currentTarget.style.setProperty(
+                        "--spot",
+                        e.clientX - b.left + "px " + (e.clientY - b.top) + "px",
+                      );
+                    }}
+                    aria-pressed={selected === r.dependency_id}
+                    onClick={() => {
+                      activate(r.dependency_id);
+                      if (matchMedia("(max-width:950px)").matches)
+                        document
+                          .querySelector(".graphPanel")
+                          ?.scrollIntoView({ block: "center" });
+                    }}
+                  >
+                    <span className="mono">0{i + 1}</span>
+                    <div>
+                      <div className="row">
+                        <b>{nameOf(g, r.dependency_id)}</b>
+                        <span>
+                          {r.affected_institution_ids.length}{" "}
+                          <small>/ {total}</small>
+                        </span>
+                      </div>
+                      <div className="meter">
+                        <i
+                          style={{
+                            width:
+                              (r.affected_institution_ids.length / total) *
+                                100 +
+                              "%",
+                          }}
+                        />
+                      </div>
                     </div>
-                    <div className="meter">
-                      <i
-                        style={{
-                          width:
-                            (r.affected_institution_ids.length / total) * 100 +
-                            "%",
-                        }}
-                      />
-                    </div>
-                  </div>
-                  <ChevronRight />
-                </button>
-              ))
-            ) : (
-              <Empty>No qualifying dependencies.</Empty>
-            )}
+                    <ChevronRight />
+                  </button>
+                ))
+              ) : (
+                <Empty>No qualifying dependencies.</Empty>
+              )}
+            </Review>
           </section>
           <section className="evidence">
             <h2>
@@ -334,7 +373,11 @@ export function Overview({
               <Tag tone="orange">{g.edges.length - verified} unresolved</Tag>
             </div>
             <div className="meter">
-              <i style={{ width: (100 * verified) / g.edges.length + "%" }} />
+              <i
+                style={{
+                  width: (100 * verified) / Math.max(1, g.edges.length) + "%",
+                }}
+              />
             </div>
             <p>
               Within the active model. Unknown links can leave availability
@@ -456,8 +499,8 @@ export function Synapse({
   return (
     <>
       <Title
-        text="Synapse"
-        info="Inspect modeled paths, relationship semantics and source records."
+        text="Synapse · Dependency graph"
+        info="Trace a service to its providers. Select a node to see direct links in bold and longer paths in thin lines."
       >
         <button
           className="primary"
@@ -550,6 +593,31 @@ export function Synapse({
           <Inspector g={g} id={id} pick={choose} />
         </section>
       </div>
+      <details>
+        <summary>Network relationships · text table</summary>
+        <table>
+          <caption>Register snapshot · {g.edges.length} relationships</caption>
+          <thead>
+            <tr>
+              <th scope="col">From</th>
+              <th scope="col">To</th>
+              <th scope="col">Relationship</th>
+            </tr>
+          </thead>
+          <tbody>
+            {g.edges.map((e) => (
+              <tr key={e.edge_id}>
+                <td>{nameOf(g, e.source_id)}</td>
+                <td>{nameOf(g, e.target_id)}</td>
+                <td>
+                  {clean(e.relationship_type)} · {clean(e.semantics)} ·{" "}
+                  {e.verification_status}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
     </>
   );
 }
@@ -619,7 +687,7 @@ export function Kill({
   return (
     <>
       <Title
-        text="Kill Switch"
+        text="Kill Switch · Outage simulation"
         info="Hypothetical outage · the active register stays unchanged."
       />
       <div className="tools">
@@ -657,7 +725,7 @@ export function Kill({
         </label>
         <small id="duration-rule">1–8,760 whole hours</small>
         <button
-          className="danger"
+          className={r ? "" : "primary"}
           disabled={
             busy || !Number.isInteger(hours) || hours < 1 || hours > 8760 || !id
           }
@@ -857,7 +925,7 @@ export function Backup({
     <>
       <Title
         text="Mitigation comparison"
-        info="Separate synthetic UPI fixture · complete-v2"
+        info="Separate synthetic UPI fixture · complete-v2. Compare a shared region with an independent backup."
       >
         <button className="primary" disabled={busy} onClick={run}>
           Test independent backup

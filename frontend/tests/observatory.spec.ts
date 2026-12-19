@@ -15,7 +15,8 @@ const pages = [
   "Data Sources",
 ];
 const widths = [
-  320, 360, 390, 430, 768, 1024, 1366, 1440, 1920, 2560, 1093, 911, 683,
+  320, 360, 375, 390, 412, 430, 768, 820, 1024, 1280, 1366, 1440, 1536, 1920, 2560,
+  1093, 911, 683,
 ];
 test("navigation, routes, custom 404 and history", async ({ page: p }) => {
   await p.goto("/#Synapse");
@@ -71,6 +72,7 @@ test("width matrix, keyboard and accessibility", async ({ page: p }) => {
           name + " " + width,
         )
         .toBeLessThanOrEqual(0);
+      if (width === 390 && process.env.AXE) await audit(p, name + " small");
       if (width === 390 && process.env.NEXUS_CAPTURE)
         await p.screenshot({ path: "../.nexus/mobile/" + name + ".png" });
     }

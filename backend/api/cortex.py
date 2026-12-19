@@ -61,7 +61,7 @@ def status(request: Request):
 
 
 @router.post("/investigate", response_model=Report)
-def run(payload: Investigation, ctx: Annotated[tuple, Depends(context)]):
+def run(request: Request, payload: Investigation, ctx: Annotated[tuple, Depends(context)]):
     gateway, session, token = ctx
     require(slots.acquire(blocking=False), 429)
     try:
@@ -71,7 +71,26 @@ def run(payload: Investigation, ctx: Annotated[tuple, Depends(context)]):
                 session.starts.popleft()
             require(len(session.starts) < 6, 429)
             session.starts.append(now)
-            output = investigate(gateway, token, payload, configured(gateway.mode))
+            output = investigate(gateway, token, payload, configured(
+                gateway.mode if session.dataset in gateway.samples else "PUBLIC_DEMO"
+            ))
+            telemetry = getattr(request.app.state, "telemetry", None)
+            if telemetry is not None:
+                telemetry.record_ai_investigation(
+                    output["mode"], output["status"], output["duration_ms"]
+                )
+                for ev in output.get("events", []):
+                    if "tool" in ev:
+                        telemetry.record_agent_tool(
+                            ev.get("agent", "unknown"),
+                            bool(ev.get("authorized", False)),
+                            ev.get("outcome", "unknown"),
+                        )
+                    if ev.get("fallback_reason"):
+                        telemetry.record_provider_failure(
+                            ev.get("provider", "unknown"),
+                            ev.get("fallback_reason", "error"),
+                        )
             require(session.expires > time.monotonic(), 401)
             require(
                 session.dataset == output["dataset_id"]

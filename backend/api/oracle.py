@@ -3,7 +3,7 @@
 import json
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request as HttpRequest
 from pydantic import BaseModel, ConfigDict
 
 from ai_engine.aegis import Budget, Gate
@@ -71,8 +71,9 @@ def priority(ctx: Scope, payload: Fixed | None = None):
 
 
 @router.post("/investigate", response_model=Report)
-def investigation(ctx: Scope, payload: Fixed | None = None):
+def investigation(http_request: HttpRequest, ctx: Scope, payload: Fixed | None = None):
     return run(
+        http_request,
         Request(
             question="Find consequential combinations of dependency failures within a fixed investigation budget."
         ),

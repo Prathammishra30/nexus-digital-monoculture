@@ -1,0 +1,34 @@
+e-before.log
+Load {
+  lcp: 244,
+  cls: 0.044750733328454285,
+  fcp: 64,
+  graph: 326.69999999552965,
+  js: 271111
+}
+Contact ms 46
+Frames [ 6.900000000000091, 7 ]
+Navigation load ms, graph visible ms, JS heap bytes [ 83.60000000149012, 305.1000000014901, 12195893 ]
+Select to inspector ms 22
+Simulation response ms 32.661
+Simulation to counters ms 83
+Simulation to full cascade ms 1985
+chrome.log
+Load {
+  lcp: 252,
+  cls: 0.04771667478898916,
+  fcp: 68,
+  graph: 344.5,
+  js: 276418
+}
+Contact ms 47
+Frames [ 6.900000000000091, 7.100000000000023 ]
+Navigation load ms, graph visible ms, JS heap bytes [ 116, 432.1000000014901, 11231002 ]
+Select to inspector ms 25
+Simulation response ms 38.725
+Simulation to counters ms 95
+Simulation to full cascade ms 2016
+navigate.log
+NAV_SAMPLE {"events":[24,24,24,96,96,96,80,80,80,16,16,16,136,136,136,24,24,24,24,24,24,40,40,40,64,64,64],"long":[103,58]}
+navigate.log
+NAV_SAMPLE {"events":[24,24,24,128,128,128,104,104,104,24,24,24,144,144,144,24,24,24,24,24,24,24,24,24,32,32,32,16,16,16,48,48,48,72,72,72],"long":[108,71,62]}

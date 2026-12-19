@@ -1,0 +1,367 @@
+[
+  {
+    "name": "annotated-doc",
+    "version": "0.0.7",
+    "license": "MIT"
+  },
+  {
+    "name": "annotated-types",
+    "version": "0.8.0",
+    "license": "MIT"
+  },
+  {
+    "name": "anyio",
+    "version": "4.16.0",
+    "license": "MIT"
+  },
+  {
+    "name": "certifi",
+    "version": "2026.11.20",
+    "license": "MPL-2.0"
+  },
+  {
+    "name": "cffi",
+    "version": "2.1.1",
+    "license": "MIT-0"
+  },
+  {
+    "name": "charset-normalizer",
+    "version": "3.5.3",
+    "license": "MIT"
+  },
+  {
+    "name": "click",
+    "version": "8.5.1",
+    "license": "BSD-3-Clause"
+  },
+  {
+    "name": "colorama",
+    "version": "0.4.6",
+    "license": "License :: OSI Approved :: BSD License"
+  },
+  {
+    "name": "coverage",
+    "version": "7.18.0",
+    "license": "Apache-2.0"
+  },
+  {
+    "name": "cryptography",
+    "version": "51.0.1",
+    "license": "Apache-2.0 OR BSD-3-Clause"
+  },
+  {
+    "name": "distro",
+    "version": "1.9.0",
+    "license": "Apache License, Version 2.0"
+  },
+  {
+    "name": "fastapi",
+    "version": "0.168.1",
+    "license": "MIT"
+  },
+  {
+    "name": "filelock",
+    "version": "4.6.1",
+    "license": "MIT"
+  },
+  {
+    "name": "fsspec",
+    "version": "2026.9.0",
+    "license": "BSD-3-Clause"
+  },
+  {
+    "name": "google-auth",
+    "version": "2.63.7",
+    "license": "Apache 2.0"
+  },
+  {
+    "name": "google-genai",
+    "version": "3.11.0",
+    "license": "Apache-2.0"
+  },
+  {
+    "name": "h11",
+    "version": "0.16.0",
+    "license": "MIT"
+  },
+  {
+    "name": "httpcore",
+    "version": "1.0.9",
+    "license": "BSD-3-Clause"
+  },
+  {
+    "name": "httpcore2",
+    "version": "2.18.1",
+    "license": "BSD-3-Clause"
+  },
+  {
+    "name": "httptools",
+    "version": "0.9.0",
+    "license": "MIT"
+  },
+  {
+    "name": "httpx",
+    "version": "0.29.0",
+    "license": "BSD-3-Clause"
+  },
+  {
+    "name": "httpx2",
+    "version": "2.18.1",
+    "license": "BSD-3-Clause"
+  },
+  {
+    "name": "idna",
+    "version": "3.22",
+    "license": "BSD-3-Clause"
+  },
+  {
+    "name": "iniconfig",
+    "version": "2.3.1",
+    "license": "MIT"
+  },
+  {
+    "name": "Jinja2",
+    "version": "3.1.6",
+    "license": "License :: OSI Approved :: BSD License"
+  },
+  {
+    "name": "jsonpatch",
+    "version": "1.49",
+    "license": "BSD-3-Clause"
+  },
+  {
+    "name": "jsonpointer",
+    "version": "3.12",
+    "license": "BSD-3-Clause"
+  },
+  {
+    "name": "langchain-core",
+    "version": "1.9.5",
+    "license": "MIT"
+  },
+  {
+    "name": "langchain-protocol",
+    "version": "0.0.22",
+    "license": "MIT"
+  },
+  {
+    "name": "langgraph",
+    "version": "1.3.4",
+    "license": "MIT"
+  },
+  {
+    "name": "langgraph-checkpoint",
+    "version": "4.4.1",
+    "license": "MIT"
+  },
+  {
+    "name": "langgraph-prebuilt",
+    "version": "1.1.3",
+    "license": "MIT"
+  },
+  {
+    "name": "langgraph-sdk",
+    "version": "0.4.17",
+    "license": "MIT"
+  },
+  {
+    "name": "langsmith",
+    "version": "0.17.0",
+    "license": "MIT"
+  },
+  {
+    "name": "MarkupSafe",
+    "version": "3.0.4",
+    "license": "BSD-3-Clause"
+  },
+  {
+    "name": "meteorjson",
+    "version": "3.13.0",
+    "license": "MPL-2.0 AND (Apache-2.0 OR MIT)"
+  },
+  {
+    "name": "mpmath",
+    "version": "1.3.0",
+    "license": "BSD"
+  },
+  {
+    "name": "networkx",
+    "version": "3.7",
+    "license": "BSD-3-Clause"
+  },
+  {
+    "name": "numpy",
+    "version": "2.5.5",
+    "license": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0"
+  },
+  {
+    "name": "opentelemetry-api",
+    "version": "1.46.1",
+    "license": "Apache-2.0"
+  },
+  {
+    "name": "ormsgpack",
+    "version": "1.13.1",
+    "license": "Apache-2.0 OR MIT"
+  },
+  {
+    "name": "packaging",
+    "version": "26.4",
+    "license": "Apache-2.0 OR BSD-2-Clause"
+  },
+  {
+    "name": "pluggy",
+    "version": "1.7.0",
+    "license": "MIT"
+  },
+  {
+    "name": "pyasn1",
+    "version": "0.6.5",
+    "license": "BSD-2-Clause"
+  },
+  {
+    "name": "pyasn1_modules",
+    "version": "0.4.2",
+    "license": "BSD"
+  },
+  {
+    "name": "pycparser",
+    "version": "3.12",
+    "license": "BSD-3-Clause"
+  },
+  {
+    "name": "pydantic",
+    "version": "2.14.4",
+    "license": "MIT"
+  },
+  {
+    "name": "pydantic-settings",
+    "version": "2.16.4",
+    "license": "MIT"
+  },
+  {
+    "name": "pydantic_core",
+    "version": "2.50.5",
+    "license": "MIT"
+  },
+  {
+    "name": "Pygments",
+    "version": "2.21.0",
+    "license": "BSD-2-Clause"
+  },
+  {
+    "name": "pytest",
+    "version": "9.2.0",
+    "license": "MIT"
+  },
+  {
+    "name": "pytest-asyncio",
+    "version": "1.5.0",
+    "license": "Apache-2.0"
+  },
+  {
+    "name": "python-dotenv",
+    "version": "1.2.4",
+    "license": "BSD-3-Clause"
+  },
+  {
+    "name": "PyYAML",
+    "version": "6.0.5",
+    "license": "MIT"
+  },
+  {
+    "name": "requests",
+    "version": "2.34.2",
+    "license": "Apache-2.0"
+  },
+  {
+    "name": "requests-toolbelt",
+    "version": "1.0.0",
+    "license": "Apache 2.0"
+  },
+  {
+    "name": "safetensors",
+    "version": "0.8.0",
+    "license": "License :: OSI Approved :: Apache Software License"
+  },
+  {
+    "name": "setuptools",
+    "version": "84.2.1",
+    "license": "MIT"
+  },
+  {
+    "name": "sniffio",
+    "version": "1.3.1",
+    "license": "MIT OR Apache-2.0"
+  },
+  {
+    "name": "starlette",
+    "version": "1.10.0",
+    "license": "BSD-3-Clause"
+  },
+  {
+    "name": "sympy",
+    "version": "1.14.0",
+    "license": "BSD"
+  },
+  {
+    "name": "tenacity",
+    "version": "9.1.4",
+    "license": "Apache 2.0"
+  },
+  {
+    "name": "torch",
+    "version": "2.15.0",
+    "license": "Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND"
+  },
+  {
+    "name": "truststore",
+    "version": "0.10.5",
+    "license": "MIT"
+  },
+  {
+    "name": "typing-inspection",
+    "version": "0.4.5",
+    "license": "MIT"
+  },
+  {
+    "name": "typing_extensions",
+    "version": "4.16.0",
+    "license": "PSF-2.0"
+  },
+  {
+    "name": "urllib3",
+    "version": "2.8.1",
+    "license": "MIT"
+  },
+  {
+    "name": "uuid_utils",
+    "version": "0.20.0",
+    "license": "BSD-3-Clause"
+  },
+  {
+    "name": "uvicorn",
+    "version": "0.58.0",
+    "license": "BSD-3-Clause"
+  },
+  {
+    "name": "watchfiles",
+    "version": "1.3.0",
+    "license": "MIT"
+  },
+  {
+    "name": "websockets",
+    "version": "17.4",
+    "license": "BSD-3-Clause"
+  },
+  {
+    "name": "xxhash",
+    "version": "4.1.0",
+    "license": "BSD-2-Clause"
+  },
+  {
+    "name": "zstandard",
+    "version": "0.26.0",
+    "license": "BSD-3-Clause"
+  }
+]

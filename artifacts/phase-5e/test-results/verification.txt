@@ -1,0 +1,24 @@
+Phase 5E | Windows | local production webpack | SYNTHETIC | offline | 19 Dec 2026 host clock
+Baseline d4bc9d7. Local clones with isolated in-memory graph servers, temporary state, no AI key.
+Python environments installed from requirements-phase4a.lock and requirements-oracle.lock.
+Backend unchanged throughout. d8f01cf regression run
+260 passed, 1 optional torch import skipped in 28.92s
+264 passed in 36.42s with torch (overlaps lite suite)
+scripts.gateway_smoke, ai_engine.evaluation.cortex_cases, ai_engine.evaluation.mirror_cases, architecture validation all exited 0
+Frontend e41ceb9 clean clone
+npm ci, npm test (9 passed), npm run typecheck, npm run lint, npm run build all exited 0
+npm reported ESLint 9 deprecation. Playwright emitted NO_COLOR environment notices.
+61 successful selected browser executions in browser.txt across the following groups, including repeated cases
+e41ceb9 Chrome, Firefox and WebKit 12 workflows per engine with axe and 3 enterprise tests per engine including double root size and touch rotation
+e41ceb9 Chrome gallery 1 passed with 240 layout checks. Recording launcher startup passed.
+1de5372 policy and revocation workflow once per engine plus mobile guided workflow with axe
+9d4dfc7 Chrome quick rehearsals 10/10 and paced rehearsal 150033 ms. One simulation call per run.
+Subsequent changes were focus handling for vendor sort, a touch test, lint formatting and moving the vendor index above the service preview.
+Lighthouse root at a910db7. See accessibility and performance directories.
+Early issues included lost pointer capture, Undo focus, fade contrast, panel shadow, type narrowing, lint formatting and WebKit sort focus. Fixed before final affected suites.
+An extra port-remapped run hit a fixed test API URL. Expiry failed and concurrent WebKit encountered HTTP 429. One startup also encountered an occupied port. For isolated retries, only loopback port numbers in disposable test harnesses and server configs were aligned. No assertions or limits relaxed. The committed test setup uses 3185/8185. Run one suite at a time there.
+A temporary navigation measurement script was excluded from the TypeScript build after it failed compilation in a scratch checkout. It is stored as text outside frontend.
+Browser output excludes raw service logs, credentials and identifiers. Performance data uses local samples only.
+Reproduction from frontend after installation with the locked backend Python on PATH
+Set NEXT_PUBLIC_API_URL=http://127.0.0.1:8185/api/v1 before building. Use PW_CHANNEL=chrome for installed Chrome, or PW_BROWSER=firefox or webkit with Playwright browser installations.
+Run npm run e2e with AXE=1. Run separate processes with ENTERPRISE=1 and optional CLIP=1, PRIVACY=1, or VISUAL=gallery-after. For rehearsals use REHEARSE=quick TOURS=10, REHEARSE=paced TOURS=1 or REHEARSE=mobile TOURS=1 and npm run e2e -- observatory.spec.ts -g guided. Clear unrelated mode variables. Start with fresh state each suite.

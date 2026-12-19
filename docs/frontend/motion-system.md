@@ -1,0 +1,9 @@
+# Motion contract
+
+CSS in interactions.css defines immediate press (80 ms), icon changes (140 ms), ordinary changes (200 ms) and expansion (240 ms). The release easing overshoots once and returns to rest. No spring timer runs at idle. The rank spotlight follows a mouse within the hit area. Only the Overview investigation label moves magnetically. The button bounds are stable until deliberate press.
+
+Motion.tsx provides measured tab offsets via ResizeObserver and a keyboard-controlled tablist. Fold uses grid tracks and inert content. The arrow and ascending/descending sort icon rotate geometrically. Counter updates text through requestAnimationFrame in 380 ms and exposes the exact value once to assistive technology. Queue and vendor counts animate on change. Outage facts, dates, IDs and scores are never interpolated. Risk severity remains immediately available. New count targets start from the last painted value.
+
+Sorting, local list operations and restoration use stable IDs, old and new DOM rectangles and a 220 ms Web Animations transform. Skip displacement when reduced motion is active. Pointer capture belongs to the stable panel. Window blur, Escape, pointer loss and cancellation terminate dragging. Edge scrolling runs only during a drag. Local deletion commits after a 160 ms exit. Reversible state is held in memory. No remote mutations.
+
+Direction-aware entry uses navigation index or guided step delta, 16px and 200 ms. The prior view unmounts so no stale actionable duplicate is retained during transition. Back/forward uses the existing hash and a numeric scroll offset. Ripple and outage timing stay under the original graph renderer. The reduced-motion media rule removes nonessential transitions and the JavaScript helpers check the preference. Use a fresh browser context to reproduce both modes.

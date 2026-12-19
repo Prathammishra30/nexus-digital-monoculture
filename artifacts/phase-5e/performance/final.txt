@@ -1,0 +1,14 @@
+Load {
+  lcp: 316,
+  cls: 0.04771667478898916,
+  fcp: 80,
+  graph: 517.1000000014901,
+  js: 276421
+}
+Contact ms 62
+Frames [ 6.900000000000091, 7.400000000000091 ]
+Navigation load ms, graph visible ms, JS heap bytes [ 130.40000000596046, 534.4000000059605, 12932620 ]
+Select to inspector ms 30
+Simulation response ms 39.252
+Simulation to counters ms 77
+Simulation to full cascade ms 2003

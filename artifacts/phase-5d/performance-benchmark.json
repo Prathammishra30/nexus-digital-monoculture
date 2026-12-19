@@ -1,0 +1,158 @@
+{
+  "throughput_calls_per_s": 16.3,
+  "wall_seconds": 16.928,
+  "cpu_seconds": 16.562,
+  "peak_python_traced_bytes": 35560950,
+  "routes": {
+    "graph": {
+      "n": 12,
+      "errors": 0,
+      "status_429": 0,
+      "p50_ms": 44.85,
+      "p95_ms": 123.82,
+      "p99_ms": 123.82
+    },
+    "single_outage": {
+      "n": 12,
+      "errors": 0,
+      "status_429": 0,
+      "p50_ms": 110.76,
+      "p95_ms": 187.03,
+      "p99_ms": 187.03
+    },
+    "multi_2_outage": {
+      "n": 12,
+      "errors": 0,
+      "status_429": 0,
+      "p50_ms": 125.74,
+      "p95_ms": 220.48,
+      "p99_ms": 220.48
+    },
+    "multi_3_outage": {
+      "n": 12,
+      "errors": 0,
+      "status_429": 0,
+      "p50_ms": 91.22,
+      "p95_ms": 200.2,
+      "p99_ms": 200.2
+    },
+    "multi_4_outage": {
+      "n": 12,
+      "errors": 0,
+      "status_429": 0,
+      "p50_ms": 121.28,
+      "p95_ms": 195.22,
+      "p99_ms": 195.22
+    },
+    "concentration": {
+      "n": 12,
+      "errors": 0,
+      "status_429": 0,
+      "p50_ms": 11.85,
+      "p95_ms": 21.61,
+      "p99_ms": 21.61
+    },
+    "mitigation": {
+      "n": 12,
+      "errors": 0,
+      "status_429": 0,
+      "p50_ms": 33.1,
+      "p95_ms": 65.25,
+      "p99_ms": 65.25
+    },
+    "ai_investigation_offline": {
+      "n": 12,
+      "errors": 0,
+      "status_429": 0,
+      "p50_ms": 362.76,
+      "p95_ms": 612.84,
+      "p99_ms": 612.84
+    },
+    "report_json": {
+      "n": 12,
+      "errors": 0,
+      "status_429": 0,
+      "p50_ms": 28.84,
+      "p95_ms": 67.27,
+      "p99_ms": 67.27
+    },
+    "report_html": {
+      "n": 12,
+      "errors": 0,
+      "status_429": 0,
+      "p50_ms": 22.93,
+      "p95_ms": 48.76,
+      "p99_ms": 48.76
+    },
+    "concurrent_2": {
+      "n": 8,
+      "errors": 0,
+      "status_429": 0,
+      "p50_ms": 139.41,
+      "p95_ms": 161.61,
+      "p99_ms": 161.61
+    },
+    "concurrent_4": {
+      "n": 16,
+      "errors": 0,
+      "status_429": 0,
+      "p50_ms": 281.61,
+      "p95_ms": 323.21,
+      "p99_ms": 323.21
+    },
+    "concurrent_8": {
+      "n": 32,
+      "errors": 0,
+      "status_429": 16,
+      "p50_ms": 245.93,
+      "p95_ms": 329.18,
+      "p99_ms": 329.72
+    },
+    "sqlite_ledger_ready": {
+      "n": 50,
+      "errors": 0,
+      "status_429": 0,
+      "p50_ms": 0.02,
+      "p95_ms": 0.05,
+      "p99_ms": 0.08
+    },
+    "tenant_store_lookup": {
+      "n": 50,
+      "errors": 0,
+      "status_429": 0,
+      "p50_ms": 0.03,
+      "p95_ms": 0.04,
+      "p99_ms": 0.12
+    }
+  },
+  "graph_scaling": {
+    "80_rows": {
+      "target": "vendor:shared-vendor-0",
+      "nodes": 108,
+      "edges": 166,
+      "unavailable": 14,
+      "indeterminate": 66,
+      "impact": 56,
+      "total_ms": 38.44
+    },
+    "160_rows": {
+      "target": "vendor:shared-vendor-0",
+      "nodes": 208,
+      "edges": 326,
+      "unavailable": 27,
+      "indeterminate": 133,
+      "impact": 109,
+      "total_ms": 94.42
+    },
+    "320_rows": {
+      "target": "vendor:shared-vendor-0",
+      "nodes": 408,
+      "edges": 646,
+      "unavailable": 54,
+      "indeterminate": 266,
+      "impact": 216,
+      "total_ms": 178.33
+    }
+  },
+  "notes": "Loopback ASGI TestClient; excludes real TLS/network/Redis. concurrent_8 intentionally triggers admission 429 cap (4 active)."
+}

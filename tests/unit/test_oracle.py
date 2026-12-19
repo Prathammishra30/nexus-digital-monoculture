@@ -154,6 +154,27 @@ def test_no_prediction_becomes_impact(gate, monkeypatch):
     assert all(c.value != 999999 for c in claims)
 
 
+def _directed_wl_hash(dag, *, node_attr: str = "kind", iterations: int = 5) -> str:
+    """Version-stable directed Weisfeiler-Lehman hash (tracks in/out edges separately)."""
+    import hashlib
+    from collections import Counter
+
+    def _digest(text: str) -> str:
+        return hashlib.blake2b(text.encode("utf-8"), digest_size=16).hexdigest()
+
+    labels = {n: str(dag.nodes[n].get(node_attr, "")) for n in dag.nodes()}
+    history: list[tuple[str, int]] = []
+    for _ in range(iterations):
+        updated: dict[str, str] = {}
+        for node in dag.nodes():
+            in_lbl = sorted(labels[src] for src in dag.predecessors(node))
+            out_lbl = sorted(labels[dst] for dst in dag.successors(node))
+            updated[node] = _digest(f"{labels[node]}|in:{','.join(in_lbl)}|out:{','.join(out_lbl)}")
+        labels = updated
+        history.extend(sorted(Counter(labels.values()).items()))
+    return _digest(repr(tuple(history)))
+
+
 def test_topology_disjoint():
     import networkx as nx
 
@@ -163,5 +184,5 @@ def test_topology_disjoint():
         dag = nx.DiGraph()
         dag.add_nodes_from((n.node_id, {"kind": n.entity_type.value}) for n in g.nodes)
         dag.add_edges_from((e.source_id, e.target_id) for e in g.edges)
-        key = nx.weisfeiler_lehman_graph_hash(dag, node_attr="kind", iterations=5)
+        key = _directed_wl_hash(dag, node_attr="kind", iterations=5)
         assert partitions.setdefault(key, row["split"]) == row["split"]

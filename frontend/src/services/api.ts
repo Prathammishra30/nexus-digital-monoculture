@@ -322,6 +322,22 @@ export class Client {
     if (this.hash && "snapshot_hash" in data) validateSnapshot(this.hash, data);
     return data;
   }
+  async revoke() {
+    if (!this.bearer) return;
+    const response = await fetch(BASE + "/sessions/current", {
+      method: "DELETE",
+      credentials: "omit",
+      redirect: "error",
+      cache: "no-store",
+      signal: AbortSignal.timeout(6000),
+      headers: { Authorization: "Bearer " + this.bearer },
+    });
+    if (response.status !== 204 && response.status !== 401)
+      throw Error(
+        "Session deletion unavailable. Retry or allow the session to expire.",
+      );
+    this.bearer = "";
+  }
   async start(id: string, signal: AbortSignal) {
     const s = await this.request<Session>(
       "/sessions?dataset_id=" + encodeURIComponent(id),

@@ -1,0 +1,5 @@
+# Stage 1 implementation gate · local synthetic evaluation
+
+Implemented four draft static pages in frontend/src/pages/[policy].tsx, footer navigation, question and local file disclosures, deletion of the active session and comparison access, JSON graph portability and a readable Synapse relationship table. Chrome production build privacy.test.ts passed. See cookie inventory. Kept the guided tour free of overlays. No account, optional tracking, marketing consent, checkout or sales form exists. Providing a fictional input requests an operation. This does not record legal acceptance. Require counsel-approved versioned acceptance and a rights channel before collecting personal data or relying on consent.
+
+Stage 1 demo implementation complete. External gates remain open for operator identity, contact, lawful basis, effective dates, processor and hosting terms, cross-border review, retention approval, assisted accessibility evaluation and rights clearance. The organizer is an interim escalation route only. End session is scoped, refresh and workspace changes can leave prior sessions until expiry. Verify the full UI matrix again at final review.

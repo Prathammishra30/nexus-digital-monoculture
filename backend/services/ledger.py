@@ -90,6 +90,14 @@ class Ledger:
                 db.execute("PRAGMA user_version=1")
             elif version != VERSION:
                 raise RuntimeError("Unsupported NEXUS ledger version")
+            schema = dict(db.execute(
+                "SELECT name, sql FROM sqlite_master WHERE type='table'"
+            ))
+            for ddl in SCHEMA:
+                if schema.get(ddl.split()[2]) != ddl:
+                    raise RuntimeError("Unexpected ledger schema")
+            if db.execute("PRAGMA foreign_key_check").fetchone() is not None:
+                raise RuntimeError("Ledger relationship failure")
             self.prune(db)
 
     def close(self):

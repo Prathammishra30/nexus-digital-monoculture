@@ -1,14 +1,28 @@
-# Frontend Dockerfile Skeleton for NEXUS
-FROM node:20-alpine
-
+# Hardened multi-stage image for NEXUS Frontend (non-root, production webpack build)
+FROM node:24-bookworm-slim AS build
 WORKDIR /app
-
-COPY package.json ./
-# Run install if package.json has dependencies defined
-RUN if [ -f package.json ]; then npm install || true; fi
-
+COPY package.json package-lock.json ./
+RUN npm ci
 COPY . .
+ENV NEXT_TELEMETRY_DISABLED=1 \
+    NEXT_PUBLIC_API_URL=http://127.0.0.1:8000/api/v1
+RUN npm run build && npm prune --omit=dev
 
+FROM node:24-bookworm-slim AS runtime
+LABEL org.opencontainers.image.title="nexus-frontend" \
+      org.opencontainers.image.description="NEXUS Observatory Frontend" \
+      org.opencontainers.image.licenses="MIT"
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1 \
+    NEXT_PUBLIC_API_URL=http://127.0.0.1:8000/api/v1 \
+    NODE_ENV=production
+COPY --from=build --chown=node:node /app/node_modules node_modules
+COPY --from=build --chown=node:node /app/.next .next
+COPY --from=build --chown=node:node /app/public public
+COPY --from=build --chown=node:node /app/package.json /app/next.config.mjs ./
+USER node
+STOPSIGNAL SIGTERM
 EXPOSE 3000
-
-CMD ["npm", "run", "dev"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+CMD ["npm", "run", "start", "--", "-H", "0.0.0.0"]

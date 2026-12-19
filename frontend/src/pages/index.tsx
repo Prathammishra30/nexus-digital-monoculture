@@ -1,7 +1,10 @@
+import { useNavigationMotion } from "../components/Motion";
+import type { ReviewState } from "../components/Review";
 import Head from "next/head";
 import { useState, useEffect, useRef } from "react";
 import {
   LayoutDashboard,
+  Bell,
   Menu,
   Network,
   Unplug,
@@ -74,6 +77,9 @@ const groups = [
     ],
   },
 ] as const;
+const screenOrder: string[] = groups.flatMap((group) =>
+  group.items.map((item) => item[0]),
+);
 const steps = [
   "Overview",
   "Synapse",
@@ -115,6 +121,8 @@ export default function Home() {
     [speed, pace] = useState(1),
     [notice, notify] = useState(""),
     [generation, newSession] = useState(0);
+  const [review, saveReview] = useState<ReviewState>();
+  useNavigationMotion(screenOrder.indexOf(page), demo);
   const drawer = useRef<HTMLDialogElement>(null),
     menu = useRef<HTMLButtonElement>(null);
   const initialSample = useRef<number | null>(null);
@@ -148,9 +156,19 @@ export default function Home() {
     drawer.current?.close();
     show(next);
     document.getElementById("content")?.focus({ preventScroll: true });
+    if (location.hash !== "#" + encodeURIComponent(next))
+      history.replaceState(
+        { ...history.state, nexusY: window.scrollY },
+        "",
+        location.href,
+      );
     window.scrollTo(0, 0);
     if (location.hash !== "#" + encodeURIComponent(next))
-      history.pushState(history.state, "", "#" + encodeURIComponent(next));
+      history.pushState(
+        { ...history.state, nexusY: 0 },
+        "",
+        "#" + encodeURIComponent(next),
+      );
   }
   function go(next: string) {
     initialSample.current = null;
@@ -163,12 +181,37 @@ export default function Home() {
     stage(-1);
     navigate(next);
   }
+  function logout() {
+    if (!w || active.current) return;
+    start(async (signal) => {
+      const results = await Promise.allSettled([
+        w.api.revoke(),
+        mitigation?.api.revoke(),
+      ]);
+      if (results.some((r) => r.status === "rejected"))
+        throw Error(
+          "Deletion incomplete. Retry End session or wait for expiry.",
+        );
+      if (signal.aborted) return;
+      saveReview(undefined);
+      put(undefined);
+      select("");
+      setSim(undefined);
+      setRun(undefined);
+      setM(undefined);
+      setExp(undefined);
+      stage(-1);
+      navigate("Overview");
+      notify("Session ended. Server access revoked.");
+    });
+  }
   function boot(file?: File, guided = false) {
     start(async (s) => {
       const next = await workspace(s, file);
       if (s.aborted) return;
       initialSample.current = !file && !guided ? performance.now() : null;
       put(next);
+      saveReview(undefined);
       newSession((n) => n + 1);
       if (!guided && w)
         notify(
@@ -214,7 +257,11 @@ export default function Home() {
       }
       stage(-1);
       route();
-      window.scrollTo(0, 0);
+      const target = history.state?.nexusY ?? 0;
+      requestAnimationFrame(() => {
+        document.getElementById("content")?.focus({ preventScroll: true });
+        window.scrollTo(0, target);
+      });
     }
     route();
     window.addEventListener("popstate", restore);
@@ -337,7 +384,12 @@ export default function Home() {
         return;
       if (e.key === "ArrowRight") advance(demo + 1);
       if (e.key === "ArrowLeft" && demo > 0) advance(demo - 1);
-      if (e.key === "Escape" && !document.fullscreenElement) go(page);
+      if (
+        !e.defaultPrevented &&
+        e.key === "Escape" &&
+        !document.fullscreenElement
+      )
+        go(page);
     }
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
@@ -357,11 +409,11 @@ export default function Home() {
       >
         <svg viewBox="0 0 44 44" fill="none" aria-hidden>
           <path
-            fill="#38daee"
+            fill="currentColor"
             d="M3 35V10l7-4 24 22v-9l7-5v21l-7 4L10 17v13z"
           />
           <path
-            fill="#799aff"
+            fill="currentColor"
             d="m16 7 7-4 9 8 9-5v5l-10 7zM3 39l10-7v-9l14 14-7 4-6-6-11 7z"
           />
         </svg>
@@ -459,7 +511,7 @@ export default function Home() {
       <div className="workspace">
         <div className="top">
           <button
-            className="plain"
+            className="plain navToggle"
             ref={menu}
             aria-label={mobile ? "Open navigation" : "Toggle navigation"}
             aria-haspopup={mobile ? "dialog" : undefined}
@@ -468,12 +520,60 @@ export default function Home() {
               mobile ? drawer.current?.showModal() : toggle(!compact)
             }
           >
-            {mobile ? <Menu /> : <PanelLeft />}
+            {mobile ? (
+              <Menu />
+            ) : (
+              <>
+                <PanelLeft />
+                <span aria-hidden>{compact ? "Expand" : "Collapse"}</span>
+              </>
+            )}
           </button>
           <span className="crumb">
             {group?.name} <ChevronRight /> <b>{page}</b>
           </span>
           <div className="context">
+            <details
+              className="alerts"
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget))
+                  e.currentTarget.open = false;
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  e.currentTarget.open = false;
+                  e.currentTarget.querySelector("summary")?.focus();
+                }
+              }}
+            >
+              <summary
+                aria-label="Session notifications"
+                title="Session notifications"
+              >
+                <Bell />
+                {(error || !online || notice) && <i />}
+              </summary>
+              <section>
+                <h2>Session notifications</h2>
+                <p>
+                  {error ||
+                    (!online
+                      ? "The API is unavailable. Retry when connected."
+                      : notice || "No new session messages.")}
+                </p>
+                {w && (
+                  <p>
+                    {
+                      w.graph.edges.filter(
+                        (edge) => edge.verification_status !== "VERIFIED",
+                      ).length
+                    }{" "}
+                    links lack verification. Check Synapse before relying on the
+                    model.
+                  </p>
+                )}
+              </section>
+            </details>
             <button
               className="plain dataset"
               onClick={() => go("Data Sources")}
@@ -514,6 +614,7 @@ export default function Home() {
                     initialSample.current = null;
                     select(w.target);
                     stage(0);
+                    saveReview(undefined);
                     newSession((n) => n + 1);
                     navigate("Overview");
                     return;
@@ -597,13 +698,23 @@ export default function Home() {
               <button onClick={() => go("Overview")}>Return to Overview</button>
             </section>
           )}
+          {!w && !busy && !error && (
+            <button onClick={() => boot()}>Start new session</button>
+          )}
           {w && (
             <div
               className="stack"
               key={generation + w.dataset + w.graph.snapshot_hash + page}
             >
               {page === "Overview" && (
-                <Overview w={w} go={go} pick={pick} last={run?.status} />
+                <Overview
+                  review={review}
+                  saveReview={saveReview}
+                  w={w}
+                  go={go}
+                  pick={pick}
+                  last={run?.status}
+                />
               )}
               {page === "Synapse" && (
                 <Synapse g={w.graph} id={selected} go={go} pick={pick} />
@@ -693,7 +804,15 @@ export default function Home() {
                 />
               )}
               {page === "Data Sources" && (
-                <Sources w={w} load={boot} busy={busy} />
+                <Sources
+                  trace={(id) => {
+                    pick(id);
+                    go("Synapse");
+                  }}
+                  w={w}
+                  load={boot}
+                  busy={busy}
+                />
               )}
             </div>
           )}
@@ -706,6 +825,26 @@ export default function Home() {
           <a href="#Reports" onClick={(e) => follow(e, "Reports")}>
             Reports
           </a>
+          <a href="/privacy-policy">Privacy Policy</a>
+          <a href="/terms-and-conditions">Terms and Conditions</a>
+          <a href="/cookie-policy">Cookie Policy</a>
+          <a href="/refund-policy">Refund Policy</a>
+          {w && (
+            <button
+              disabled={busy}
+              className="endSession"
+              onClick={() => {
+                if (
+                  window.confirm(
+                    "End this session and revoke access to current results? This cannot be undone.",
+                  )
+                )
+                  logout();
+              }}
+            >
+              End session
+            </button>
+          )}
         </footer>
       </div>
     </div>

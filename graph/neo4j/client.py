@@ -23,7 +23,7 @@ class Neo4jClient:
         self,
         uri: str = "bolt://localhost:7687",
         user: str = "neo4j",
-        password: str = "nexus_secure_password",
+        password: str = "",
         database: str = "neo4j",
     ) -> None:
         self.uri = uri
