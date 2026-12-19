@@ -3,7 +3,13 @@ import { defineConfig } from "@playwright/test";
 const baseURL = "http://127.0.0.1:3185";
 export default defineConfig({
   testDir: "./tests",
-  testMatch: process.env.PRIVACY ? "**/privacy.test.ts" : "**/*.spec.ts",
+  testMatch: process.env.ENTERPRISE
+    ? "**/enterprise.test.ts"
+    : process.env.VISUAL
+      ? "**/visual.spec.ts"
+      : process.env.PRIVACY
+        ? "**/privacy.test.ts"
+        : "**/*.spec.ts",
   timeout: 45000,
   workers: 1,
   use: {

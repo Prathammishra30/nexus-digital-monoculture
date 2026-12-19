@@ -174,7 +174,7 @@ export function Cases({
         info={
           aegis
             ? "Check individual claims against their snapshot evidence."
-            : "Investigate a bounded question using the active dependency graph."
+            : "Ask which services could fail. Check each answer against the active register."
         }
       >
         {r && (
@@ -429,7 +429,7 @@ export function Reflection({
   return (
     <>
       <Title
-        text="Mirror"
+        text="Mirror · AI resilience"
         info="Inspect the dependencies of the intelligence system itself."
       />
       <section>
@@ -581,7 +581,33 @@ function MirrorGraph({
     }),
     [g],
   );
-  return <GraphView network={network} selected={node} onSelect={choose} />;
+  return (
+    <>
+      <GraphView network={network} selected={node} onSelect={choose} />
+      <details>
+        <summary>Read AI relationships</summary>
+        <table>
+          <caption>Observed and configured links</caption>
+          <thead>
+            <tr>
+              <th scope="col">From</th>
+              <th scope="col">Relation</th>
+              <th scope="col">To</th>
+            </tr>
+          </thead>
+          <tbody>
+            {network.edges.map((e) => (
+              <tr key={e.id}>
+                <td>{e.source}</td>
+                <td>{clean(e.kind)}</td>
+                <td>{e.target}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    </>
+  );
 }
 function ExperimentView({ x }: { x: Experiment }) {
   const a = x.comparison;

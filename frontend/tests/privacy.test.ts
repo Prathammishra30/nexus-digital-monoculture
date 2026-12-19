@@ -58,6 +58,7 @@ test("production policy links, storage, network and revocation", async ({
   await btn(p, "Export graph JSON").click();
   expect((await download).suggestedFilename()).toBe("nexus-graph.json");
   const revoked = p.waitForResponse((r) => r.request().method() === "DELETE");
+  p.once("dialog", (dialog) => dialog.accept());
   await btn(p, "End session").click();
   expect((await revoked).status()).toBe(204);
   await expect(btn(p, "Start new session")).toBeVisible();

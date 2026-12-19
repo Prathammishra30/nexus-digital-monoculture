@@ -1,3 +1,4 @@
+import { VendorIndex } from "./VendorIndex";
 import { useState } from "react";
 import { Download, Upload } from "lucide-react";
 import {
@@ -30,11 +31,14 @@ export function Risk({
     go("Synapse");
   }
   const [g, s] = [w.graph, w.summary];
+  const highest = w.hhi
+    .filter((h) => h.hhi !== null)
+    .sort((a, b) => Number(b.hhi) - Number(a.hhi))[0];
   return (
     <>
       <Title
         text="Risk analysis"
-        info="Direct primary service allocations and modeled single points of failure."
+        info="Compare service concentration and identify providers that could interrupt critical services."
       >
         <button className="primary" onClick={() => go("Oracle")}>
           Explore failure pairs
@@ -43,6 +47,15 @@ export function Risk({
       <div className="split equal">
         <section>
           <h2>Concentration by service</h2>
+          {highest && (
+            <div className="riskLeader">
+              <strong>{highest.hhi?.toFixed(0)}</strong> Highest HHI ·{" "}
+              {highest.service_category}
+              {w.hhi.filter((h) => h.hhi === highest.hhi).length > 1
+                ? " (tied)"
+                : ""}
+            </div>
+          )}
           <p>
             HHI = sum of squared percentage shares, on a 0–10,000 scale.
             Denominator is verified primary service instances, not transaction
@@ -144,11 +157,13 @@ export function Risk({
   );
 }
 export function Sources({
+  trace,
   w,
   load,
   busy,
 }: {
   w: Workspace;
+  trace: (id: string) => void;
   load: (f?: File) => void;
   busy: boolean;
 }) {
@@ -276,6 +291,7 @@ export function Sources({
               <div key={n.node_id} className="row line">
                 <span>{nameOf(g, n.node_id)}</span>
                 <span>
+                  Linked to{" "}
                   {g.edges
                     .filter((e) => e.source_id === n.node_id)
                     .map((e) => nameOf(g, e.target_id))
@@ -286,6 +302,7 @@ export function Sources({
             ))}
         </div>
       </section>
+      <VendorIndex w={w} trace={trace} />
     </>
   );
 }
@@ -314,7 +331,7 @@ export function Reports({
     <>
       <Title
         text="Resilience reports"
-        info="Scenario-specific findings and relevant regulatory considerations."
+        info="Review one simulated outage and its evidence before exporting."
       />
       <div className="chips">
         <button
@@ -369,6 +386,7 @@ export function Reports({
                         <button
                           disabled={busy}
                           key={format}
+                          className={format === "html" ? "primary" : ""}
                           onClick={() =>
                             download(async (s) => {
                               mark("");
@@ -440,7 +458,9 @@ export function Reports({
           <Empty>
             No simulation selected. Run a scenario to generate a report.
           </Empty>
-          <button onClick={() => go("Kill Switch")}>Open Kill Switch</button>
+          <button className="primary" onClick={() => go("Kill Switch")}>
+            Open Kill Switch
+          </button>
         </section>
       )}
     </>

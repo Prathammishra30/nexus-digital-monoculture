@@ -1,0 +1,3 @@
+# Content
+
+Start with how many institutions could lose critical service and which modeled provider is involved. Use conditional language. Lead links to simulation. Preserve all registered names, technical identifiers, limitations and policy drafts. Avoid unsupported prescriptions, score claims, live-provider implications and implied compliance. A synthetic marker identifies the active fixture, and uploads retain unverified classification. Execution modes, disabled ranking and separate mitigation scope remain visible. The footer keeps privacy links and the explicit session control. No new analytics, consent storage or decorative imagery.

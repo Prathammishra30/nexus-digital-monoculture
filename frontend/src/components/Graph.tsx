@@ -185,14 +185,24 @@ const style: StylesheetJson = [
       'edge[kind="OBSERVES"], edge[kind="OBSERVED_PROVIDER"], edge[kind="INVOKES"], edge[kind="VERIFIES"], edge[kind="STORES"], edge[kind="EXPERIMENTAL"]',
     style: { "line-style": "dashed", "line-color": "#9f95c6" },
   },
+
   { selector: ".dim", style: { opacity: 0.32 } },
   {
     selector: "edge.focus",
     style: {
-      width: 3,
-      opacity: 1,
-      "line-color": "#59e4f7",
+      width: 2,
+      opacity: 0.85,
+      "line-color": "#89a9c3",
       "target-arrow-color": "#59e4f7",
+    },
+  },
+  {
+    selector: "edge.adjacent",
+    style: {
+      width: 4.5,
+      "line-color": "#5ee0c2",
+      "target-arrow-color": "#5ee0c2",
+      opacity: 1,
     },
   },
   {
@@ -362,7 +372,9 @@ export default function GraphView({
     player.current?.stop();
     const node = c.getElementById(selected || "");
     c.batch(() => {
-      c.elements().removeClass("dim picked focus unknown failed hide restored");
+      c.elements().removeClass(
+        "dim picked focus adjacent unknown failed hide restored",
+      );
       if (filter)
         c.nodes()
           .filter((n) => n.data("type") !== filter)
@@ -376,6 +388,7 @@ export default function GraphView({
             .union(node);
           c.elements().difference(related).addClass("dim");
           related.addClass("focus");
+          node.connectedEdges().addClass("adjacent");
           if (focused) c.elements().difference(related).addClass("hide");
         }
       }
