@@ -261,6 +261,7 @@ export function Sources({
           )}
         </section>
       </div>
+      <VendorIndex w={w} trace={trace} />
       <section>
         <h2>Active dataset · {w.classification}</h2>
         <code>{g.snapshot_hash}</code>
@@ -302,7 +303,6 @@ export function Sources({
             ))}
         </div>
       </section>
-      <VendorIndex w={w} trace={trace} />
     </>
   );
 }
