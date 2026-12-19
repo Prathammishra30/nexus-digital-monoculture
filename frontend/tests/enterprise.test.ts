@@ -28,7 +28,9 @@ test("rankings, review order, undo, vendor details and session alerts", async ({
     if (PerformanceObserver.supportedEntryTypes.includes("event"))
       new PerformanceObserver((l) =>
         l.getEntries().forEach((e) => {
-          if ((e as PerformanceEntry & {interactionId?:number}).interactionId)
+          if (
+            (e as PerformanceEntry & { interactionId?: number }).interactionId
+          )
             perf.events.push(e.duration);
         }),
       ).observe({
@@ -61,6 +63,18 @@ test("rankings, review order, undo, vendor details and session alerts", async ({
   await p.keyboard.press("ArrowRight");
   await expect(tab).toBeFocused();
   await expect(tab).toHaveAttribute("aria-selected", "true");
+  await expect
+    .poll(() =>
+      tab.evaluate((el) => {
+        const bar = el.parentElement!;
+        const ink = getComputedStyle(bar, "::after");
+        return (
+          Math.abs(parseFloat(ink.width) - el.offsetWidth) < 1 &&
+          Math.abs(parseFloat(ink.translate) - el.offsetLeft) < 1
+        );
+      }),
+    )
+    .toBe(true);
   const queue = p.locator(".queueName");
   await expect(queue).toHaveText(ranks);
   const handle = p.locator(".handle").first();
@@ -95,6 +109,9 @@ test("rankings, review order, undo, vendor details and session alerts", async ({
   await p.keyboard.press("Enter");
   await expect(queue).toHaveText(prior);
   await audit(p, "review list");
+  await expect(p.locator("#reviewPanel .numeric [aria-hidden]")).toHaveText(
+    String(prior.length),
+  );
   await p.getByRole("tab", { name: "By impact" }).click();
   await expect(p.locator(".rank b")).toHaveText(ranks);
   await nav(p, "Data Sources");
@@ -118,6 +135,7 @@ test("rankings, review order, undo, vendor details and session alerts", async ({
   await names.first().click();
   await expect(names.first()).toHaveAttribute("aria-expanded", "true");
   await audit(p, "provider expanded");
+  await names.first().focus();
   await p.keyboard.press("Escape");
   await expect(names.first()).toBeFocused();
   await p.emulateMedia({ reducedMotion: "reduce" });

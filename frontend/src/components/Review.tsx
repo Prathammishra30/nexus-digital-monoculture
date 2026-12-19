@@ -44,14 +44,17 @@ export function Review({
   } | null>(null);
   const active = useRef<Animation | null>(null);
   const undo = useRef<HTMLButtonElement>(null);
-const pendingFocus=useRef<number|null>(null);
-useEffect(()=>{
- const index=pendingFocus.current;
- if(index===null)return;
- pendingFocus.current=null;
- if(index===-1)undo.current?.focus();
- else root.current?.querySelectorAll<HTMLButtonElement>(".handle")[index]?.focus();
-},[removed,root]);
+  const pendingFocus = useRef<number | null>(null);
+  useEffect(() => {
+    const index = pendingFocus.current;
+    if (index === null) return;
+    pendingFocus.current = null;
+    if (index === -1) undo.current?.focus();
+    else
+      root.current
+        ?.querySelectorAll<HTMLButtonElement>(".handle")
+        [index]?.focus();
+  }, [removed, root]);
   const rows = () =>
     Array.from(root.current?.querySelectorAll<HTMLElement>("[data-row]") || []);
   const label = (id: string) => nameOf(graph, id);
@@ -153,7 +156,7 @@ useEffect(()=>{
       leave("");
       say(label(id) + " removed from your review list. Undo available.");
       active.current = null;
-      pendingFocus.current=-1;
+      pendingFocus.current = -1;
     }
     const row = rows()[at];
     if (!row || matchMedia("(prefers-reduced-motion:reduce)").matches) {
@@ -175,7 +178,7 @@ useEffect(()=>{
     capture();
     save({ tab, order: next });
     say(label(removed.id) + " restored to position " + (removed.at + 1));
-    pendingFocus.current=removed.at;
+    pendingFocus.current = removed.at;
   }
   return (
     <>

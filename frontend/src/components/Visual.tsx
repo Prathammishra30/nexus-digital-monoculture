@@ -500,7 +500,7 @@ export function Synapse({
     <>
       <Title
         text="Synapse · Dependency graph"
-        info="Trace a service to its providers and check the evidence for each link."
+        info="Trace a service to its providers. Select a node to see direct links in bold and longer paths in thin lines."
       >
         <button
           className="primary"
@@ -925,7 +925,7 @@ export function Backup({
     <>
       <Title
         text="Mitigation comparison"
-        info="Separate synthetic UPI fixture · complete-v2"
+        info="Separate synthetic UPI fixture · complete-v2. Compare a shared region with an independent backup."
       >
         <button className="primary" disabled={busy} onClick={run}>
           Test independent backup

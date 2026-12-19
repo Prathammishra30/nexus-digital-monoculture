@@ -430,7 +430,7 @@ export function Reflection({
     <>
       <Title
         text="Mirror · AI resilience"
-        info="Inspect the dependencies of the intelligence system itself."
+        info="Test whether an investigation can finish when an AI dependency fails. These are controlled trials."
       />
       <section>
         <div className="row wrap">
@@ -679,7 +679,7 @@ export function Oracle({
     <>
       <Title
         text="Oracle research lab"
-        info="Recorded synthetic evaluation · candidate priority is not outage probability."
+        info="Compare experimental rankings on synthetic data. Only exact checks determine reported impact."
       >
         <button className="primary" disabled={busy} onClick={run}>
           Investigate failure pairs

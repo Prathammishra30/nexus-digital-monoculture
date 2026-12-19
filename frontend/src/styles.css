@@ -1754,7 +1754,7 @@ nav a[aria-current] {
   right: 0;
   width: min(360px, 90vw);
   z-index: 10;
-  box-shadow: 0 12px 40px #0005;
+  border-color: #536a79;
 }
 main {
   padding: 24px 32px 40px;

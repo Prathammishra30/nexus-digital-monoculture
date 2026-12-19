@@ -254,10 +254,7 @@ button:disabled {
 .foldBody {
   display: grid;
   grid-template-rows: 0fr;
-  opacity: 0;
-  transition:
-    grid-template-rows var(--medium) var(--settle),
-    opacity var(--normal);
+  transition: grid-template-rows var(--medium) var(--settle);
 }
 .foldBody > div {
   min-height: 0;
@@ -268,7 +265,6 @@ button:disabled {
 }
 .foldBody:not([inert]) {
   grid-template-rows: 1fr;
-  opacity: 1;
 }
 .riskLeader {
   display: flex;
@@ -340,5 +336,44 @@ button.primary:disabled {
   .switcher,
   .queueRow .handle {
     display: none;
+  }
+}
+@media (max-width: 690px) {
+  .inventory th button {
+    overflow-wrap: normal;
+  }
+  .inventory th:first-child {
+    width: 42%;
+  }
+  .inventory td {
+    padding-inline: 0;
+  }
+  .inventory .fold button.plain {
+    align-items: flex-start;
+  }
+  .tools .primary {
+    width: 100%;
+  }
+}
+@media (min-width: 951px) and (max-height: 840px) {
+  nav .group {
+    margin-block: 8px 4px;
+  }
+  .runtime {
+    padding-block: 12px;
+  }
+}
+@media print {
+  .stack {
+    gap: 16px;
+  }
+  .row,
+  .line {
+    break-inside: avoid;
+  }
+  .controls,
+  .alerts,
+  .queueRow {
+    display: none !important;
   }
 }

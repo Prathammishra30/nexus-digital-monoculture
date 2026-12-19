@@ -104,27 +104,46 @@ if (folder)
             view + " " + width,
           )
           .toBe(true);
-        const issues=await p.evaluate(()=>{
- const failures:string[]=[];
- const token=getComputedStyle(document.documentElement);
- for(const step of [4,8,12,16,20,24,28,32,40,48,56,64,80,96])if(token.getPropertyValue("--s"+step).trim()!==step+"px")failures.push("spacing");
- for(const el of document.querySelectorAll("h1,h2,h3,button,title,section")){
- if(!el.getClientRects().length)continue;
- const style=getComputedStyle(el);
- if(el.matches("h1,h2,h3,button")&&/\p{Extended_Pictographic}/u.test(el.textContent||""))failures.push("emoji");
- if(el.matches("h1,h2,h3")&&style.backgroundImage!=="none")failures.push("heading gradient");
- if(el.matches("section")&&style.boxShadow!=="none")failures.push("card glow");
- if(el.matches("section,button")&&style.borderTopLeftRadius!=="0px"&&style.borderTopLeftRadius!=="10px")failures.push("radius "+style.borderTopLeftRadius);
- }
- return failures;
- });
- expect.soft(issues,view+" "+width).toEqual([]);
- expect.soft(await p.locator(".context>.tag:visible").count()).toBeLessThanOrEqual(1);
- console.log(view,width,sizes.join(","));
+        const issues = await p.evaluate(() => {
+          const failures: string[] = [];
+          const token = getComputedStyle(document.documentElement);
+          for (const step of [
+            4, 8, 12, 16, 20, 24, 28, 32, 40, 48, 56, 64, 80, 96,
+          ])
+            if (token.getPropertyValue("--s" + step).trim() !== step + "px")
+              failures.push("spacing");
+          for (const el of document.querySelectorAll(
+            "h1,h2,h3,button,title,section",
+          )) {
+            if (!el.getClientRects().length) continue;
+            const style = getComputedStyle(el);
+            if (
+              el.matches("h1,h2,h3,button") &&
+              /\p{Extended_Pictographic}/u.test(el.textContent || "")
+            )
+              failures.push("emoji");
+            if (el.matches("h1,h2,h3") && style.backgroundImage !== "none")
+              failures.push("heading gradient");
+            if (el.matches("section") && style.boxShadow !== "none")
+              failures.push("card glow");
+            if (
+              el.matches("section,button") &&
+              style.borderTopLeftRadius !== "0px" &&
+              style.borderTopLeftRadius !== "10px"
+            )
+              failures.push("radius " + style.borderTopLeftRadius);
+          }
+          return failures;
+        });
+        expect.soft(issues, view + " " + width).toEqual([]);
+        expect
+          .soft(await p.locator(".context>.tag:visible").count())
+          .toBeLessThanOrEqual(1);
+        console.log(view, width, sizes.join(","));
       }
       if (view === "Overview") {
-        await p.setViewportSize({width:390,height:844});
-        await btn(p, "Open navigation").click();
+        await p.setViewportSize({ width: 390, height: 844 });
+        await btn(p, "Open navigation").click({ timeout: 5000 });
         await capture("navigation", 390);
         await p.keyboard.press("Escape");
       }
