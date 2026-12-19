@@ -52,8 +52,8 @@ export function Review({
     if (index === -1) undo.current?.focus();
     else
       root.current
-        ?.querySelectorAll<HTMLButtonElement>(".handle")
-        [index]?.focus();
+        ?.querySelectorAll<HTMLButtonElement>(".handle")[index]
+        ?.focus();
   }, [removed, root]);
   const rows = () =>
     Array.from(root.current?.querySelectorAll<HTMLElement>("[data-row]") || []);
