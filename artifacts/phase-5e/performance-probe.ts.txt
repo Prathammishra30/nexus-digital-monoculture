@@ -1,0 +1,24 @@
+import {test,expect} from "@playwright/test";
+test("navigation lab",async({page:p})=>{
+  await p.addInitScript(()=>{
+   const sample={events:[],long:[]};
+   Object.assign(window,{sample});
+   for(const type of ["event","longtask"]){
+    if(!PerformanceObserver.supportedEntryTypes.includes(type))continue;
+    new PerformanceObserver(entries=>entries.getEntries().forEach(e=>{
+     if(type==="longtask")sample.long.push(e.duration);
+     else if(e.interactionId)sample.events.push(e.duration);
+    })).observe({type,durationThreshold:16});
+   }
+  });
+  await p.goto("/");
+  await expect(p.locator(".canvas")).toHaveAttribute("data-count","90");
+  const names=await p.locator("nav a").allTextContents();
+  for(const name of [...names,"Overview"]){
+    await p.locator("nav").getByRole("link",{name,exact:true}).click();
+    await expect(p).toHaveTitle(new RegExp(name));
+    await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+  }
+  await p.waitForTimeout(800);
+  console.log("NAV_SAMPLE",await p.evaluate(()=>JSON.stringify(window.sample)));
+});

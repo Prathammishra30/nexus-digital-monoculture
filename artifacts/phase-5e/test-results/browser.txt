@@ -1,0 +1,102 @@
+chrome
+  ok  1 tests\observatory.spec.ts:21:1 › navigation, routes, custom 404 and history (1.6s)
+  ok  2 tests\observatory.spec.ts:42:1 › width matrix, keyboard and accessibility (16.0s)
+  ok  3 tests\signals.spec.ts:5:1 › measure real pointer and touch contact, viewport alignment and cleanup (3.5s)
+  ok  4 tests\signals.spec.ts:120:1 › expired session rejected and fresh sample recovers (1.1s)
+  ok  5 tests\workflow.spec.ts:53:1 › register, actual propagation, mitigation and report (7.9s)
+  ok  6 tests\workflow.spec.ts:178:1 › Cortex and Aegis, recorded Mirror experiment, Oracle research (3.0s)
+  ok  7 tests\workflow.spec.ts:222:1 › guided transitions, reduced motion, reset and laptop width (2.1s)
+  ok  8 tests\workflow.spec.ts:256:1 › verifier, telemetry and missing model trials (1.6s)
+  ok  9 tests\workflow.spec.ts:274:1 › upload limits, untrusted text and per-session isolation (5.1s)
+  ok 10 tests\workflow.spec.ts:334:1 › unauthorized, stale, unknown and foreign simulation requests (616ms)
+  ok 11 tests\workflow.spec.ts:369:1 › disconnect, malformed payload, missing benchmark and recovery (937ms)
+  ok 12 tests\workflow.spec.ts:411:1 › rapid navigation and refresh abandon pending investigations (1.2s)
+  12 passed (1.6m)
+firefox
+  ok  1 tests\observatory.spec.ts:21:1 › navigation, routes, custom 404 and history (2.8s)
+  ok  2 tests\observatory.spec.ts:42:1 › width matrix, keyboard and accessibility (25.1s)
+  ok  3 tests\signals.spec.ts:5:1 › measure real pointer and touch contact, viewport alignment and cleanup (4.0s)
+  ok  4 tests\signals.spec.ts:120:1 › expired session rejected and fresh sample recovers (1.4s)
+  ok  5 tests\workflow.spec.ts:53:1 › register, actual propagation, mitigation and report (8.3s)
+  ok  6 tests\workflow.spec.ts:178:1 › Cortex and Aegis, recorded Mirror experiment, Oracle research (3.7s)
+  ok  7 tests\workflow.spec.ts:222:1 › guided transitions, reduced motion, reset and laptop width (2.6s)
+  ok  8 tests\workflow.spec.ts:256:1 › verifier, telemetry and missing model trials (1.9s)
+  ok  9 tests\workflow.spec.ts:274:1 › upload limits, untrusted text and per-session isolation (2.7s)
+  ok 10 tests\workflow.spec.ts:334:1 › unauthorized, stale, unknown and foreign simulation requests (1.0s)
+  ok 11 tests\workflow.spec.ts:369:1 › disconnect, malformed payload, missing benchmark and recovery (1.2s)
+  ok 12 tests\workflow.spec.ts:411:1 › rapid navigation and refresh abandon pending investigations (1.9s)
+  12 passed (1.1m)
+webkit
+  ok  1 tests\observatory.spec.ts:21:1 › navigation, routes, custom 404 and history (1.9s)
+  ok  2 tests\observatory.spec.ts:42:1 › width matrix, keyboard and accessibility (24.8s)
+  ok  3 tests\signals.spec.ts:5:1 › measure real pointer and touch contact, viewport alignment and cleanup (4.5s)
+  ok  4 tests\signals.spec.ts:120:1 › expired session rejected and fresh sample recovers (1.3s)
+  ok  5 tests\workflow.spec.ts:53:1 › register, actual propagation, mitigation and report (7.5s)
+  ok  6 tests\workflow.spec.ts:178:1 › Cortex and Aegis, recorded Mirror experiment, Oracle research (3.1s)
+  ok  7 tests\workflow.spec.ts:222:1 › guided transitions, reduced motion, reset and laptop width (2.8s)
+  ok  8 tests\workflow.spec.ts:256:1 › verifier, telemetry and missing model trials (1.9s)
+  ok  9 tests\workflow.spec.ts:274:1 › upload limits, untrusted text and per-session isolation (2.6s)
+  ok 10 tests\workflow.spec.ts:334:1 › unauthorized, stale, unknown and foreign simulation requests (757ms)
+  ok 11 tests\workflow.spec.ts:369:1 › disconnect, malformed payload, missing benchmark and recovery (1.4s)
+  ok 12 tests\workflow.spec.ts:411:1 › rapid navigation and refresh abandon pending investigations (1.4s)
+  12 passed (1.0m)
+interaction
+  ok 1 tests\enterprise.test.ts:12:1 › rankings, review order, undo, vendor details and session alerts (6.0s)
+  ok 2 tests\enterprise.test.ts:177:1 › double root size, mobile reflow and no hidden actions (2.2s)
+  ok 3 tests\enterprise.test.ts:211:3 › touch controls › landscape review without precision dragging (1.1s)
+  3 passed (16.8s)
+ff
+  ok 1 tests\enterprise.test.ts:12:1 › rankings, review order, undo, vendor details and session alerts (7.6s)
+  ok 2 tests\enterprise.test.ts:177:1 › double root size, mobile reflow and no hidden actions (2.8s)
+  ok 3 tests\enterprise.test.ts:211:3 › touch controls › landscape review without precision dragging (1.3s)
+  3 passed (20.5s)
+wk
+  ok 1 tests\enterprise.test.ts:12:1 › rankings, review order, undo, vendor details and session alerts (6.9s)
+  ok 2 tests\enterprise.test.ts:177:1 › double root size, mobile reflow and no hidden actions (3.0s)
+  ok 3 tests\enterprise.test.ts:211:3 › touch controls › landscape review without precision dragging (1.3s)
+  3 passed (17.2s)
+gallery
+  ok 1 tests\visual.spec.ts:5:3 › synthetic route gallery and reflow audit (11.8s)
+  1 passed (21.0s)
+privacy
+4 policies, zero cookies, storage entries, databases, cache names and unexpected origins at checkpoints
+  ok 1 tests\privacy.test.ts:3:1 › production policy links, storage, network and revocation (7.4s)
+  1 passed (47.3s)
+foxpolicy
+4 policies, zero cookies, storage entries, databases, cache names and unexpected origins at checkpoints
+  ok 1 tests\privacy.test.ts:3:1 › production policy links, storage, network and revocation (10.4s)
+  1 passed (18.2s)
+wkpolicy
+4 policies, zero cookies, storage entries, databases, cache names and unexpected origins at checkpoints
+  ok 1 tests\privacy.test.ts:3:1 › production policy links, storage, network and revocation (6.5s)
+  1 passed (14.3s)
+mobile
+Tour guided verification 1 9171 11083311 55240103 1 []
+  ok 1 tests\observatory.spec.ts:100:7 › rehearsals › guided verification 1 (9.4s)
+  1 passed (16.8s)
+repeat
+Tour guided verification 1 7183 12983611 20671079 1 []
+  ok  1 tests\observatory.spec.ts:100:7 › rehearsals › guided verification 1 (7.3s)
+Tour guided verification 2 3822 11248424 20535673 1 []
+  ok  2 tests\observatory.spec.ts:100:7 › rehearsals › guided verification 2 (4.0s)
+Tour guided verification 3 3871 11114280 19769550 1 []
+  ok  3 tests\observatory.spec.ts:100:7 › rehearsals › guided verification 3 (4.0s)
+Tour guided verification 4 3567 13077721 21528692 1 []
+  ok  4 tests\observatory.spec.ts:100:7 › rehearsals › guided verification 4 (3.7s)
+Tour guided verification 5 3621 11202343 20540910 1 []
+  ok  5 tests\observatory.spec.ts:100:7 › rehearsals › guided verification 5 (3.7s)
+Tour guided verification 6 3410 12982947 20762335 1 []
+  ok  6 tests\observatory.spec.ts:100:7 › rehearsals › guided verification 6 (3.5s)
+Tour guided verification 7 3663 13017844 19746822 1 []
+  ok  7 tests\observatory.spec.ts:100:7 › rehearsals › guided verification 7 (3.8s)
+Tour guided verification 8 3573 13042822 18992426 1 []
+  ok  8 tests\observatory.spec.ts:100:7 › rehearsals › guided verification 8 (3.7s)
+Tour guided verification 9 3930 12688888 19287923 1 []
+  ok  9 tests\observatory.spec.ts:100:7 › rehearsals › guided verification 9 (4.1s)
+Tour guided verification 10 4281 12548996 20295300 1 []
+  ok 10 tests\observatory.spec.ts:100:7 › rehearsals › guided verification 10 (4.6s)
+  10 passed (1.5m)
+paced
+Tour guided verification 1 150033 11210380 13609151 1 []
+  ok 1 tests\observatory.spec.ts:100:7 › rehearsals › guided verification 1 (2.5m)
+  1 passed (2.7m)
