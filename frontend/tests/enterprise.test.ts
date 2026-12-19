@@ -66,6 +66,7 @@ test("rankings, review order, undo, vendor details and session alerts", async ({
   await expect
     .poll(() =>
       tab.evaluate((el) => {
+        if (!(el instanceof HTMLElement)) return false;
         const bar = el.parentElement!;
         const ink = getComputedStyle(bar, "::after");
         return (
