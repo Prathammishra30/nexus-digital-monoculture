@@ -1,0 +1,62 @@
+.mission {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.mission h1 {
+  font-size: var(--headline);
+  line-height: 1.14;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.mission .lead {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+.mission .exposure strong {
+  font-size: var(--headline);
+  line-height: 1;
+}
+.mission .exposure p {
+  color: var(--fg);
+  font-weight: 600;
+}
+.mission > p {
+  color: var(--muted);
+}
+.bankRoute {
+  flex: 1 1 24rem;
+  display: grid;
+  grid-template-columns: minmax(8rem, 0.8fr) minmax(14rem, 1.4fr);
+  gap: 12px;
+}
+.bankRoute label {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  color: var(--muted);
+}
+.bankRoute select {
+  width: 100%;
+  color: var(--fg);
+  font-weight: 600;
+}
+@media (max-width: 950px) {
+  .mission .lead {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .bankRoute {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mission .lead .primary {
+    justify-content: center;
+    width: 100%;
+  }
+  .mission .exposure p {
+    display: inline;
+    margin-left: 8px;
+  }
+}

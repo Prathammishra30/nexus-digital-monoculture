@@ -187,6 +187,25 @@ export function Overview({
   const [selected, inspect] = useState("");
   const [pulse, replay] = useState(0);
   const lead = top[0];
+  const banks = g.nodes.filter((n) => n.entity_type === "institution");
+  const [bank, chooseBank] = useState(banks[0]?.node_id || "");
+  const [route, chooseRoute] = useState("");
+  const services = g.edges.filter(
+    (e) => e.source_id === bank && e.relationship_type === "OFFERS_SERVICE",
+  );
+  const paths = services.flatMap((service) =>
+    g.edges.filter(
+      (e) =>
+        e.source_id === service.target_id &&
+        g.nodes.some(
+          (n) => n.node_id === e.target_id && n.entity_type === "vendor",
+        ),
+    ),
+  );
+  const path =
+    paths.find((e) => e.edge_id === route) ||
+    paths.find((e) => e.target_id === w.target) ||
+    paths[0];
   function activate(id: string) {
     inspect(id);
     pick(id);
@@ -194,63 +213,81 @@ export function Overview({
   }
   return (
     <>
-      {lead ? (
+      <div className="mission">
+        <h1>Which single vendor can switch off your bank?</h1>
         <header className="lead">
           <div className="exposure">
             <div className="eyeline">
               <TriangleAlert /> Largest modeled exposure
-              {top[1]?.affected_institution_ids.length ===
-              lead.affected_institution_ids.length
-                ? " · tied"
-                : ""}
             </div>
-            <h1>
-              <em>{lead.affected_institution_ids.length}</em> of {total} banks
-            </h1>
-            <div
-              aria-hidden
-              className="bankScale"
-              style={
-                {
-                  "--portion":
-                    (100 * lead.affected_institution_ids.length) / total + "%",
-                  "--count": Math.min(40, total),
-                } as React.CSSProperties
-              }
-            />
+            {lead ? (
+              <>
+                <strong>{lead.affected_institution_ids.length}</strong> of{" "}
+                {total} banks
+                <p>
+                  {nameOf(g, lead.dependency_id)}
+                  {top[1]?.affected_institution_ids.length ===
+                  lead.affected_institution_ids.length
+                    ? " · tied"
+                    : ""}
+                </p>
+              </>
+            ) : (
+              <p>No shared failure above threshold.</p>
+            )}
           </div>
-          <div className="thesis">
-            <h2>{nameOf(g, lead.dependency_id)}</h2>
-            <p>
-              If this provider fails,{" "}
-              {lead.unavailable_service_instance_ids.length} critical service
-              instances would stop. Trace the dependencies or simulate an
-              outage.
-            </p>
+          <div className="bankRoute">
+            <label>
+              Choose bank
+              <select
+                value={bank}
+                onChange={(e) => {
+                  chooseBank(e.target.value);
+                  chooseRoute("");
+                }}
+              >
+                {banks.map((n) => (
+                  <option key={n.node_id} value={n.node_id}>
+                    {nameOf(g, n.node_id)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Service → vendor
+              <select
+                value={path?.edge_id || ""}
+                onChange={(e) => chooseRoute(e.target.value)}
+              >
+                {paths.map((e) => (
+                  <option key={e.edge_id} value={e.edge_id}>
+                    {g.nodes.find((n) => n.node_id === e.source_id)?.label} →{" "}
+                    {nameOf(g, e.target_id)}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
           <button
             className="primary"
+            disabled={!path}
             onClick={() => {
-              pick(lead.dependency_id);
-              go("Kill Switch");
+              pick(path.target_id);
+              go("Synapse");
             }}
           >
             <MagneticLabel>
-              <Unplug /> Investigate outage
+              <Unplug />
+              Trace dependency
             </MagneticLabel>
           </button>
         </header>
-      ) : (
-        <Title
-          text="Systemic overview"
-          info="Explore shared dependencies and concentration across your banking network."
-        >
-          <button className="primary" onClick={() => go("Kill Switch")}>
-            <Unplug />
-            Open Kill Switch
-          </button>
-        </Title>
-      )}
+        <p>
+          {path
+            ? "Trace the provider, simulate its failure and inspect the evidence. Compare backups in a separate example."
+            : "No direct vendor recorded for this bank."}
+        </p>
+      </div>
       <div className="stats">
         {stats.map(({ title, value, icon: Icon, tone, sub }) => (
           <section key={title}>
@@ -812,6 +849,7 @@ export function Kill({
                 <summary>Model limitations</summary>
                 {r.limitations.join(" ")}
               </details>
+              <p>Backup comparison uses a separate UPI example.</p>
               <button className="primary" onClick={() => go("Mitigation")}>
                 Compare mitigation
                 <ArrowUpRight />

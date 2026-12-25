@@ -3,6 +3,7 @@ import { Component, ReactNode } from "react";
 import "@fontsource-variable/inter/index.css";
 import "../styles.css";
 import "../interactions.css";
+import "../submission.css";
 class Boundary extends Component<{ children: ReactNode }> {
   state = { failed: false };
   static getDerivedStateFromError() {
