@@ -7,6 +7,7 @@ import json
 import re
 import secrets
 import time
+import unicodedata
 from collections import deque
 from contextvars import ContextVar
 from dataclasses import dataclass, field
@@ -134,6 +135,12 @@ def require(condition, status=422):
         raise HTTPException(status, "Operation rejected")
 
 
+def safe_spreadsheet_cell(value: str) -> bool:
+    # Reject formula prefixes even after spreadsheet-style width normalization.
+    text = unicodedata.normalize("NFKC", value)
+    return not re.match(r"^[\s\x00-\x1f\ufeff\u200b]*[=+@-]", text)
+
+
 def ingest(body, media, owner):
     text = body.decode("utf-8-sig")
     if media == "text/csv":
@@ -167,6 +174,7 @@ def ingest(body, media, owner):
                     or type(v) is int
                     or isinstance(v, str)
                     and len(v) <= 80
+                    and safe_spreadsheet_cell(v)
                     and "../" not in v
                     and "..\\" not in v
                     and "://" not in v

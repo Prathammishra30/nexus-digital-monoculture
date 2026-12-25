@@ -215,3 +215,12 @@ def test_direct_mitigation(clients):
         ).status_code
         == 409
     )
+
+
+@pytest.mark.parametrize("value", ["=1+1", " +1", "-2", "\t@name", "\ufeff=1", "＝1"])
+def test_formula_rejected_before_import(clients, value):
+    a = clients[0]
+    path = P + "/register/upload"
+    csv = "institution,service,vendor,vendor_category,criticality\nDemo,UPI," + value + ",switch,5"
+    assert a.post(path, content=csv.encode(), headers={"Content-Type": "text/csv"}).status_code == 422
+    assert a.post(path, json=[dict(ROW, sub_vendor=value)]).status_code == 422
