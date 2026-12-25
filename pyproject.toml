@@ -7,7 +7,7 @@ name = "nexus-digital-monoculture"
 version = "0.1.0"
 description = "NEXUS - Digital Monoculture & Systemic Risk Observatory"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 license = { text = "MIT" }
 authors = [
     { name = "NEXUS Team" }

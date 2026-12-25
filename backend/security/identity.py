@@ -163,7 +163,7 @@ class OIDCConfig(BaseModel):
 
 
 def _b64url_decode(segment: str) -> bytes:
-    if not segment or any(ch not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_" for ch in segment):
+    if not segment or any(ch not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_" for ch in segment):  # pragma: allowlist secret
         raise AuthError(401, "Malformed token encoding")
     pad = "=" * ((4 - len(segment) % 4) % 4)
     return base64.urlsafe_b64decode(segment + pad)

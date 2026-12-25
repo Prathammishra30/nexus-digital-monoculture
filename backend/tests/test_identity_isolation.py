@@ -39,7 +39,7 @@ def _make_totp(secret_b32: str, ts: float) -> str:
 
 
 def test_totp_rfc6238_constant_time():
-    secret = "JBSWY3DPEHPK3PXP"
+    secret = "JBSWY3DPEHPK3PXP"  # pragma: allowlist secret
     now = 1_700_000_000.0
     code = _make_totp(secret, now)
     assert verify_totp(secret, code, now=now) is True
