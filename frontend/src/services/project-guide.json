@@ -7,9 +7,21 @@
   },
   {
     "path": "frontend/src/components/NexusAI.tsx",
-    "line": 61,
-    "purpose": "Nexus AI offers local project search and scoped actions. Explicit investigations use Cortex. No model has access to files or a shell.",
-    "links": "commands.ts → Workspace → result receipt"
+    "line": 66,
+    "purpose": "Nexus AI plans bounded actions and renders measured results. It supports offline execution, Gemini and Claude. Only indexed metadata is searchable.",
+    "links": "planner.ts → agentTools.ts → perform.ts → evidence"
+  },
+  {
+    "path": "frontend/src/services/planner.ts",
+    "line": 204,
+    "purpose": "Checks a question, uses the chat endpoint or resolves local intent. Only structured tools enter the loop.",
+    "links": "NexusAI → prepare → resolvePiece"
+  },
+  {
+    "path": "ai_engine/providers/assistant.py",
+    "line": 86,
+    "purpose": "Validates a plan from Gemini or Claude. The offline path returns control to the local planner.",
+    "links": "POST /intelligence/chat → chat → Plan"
   },
   {
     "path": "frontend/src/services/commands.ts",
@@ -85,7 +97,7 @@
   },
   {
     "path": "backend/services/gateway.py",
-    "line": 146,
+    "line": 147,
     "purpose": "Register upload validates CSV or JSON before creating a graph. Only use fictional data.",
     "links": "ingest → InstitutionVendorRegister → NetworkX"
   },
@@ -133,8 +145,8 @@
   },
   {
     "path": "backend/api/cortex.py",
-    "line": 17,
-    "purpose": "Defines Report, context, status, run, retrieve.",
+    "line": 18,
+    "purpose": "Defines Report, context, assistant, status, run.",
     "links": "Imports time, threading, typing, fastapi"
   },
   {
@@ -205,9 +217,9 @@
   },
   {
     "path": "backend/app/main.py",
-    "line": 34,
-    "purpose": "Defines expire_sessions, lifespan, root, health_check, metrics_endpoint.",
-    "links": "Imports asyncio, logging, sqlite3, contextlib"
+    "line": 36,
+    "purpose": "Defines expire_sessions, lifespan, ai_login, root, health_check.",
+    "links": "Imports asyncio, os, pathlib, logging"
   },
   {
     "path": "backend/models/dependency.py",
@@ -712,5 +724,17 @@
     "line": 2,
     "purpose": "Defines Document.",
     "links": "Imports next/document"
+  },
+  {
+    "path": "frontend/src/services/agentTools.ts",
+    "line": 69,
+    "purpose": "Defines resolveNode, bind, describeManifest, onPage, filterGraph.",
+    "links": "Imports ./api, ./commands"
+  },
+  {
+    "path": "frontend/src/services/perform.ts",
+    "line": 41,
+    "purpose": "Defines perform.",
+    "links": "Imports ./commands, ./agentTools, ./planner, ./api"
   }
 ]

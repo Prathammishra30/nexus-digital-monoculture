@@ -239,3 +239,21 @@ test("follow-ups, mixed language, typo recovery and refusal", async () => {
   );
   await assert.rejects(turn("a then b then c then d then e then f"));
 });
+
+test("session-changing commands require a standalone request", async () => {
+  const w = {
+    graph: { nodes: [] },
+  } as unknown as import("../src/services/api").Workspace;
+  await assert.rejects(
+    prepare(
+      "open Mirror then end session",
+      w,
+      "Overview",
+      ["Mirror"],
+      "",
+      { tools: [] },
+      new AbortController().signal,
+    ),
+    /separately/,
+  );
+});

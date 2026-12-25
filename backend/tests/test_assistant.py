@@ -120,3 +120,16 @@ def test_gemini_protocol_rejects_fabricated_arguments(monkeypatch, session):
     monkeypatch.setattr(agent.httpx.AsyncClient, "post", respond)
     for mode in ["gemini", "offline", "offline"]:
         assert client.post(PATH, json=body).json()["provider"] == mode
+
+
+def test_agent_key_redaction(monkeypatch):
+    import logging
+    from uuid import uuid4
+    from backend.app.logging import SensitiveDataFilter
+
+    values = [uuid4().hex, uuid4().hex, "sk-ant-" + uuid4().hex]
+    monkeypatch.setenv("GEMINI_API_KEY", values[0])
+    monkeypatch.setenv("ANTHROPIC_API_KEY", values[1])
+    record = logging.LogRecord("test", logging.INFO, "", 1, " ".join(values), (), None)
+    SensitiveDataFilter().filter(record)
+    assert record.getMessage() == "[REDACTED] [REDACTED] [REDACTED]"

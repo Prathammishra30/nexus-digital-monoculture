@@ -8,7 +8,9 @@ OUTPUT = ROOT / "frontend/src/services/project-guide.json"
 # Reviewed descriptions only. Never copy source text, environment or data.
 GUIDE = {
     "README.md": ("Which single vendor", "NEXUS traces shared providers across synthetic co-operative banks. Pick a bank, trace its service and simulate an outage. The results describe this register only.", "Overview → Synapse → Kill Switch → Reports"),
-    "frontend/src/components/NexusAI.tsx": ("function NexusAI", "Nexus AI offers local project search and scoped actions. Explicit investigations use Cortex. No model has access to files or a shell.", "commands.ts → Workspace → result receipt"),
+    "frontend/src/components/NexusAI.tsx": ("function NexusAI", "Nexus AI plans bounded actions and renders measured results. It supports offline execution, Gemini and Claude. Only indexed metadata is searchable.", "planner.ts → agentTools.ts → perform.ts → evidence"),
+    "frontend/src/services/planner.ts": ("async function prepare", "Checks a question, uses the chat endpoint or resolves local intent. Only structured tools enter the loop.", "NexusAI → prepare → resolvePiece"),
+    "ai_engine/providers/assistant.py": ("async def chat", "Validates a plan from Gemini or Claude. The offline path returns control to the local planner.", "POST /intelligence/chat → chat → Plan"),
     "frontend/src/services/commands.ts": ("function plan(", "The command parser resolves an exact target or ranks providers by institutions losing critical services. Health checks read the current graph.", "plan → NexusAI → simulation or evidence"),
     "risk_engine/concentration/systemic.py": ("class RegisterConcentrationAnalyzer", "Risk analysis measures concentration using service allocations. HHI sums squared percentage shares. This does not measure transaction volumes.", "register → concentration → Risk Analysis"),
     "frontend/src/components/VendorIndex.tsx": ("function VendorIndex", "Data Sources filters registered providers and opens the selected node in Synapse.", "Workspace → VendorIndex → Synapse"),

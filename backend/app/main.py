@@ -131,7 +131,7 @@ app.include_router(mirror_router, dependencies=ai_guards, prefix=settings.api_pr
 app.include_router(cortex_router, dependencies=ai_guards, prefix=settings.api_prefix, responses=RESPONSES)
 app.include_router(router, prefix=settings.api_prefix, responses=RESPONSES)
 if settings.execution_mode == "LOCAL_DEMO":
-    app.include_router(api_router, prefix=settings.api_prefix, responses=RESPONSES)
+    app.include_router(api_router, dependencies=ai_guards, prefix=settings.api_prefix, responses=RESPONSES)
 
 
 @app.get("/", tags=["Health"])

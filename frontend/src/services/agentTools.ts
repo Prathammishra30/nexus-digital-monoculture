@@ -9,6 +9,10 @@ export type Proposal = {
 };
 export type Action =
   | Command
+  | { tool: "disclose"; term: string }
+  | { tool: "select_option"; field: keyof typeof options; term: string }
+  | { tool: "experiment"; term: string }
+  | { tool: "result" }
   | { tool: "bank"; term: string; service?: string }
   | { tool: "provider_search" | "provider_type"; term: string }
   | { tool: "filter" | "search"; term: string }
@@ -28,7 +32,18 @@ export type Action =
     }
   | { tool: "control"; control: keyof typeof controls };
 
+export const options = {
+  "fixture node": ["Mitigation", "Fixture node"],
+  "ai component": ["Mirror", "AI component"],
+  "benchmark split": ["Oracle", "Benchmark split"],
+} as const;
 export const controls = {
+  largest_exposure: ["Cortex", "Largest exposure"],
+  provider_resilience: ["Cortex", "Provider resilience"],
+  failure_pairs: ["Cortex", "Failure pairs"],
+  rbi_references: ["Cortex", "RBI references"],
+  shared_tsp_outage: ["Cortex", "Shared TSP outage"],
+  resume_scrolling: ["Synapse", "Resume page scrolling"],
   sort_providers_by_impact: ["Data Sources", "Impact"],
   sort_providers_by_links: ["Data Sources", "Links"],
   sort_providers_by_name: ["Data Sources", "Provider"],

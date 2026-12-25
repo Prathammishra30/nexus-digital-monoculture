@@ -238,6 +238,7 @@ test("bank tools, approvals, safe findings and offline planning", async ({
   await ask("choose Bank 02 UPI then fail it");
   await expect(p.locator(".aiReceipt")).toContainText("12 banks");
   await ask("search providers shared");
+  await expect(p.locator(".aiReceipt")).toContainText("matching providers");
   await expect(p.locator(".inventory input")).toHaveValue("shared");
   await ask("what is broken");
   await expect(p.locator(".agentFinding")).toContainText("MANAGE");
@@ -247,4 +248,47 @@ test("bank tools, approvals, safe findings and offline planning", async ({
   await ask("plz opne grahp");
   await expect(p.locator(".aiReceipt")).toContainText("Offline mode");
   await expect(p).toHaveTitle(/Synapse/);
+});
+
+test("agent uses real graph controls, checks results, and leaves deletion to confirmation", async ({
+  page: p,
+}) => {
+  await p.goto("/");
+  await expect(p.locator(".canvas")).toHaveAttribute("data-count", "90");
+  const ask = async (q: string) => {
+    await btn(p, "Nexus AI").click();
+    const box = p.getByLabel("Nexus command");
+    await box.fill(q);
+    await box.press("Enter");
+  };
+  await ask("risk summary");
+  await expect(p.locator(".aiReceipt")).toContainText("CBS Provider A");
+  await ask("now show that one");
+  await expect(p.locator(".inspector")).toContainText("CBS Provider A");
+  await ask("focus neighborhood");
+  await expect(btn(p, "Focus neighborhood")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await ask("sort providers by impact");
+  await expect(p.locator(".inventory th").last()).toHaveAttribute(
+    "aria-sort",
+    "descending",
+  );
+  await ask("provider type sub-vendor");
+  await expect(p.getByLabel("Provider type")).toHaveValue("sub_vendor");
+  let prompt = "";
+  p.once("dialog", async (d) => {
+    prompt = d.message();
+    await d.dismiss();
+  });
+  const revoked: string[] = [];
+  p.on("request", (r) => {
+    if (r.method() === "DELETE") revoked.push(r.url());
+  });
+  await ask("end session");
+  await expect.poll(() => prompt).toContain("End this session");
+  await expect(p.locator(".aiResult")).toContainText("Check the workspace");
+  expect(revoked).toEqual([]);
+  await expect(p.locator(".inventory")).toBeVisible();
 });

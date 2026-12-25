@@ -15,7 +15,7 @@ import {
 type Props = {
   selected: string;
   backup: (signal: AbortSignal) => Promise<void>;
-  trial: (signal: AbortSignal) => Promise<void>;
+  trial: (signal: AbortSignal, id?: string) => Promise<void>;
   w?: Workspace;
   views: string[];
   page: string;
@@ -78,6 +78,9 @@ export function NexusAI({
   guided,
 }: Props) {
   const memory = useRef<Memory>({ tools: [] });
+  const lastFocus = useRef<{ id: string; source: string } | undefined>(
+    undefined,
+  );
   const [events, log] = useState<Entry[]>([]);
   const [history, remember] = useState<Entry[]>([]);
   const [retry, setRetry] = useState("");
@@ -99,6 +102,7 @@ export function NexusAI({
     if (name !== "Plan") remember((list) => [...list, entry].slice(-10));
   }
   const [manifest, setManifest] = useState(false);
+
   const developmentReview = reviewServer && !guided;
   const dialog = useRef<HTMLDialogElement>(null),
     field = useRef<HTMLInputElement>(null),
@@ -258,12 +262,16 @@ export function NexusAI({
         )
       )
         setRetry(raw);
+      const focus =
+        lastFocus.current?.source === selected
+          ? lastFocus.current.id
+          : selected;
       let request = await prepare(
         raw,
         w,
         page,
         views,
-        selected,
+        focus,
         memory.current,
         s,
       );
@@ -279,7 +287,7 @@ export function NexusAI({
       }
       const runtime = {
         w,
-        selected,
+        selected: focus,
         sim,
         signal: s,
         openView,
@@ -309,6 +317,10 @@ export function NexusAI({
         s.throwIfAborted();
         response = outcome.text;
         endStep(response);
+        if (["summary", "search", "filter"].includes(action))
+          lastFocus.current = { id: runtime.selected, source: selected };
+        if (["highlight", "fail", "bank"].includes(action))
+          lastFocus.current = undefined;
         completed.push(action);
         if (outcome.manifest) setManifest(true);
         if (outcome.stop) {
@@ -325,6 +337,10 @@ export function NexusAI({
         view = outcome.view;
         if (
           ![
+            "result",
+            "experiment",
+            "disclose",
+            "select_option",
             "bank",
             "provider_search",
             "provider_type",

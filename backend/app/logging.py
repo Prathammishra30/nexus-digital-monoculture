@@ -21,8 +21,8 @@ SENSITIVE_PATTERNS = [
     re.compile(r"eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"),
     re.compile(r"(?:github_pat_|AIza)[A-Za-z0-9_\-]{20,}"),
     re.compile(r"(ghp_[A-Za-z0-9_]{36})"),
-    re.compile(r"(sk-[A-Za-z0-9_]{20,})"),
-    re.compile(r"(?:x-api-key|client_secret|password|secret|token)\s*[:=]\s*[^\s,&\"']+", re.IGNORECASE),
+    re.compile(r"(sk-[A-Za-z0-9_-]{20,})"),
+    re.compile(r"(?:x-api-key|x-goog-api-key|x-nexus-identity|client_secret|password|secret|token)\s*[:=]\s*[^\s,&\"']+", re.IGNORECASE),
     re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"),
     re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b"),
     re.compile(r"\b\d{4}[\s-]\d{4}[\s-]\d{4}\b"),
@@ -34,6 +34,10 @@ class SensitiveDataFilter(logging.Filter):
 
     def filter(self, record: logging.LogRecord) -> bool:
         rendered = record.getMessage()
+        for variable in ("GEMINI_API_KEY", "ANTHROPIC_API_KEY", "GOOGLE_API_KEY"):
+            value = os.getenv(variable)
+            if value:
+                rendered = rendered.replace(value, "[REDACTED]")
         for pattern in SENSITIVE_PATTERNS:
             rendered = pattern.sub("[REDACTED]", rendered)
         record.msg, record.args = rendered, ()
@@ -113,6 +117,10 @@ def setup_logging(log_level: str = "INFO", app_env: str = "development", log_dir
     root_logger.setLevel(level)
     if not root_logger.handlers:
         root_logger.addHandler(handler)
+
+    for existing in root_logger.handlers:
+        if not any(isinstance(item, SensitiveDataFilter) for item in existing.filters):
+            existing.addFilter(SensitiveDataFilter())
 
     target_dir = log_dir or os.getenv("NEXUS_LOG_DIR", "")
     if target_dir:

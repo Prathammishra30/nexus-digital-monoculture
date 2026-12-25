@@ -4,6 +4,7 @@ import {
   bind,
   clarify,
   controls,
+  options,
   resolveNode,
   type Proposal,
   type Action,
@@ -52,6 +53,38 @@ export function local(
   selected: string,
 ): Action {
   const t = normalize(q);
+  if (
+    /^(?:what happened|what was the impact|explain (?:that|the result)|show (?:the )?(?:last )?result|who was affected)$/.test(
+      t,
+    )
+  )
+    return { tool: "result" };
+  if (
+    !t.startsWith("what if ") &&
+    /^(?:who|which|what).*(?:biggest|top|switch off|most exposed)/.test(t)
+  )
+    return { tool: "summary" };
+  if (t === "inspect evidence" || t === "show evidence")
+    return { tool: "open", view: "Aegis" };
+  if (t === "open report" || t === "report options")
+    return { tool: "open", view: "Reports" };
+  if (t === "explore failure pairs") return { tool: "open", view: "Oracle" };
+  if (t === "simulate selection" || t === "run simulation")
+    return bind({ tool: "fail", target: "selected" }, t, w, views, selected);
+  const section = t.match(/^(?:expand|inspect section) (.+)$/);
+  if (section) return { tool: "disclose", term: section[1] };
+  for (const field of Object.keys(options) as (keyof typeof options)[]) {
+    if (t.startsWith(field + " "))
+      return { tool: "select_option", field, term: t.slice(field.length + 1) };
+  }
+  const fault = t.match(
+    /^test (provider failure|verifier failure|telemetry failure|oracle unavailable)$/,
+  );
+  if (fault)
+    return {
+      tool: "experiment",
+      term: "mirror_" + fault[1].replaceAll(" ", "_"),
+    };
   const bank = t.match(/^(?:choose|select) (bank \d+)(?: (.+))?$/);
   if (bank) return { tool: "bank", term: bank[1], service: bank[2] };
   const inventory = t.match(/^(search providers|provider type) (.+)$/);
@@ -159,7 +192,12 @@ export function local(
     /^(?:fail|simulate|show it|do it|show that one|what if|highlight)$/.test(t)
   )
     return clarify();
-  return plan(t, views, w);
+  const command = plan(t, views, w);
+  if (command.tool === "answer" && command.text.startsWith("I don't know"))
+    return clarify(
+      "I don't know which action you mean. Should I open a view, explain a feature or simulate a vendor failure?",
+    );
+  return command;
 }
 
 export type Memory = { tools: string[]; pending?: string };
@@ -188,11 +226,36 @@ export async function prepare(
   const pieces: Piece[] = q
     .split(/\s*(?:,\s*then\s+|;|\s+(?:and then|then|and|phir|और)\s+)\s*/i)
     .map((q) => ({ q }));
+  if (
+    pieces.length > 1 &&
+    pieces.some(({ q }) =>
+      ["sample", "end"].includes(local(q, w, views, selected).tool),
+    )
+  )
+    throw Error("Request a session change separately and confirm it.");
   if (pieces.length > 5)
     throw Error("Please split that into at most five actions.");
   // Keep approvals and source selection entirely local. Never offer these to a remote model.
   if (
-    !/choose bank|select bank|sort providers|provider type|search providers|propose|review|session|sample|upload|\.json|\.py|\.tsx?|\.md/i.test(
+    !pieces.every(({ q }) =>
+      [
+        "control",
+        "result",
+        "report_json",
+        "graph_export",
+        "end",
+        "bank",
+        "sample",
+        "sample_csv",
+        "provider_search",
+        "provider_type",
+        "select_option",
+        "disclose",
+        "experiment",
+        "repo",
+      ].includes(local(q, w, views, selected).tool),
+    ) &&
+    !/expand |inspect section|ai component|benchmark split|fixture node|test (?:provider|telemetry|oracle|verifier)|choose bank|select bank|sort providers|provider type|search providers|propose|review|session|sample|upload|\.json|\.py|\.tsx?|\.md/i.test(
       q,
     )
   ) {

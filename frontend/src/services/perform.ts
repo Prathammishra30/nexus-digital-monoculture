@@ -1,5 +1,11 @@
-import { guide, health } from "./commands";
-import { controls, filterGraph, onPage, type Action } from "./agentTools";
+import { plan, guide, health } from "./commands";
+import {
+  options,
+  controls,
+  filterGraph,
+  onPage,
+  type Action,
+} from "./agentTools";
 import { summary } from "./planner";
 import {
   nameOf,
@@ -23,7 +29,7 @@ type Runtime = {
   ) => Promise<Envelope<Simulation>>;
   investigate: (s: AbortSignal, q: string) => Promise<Run>;
   backup: (s: AbortSignal) => Promise<void>;
-  trial: (s: AbortSignal) => Promise<void>;
+  trial: (s: AbortSignal, id?: string) => Promise<void>;
 };
 export type Outcome = {
   observed?: string;
@@ -49,8 +55,67 @@ export async function perform(a: Action, r: Runtime): Promise<Outcome> {
       return { text: await guide(a.query) };
     case "health":
       return { text: await health(w, s) };
-    case "summary":
+    case "result": {
+      const sim = r.sim;
+      if (!sim || sim.snapshot_hash !== w.graph.snapshot_hash)
+        return {
+          text: "Run a simulation on the current register first.",
+          stop: true,
+        };
+      const f = sim.findings;
+      return show(
+        "Kill Switch",
+        f.affected_institution_ids.length +
+          " banks affected · " +
+          f.indeterminate_service_instance_ids.length +
+          " uncertain services. " +
+          f.affected_institution_ids
+            .map((id) => nameOf(w.graph, id))
+            .join(", "),
+      );
+    }
+    case "disclose": {
+      const details = Array.from(
+        document.querySelectorAll("main details"),
+      ).filter((el) =>
+        el
+          .querySelector("summary")
+          ?.textContent?.trim()
+          .toLowerCase()
+          .includes(a.term),
+      );
+      if (details.length !== 1)
+        return {
+          text: "Which section on this page? Choose one unique heading.",
+          stop: true,
+        };
+      details[0].setAttribute("open", "");
+      details[0].scrollIntoView({ block: "center" });
+      return { text: "Expanded the matching evidence section." };
+    }
+    case "experiment":
+      await r.trial(s, a.term);
+      return show("Mirror", "Completed the isolated experiment.");
+    case "select_option": {
+      const [page, label] = options[a.field];
+      show(page, "");
+      const el = (await onPage(s, "main select", label)) as HTMLSelectElement;
+      const hits = Array.from(el.options).filter(
+        (x) => x.text.toLowerCase().split(" · ")[0] === a.term,
+      );
+      if (hits.length !== 1)
+        return { text: "Which listed option should I select?", stop: true };
+      el.value = hits[0].value;
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+      await new Promise((r) => requestAnimationFrame(r));
+      if (el.value !== hits[0].value) throw Error("Selection unavailable.");
+      return { text: "Updated " + label + ".", view: page };
+    }
+    case "summary": {
+      const lead = plan("highlight biggest vendor", [], w);
+      if (lead.tool === "highlight") r.selected = lead.id;
       return show("Risk Analysis", summary(w));
+    }
     case "highlight": {
       const name = nameOf(w.graph, a.id);
       if (r.selected !== a.id) r.sim = undefined;
@@ -222,6 +287,8 @@ export async function perform(a: Action, r: Runtime): Promise<Outcome> {
       const el = await onPage(s, "main button", label);
       s.throwIfAborted();
       el.click();
+      if (a.control === "trace_dependency")
+        return { view: "Synapse", text: "Traced the dashboard dependency." };
       return { view, text: label + " requested." };
     }
     case "theme":
@@ -268,6 +335,7 @@ export async function perform(a: Action, r: Runtime): Promise<Outcome> {
       s.throwIfAborted();
       if (
         !end &&
+        w.dataset === "register-v1" &&
         !window.confirm("Approve replacing this workspace with a fresh sample?")
       )
         return { text: "Sample replacement cancelled.", stop: true };

@@ -20,6 +20,8 @@ For the screening, follow the [two-minute recording script and judge questions](
 
 ### Nexus AI
 
+Read the [agent guide and page-action table](docs/NEXUS_AGENT.md) for provider setup, tool coverage, manual steps, deployment authentication and limits. Try `choose Bank 02 UPI then fail it`, followed by `now show that one`. Stop cancels outstanding work. Retry submits the request again. Session memory resets on reload. Only fictional questions should be sent to a configured planner.
+
 Click **Nexus AI**, press Ctrl+K or Cmd+K, or type `Nexus,` outside an input. Try `explain the graph`, `what is broken`, `highlight Shared TSP C`, `fail the biggest vendor`, then `generate a report`. The biggest vendor is ranked by distinct institutions losing critical services among qualifying providers. An exact tie is resolved by identifier. Unless specified, the simulation duration is 12 hours. A generated report uses the active register outage. Use Reports for the separate mitigation fixture.
 
 Offline commands use an indexed project guide, session-scoped graph reads and exact tools. The health check checks current graph references and verification flags only. Prefix a fictional question with `investigate` to use the existing Cortex provider policy. The recording launcher forces offline execution. Rebuild citations after changing source using `python scripts/build_project_guide.py`. The static index contains reviewed explanations and symbol/import summaries, never unrestricted file contents. The theme follows system preferences until you toggle it. Only that explicit preference is remembered in local storage.

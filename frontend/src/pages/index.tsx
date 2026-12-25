@@ -548,7 +548,7 @@ export default function Home() {
               busy={busy}
               selected={selected}
               backup={backup}
-              trial={(s) => trial(s, faults[0])}
+              trial={(s, id) => trial(s, id || faults[0])}
               simulate={kill}
               investigate={ask}
               openView={(view, id) => {

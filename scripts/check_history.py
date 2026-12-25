@@ -27,8 +27,8 @@ def sweep():
         for name, pattern in patterns.items():
             # Exact historic TOTP unit vector and GitHub example placeholder only.
             examples = {
-                "188ffe9a9c35886a2e732c9739bee8c58d1339a7e35c9495171c74cf8dca61ae",
-                "ef8d9a4e72d9df03e6786cdeaed8be34af0d3a2c2cb3d47756dc84a242749a0e",
+                "188ffe9a9c35886a2e732c9739bee8c58d1339a7e35c9495171c74cf8dca61ae",  # pragma: allowlist secret (SHA-256 of public fixture)
+                "ef8d9a4e72d9df03e6786cdeaed8be34af0d3a2c2cb3d47756dc84a242749a0e",  # pragma: allowlist secret (SHA-256 of public fixture)
             }
             if any(hashlib.sha256(m[0]).hexdigest() not in examples for m in pattern.finditer(data)):
                 findings[group + "." + name] += 1
@@ -51,7 +51,7 @@ def sweep():
         if file.is_file() and file.name != "lock" and "cache" not in file.parts and not file.is_symlink():
             inspect("bundle", file.read_bytes())
     print(json.dumps({"checked": checked, "candidate_counts": findings}))
-    if findings:
+    if findings or (Path("frontend/.next/BUILD_ID").exists() and not checked["bundle"]):
         raise SystemExit(1)
 
 
