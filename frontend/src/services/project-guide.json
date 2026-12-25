@@ -1,0 +1,704 @@
+[
+  {
+    "path": "README.md",
+    "line": 7,
+    "purpose": "NEXUS traces shared providers across synthetic co-operative banks. Pick a bank, trace its service and simulate an outage. The results describe this register only.",
+    "links": "Overview → Synapse → Kill Switch → Reports"
+  },
+  {
+    "path": "frontend/src/components/Graph.tsx",
+    "line": 299,
+    "purpose": "Synapse draws the register with Cytoscape. A bank links to services, then vendors and declared upstream dependencies. Select a node to inspect the path.",
+    "links": "api.ts → GraphView → ripple.ts"
+  },
+  {
+    "path": "frontend/src/components/ripple.ts",
+    "line": 16,
+    "purpose": "Ripple follows graph edges for selection and animates reported failure paths without changing the simulation.",
+    "links": "Graph.tsx → signals → animate"
+  },
+  {
+    "path": "frontend/src/components/Visual.tsx",
+    "line": 111,
+    "purpose": "Overview lists modeled exposure and lets you trace a bank to a recorded provider.",
+    "links": "Workspace → Synapse → Kill Switch"
+  },
+  {
+    "path": "frontend/src/pages/index.tsx",
+    "line": 109,
+    "purpose": "Home owns navigation, active sessions and cancellation of stale operations.",
+    "links": "api.ts → Home → view components"
+  },
+  {
+    "path": "frontend/src/services/api.ts",
+    "line": 262,
+    "purpose": "Client scopes requests to a session and checks the graph snapshot on responses.",
+    "links": "workspace → Client → FastAPI"
+  },
+  {
+    "path": "frontend/src/components/Governance.tsx",
+    "line": 309,
+    "purpose": "Reports export a selected simulation or a separate backup comparison.",
+    "links": "Reports → gateway.py → local download"
+  },
+  {
+    "path": "risk_engine/counterfactual/engine.py",
+    "line": 320,
+    "purpose": "The exact simulator evaluates failed dependencies and separates unavailable services from uncertain ones.",
+    "links": "GraphSnapshot → simulate → dependency paths"
+  },
+  {
+    "path": "risk_engine/counterfactual/mitigation.py",
+    "line": 260,
+    "purpose": "Mitigation compares a baseline with a modified graph. The demonstration uses a separate backup fixture.",
+    "links": "interventions → simulate → comparison"
+  },
+  {
+    "path": "backend/services/gateway.py",
+    "line": 144,
+    "purpose": "Register upload validates CSV or JSON before creating a graph. Only use fictional data.",
+    "links": "ingest → InstitutionVendorRegister → NetworkX"
+  },
+  {
+    "path": "backend/api/gateway.py",
+    "line": 428,
+    "purpose": "The report endpoint checks snapshot consistency and escapes embedded evidence in HTML.",
+    "links": "simulation → concentration → HTML or JSON"
+  },
+  {
+    "path": "ai_engine/cortex.py",
+    "line": 386,
+    "purpose": "Cortex coordinates bounded investigation steps. The model classifies intent while tools calculate the results.",
+    "links": "provider → risk → challenger → Aegis"
+  },
+  {
+    "path": "ai_engine/providers/investigation.py",
+    "line": 83,
+    "purpose": "The planner selects local intent rules unless the optional server-side Gemini configuration is enabled.",
+    "links": "configured → Offline or Gemini → Cortex"
+  },
+  {
+    "path": "ai_engine/aegis.py",
+    "line": 231,
+    "purpose": "Aegis checks findings against graph evidence and recalculated metrics.",
+    "links": "Gate → verify → Cortex"
+  },
+  {
+    "path": "ai_engine/mirror.py",
+    "line": 219,
+    "purpose": "Mirror models the application's dependencies and tests controlled provider faults.",
+    "links": "telemetry → graph → resilience"
+  },
+  {
+    "path": "ai_engine/oracle/ranking.py",
+    "line": 15,
+    "purpose": "Oracle suggests candidates for exact investigation. Learned ranking is experimental and disabled in this demo.",
+    "links": "candidate ranking → exact verification"
+  },
+  {
+    "path": "scripts/demo.py",
+    "line": 64,
+    "purpose": "The demo launcher starts a loopback API and frontend and checks readiness.",
+    "links": "FastAPI → Next.js"
+  },
+  {
+    "path": "backend/api/cortex.py",
+    "line": 17,
+    "purpose": "Defines Report, context, status, run, retrieve.",
+    "links": "Imports time, threading, typing, fastapi"
+  },
+  {
+    "path": "backend/api/institutional.py",
+    "line": 19,
+    "purpose": "Defines SnapshotPayload, RecordPayload, _verifier, _store, _audit.",
+    "links": "Imports __future__, typing, uuid, fastapi"
+  },
+  {
+    "path": "backend/api/mirror.py",
+    "line": 28,
+    "purpose": "Defines Experiment, reader, dependencies, available, health.",
+    "links": "Imports time, threading, typing, fastapi"
+  },
+  {
+    "path": "backend/api/oracle.py",
+    "line": 20,
+    "purpose": "Defines Fixed, Ranking, authorized, status, model_card.",
+    "links": "Imports json, typing, fastapi, pydantic"
+  },
+  {
+    "path": "backend/api/routes/dependencies.py",
+    "line": 19,
+    "purpose": "Defines list_dependencies, get_dependency, get_dependents.",
+    "links": "Imports typing, fastapi, backend.models.dependency"
+  },
+  {
+    "path": "backend/api/routes/intelligence.py",
+    "line": 17,
+    "purpose": "Defines transform_repository, get_intelligence_summary.",
+    "links": "Imports fastapi, backend.models.intelligence, backend.services.intelligence_service"
+  },
+  {
+    "path": "backend/api/routes/repositories.py",
+    "line": 19,
+    "purpose": "Defines analyze_repository, list_repositories, get_repository.",
+    "links": "Imports typing, fastapi, backend.models.repository"
+  },
+  {
+    "path": "backend/api/routes/risk.py",
+    "line": 20,
+    "purpose": "Defines get_ecosystem_risk, get_layer_concentration, get_repository_risk.",
+    "links": "Imports typing, fastapi, backend.models.risk, backend.models.dependency"
+  },
+  {
+    "path": "backend/api/routes/simulation.py",
+    "line": 24,
+    "purpose": "Defines simulate_failure, get_blast_radius, recommend_diversification.",
+    "links": "Imports fastapi, backend.models.risk, backend.models.dependency"
+  },
+  {
+    "path": "backend/app/config.py",
+    "line": 133,
+    "purpose": "Defines validate_production, validate_demo, get_settings.",
+    "links": "Imports os, functools, typing, re"
+  },
+  {
+    "path": "backend/app/dependencies.py",
+    "line": 20,
+    "purpose": "Defines get_app_settings, init_graph_store, close_graph_store, get_graph_store, get_graph_client.",
+    "links": "Imports typing, fastapi, backend.app.config, backend.services.dependency_service"
+  },
+  {
+    "path": "backend/app/logging.py",
+    "line": 32,
+    "purpose": "Defines SensitiveDataFilter, StructuredFormatter, prune_rotated_logs, create_rotating_handler, setup_logging.",
+    "links": "Imports __future__, json, logging, os"
+  },
+  {
+    "path": "backend/app/main.py",
+    "line": 34,
+    "purpose": "Defines expire_sessions, lifespan, root, health_check, metrics_endpoint.",
+    "links": "Imports asyncio, logging, sqlite3, contextlib"
+  },
+  {
+    "path": "backend/models/dependency.py",
+    "line": 17,
+    "purpose": "Defines DependencyType, DependencyBase, DependencyNode.",
+    "links": "Imports enum, typing, pydantic, nexus_domain.contracts"
+  },
+  {
+    "path": "backend/models/intelligence.py",
+    "line": 14,
+    "purpose": "Defines EvidenceItem, InferredEntity, TransformationRequest, TransformationResponse, IntelligenceSummary.",
+    "links": "Imports typing, datetime, pydantic, backend.models.dependency"
+  },
+  {
+    "path": "backend/models/maintainer.py",
+    "line": 11,
+    "purpose": "Defines MaintainerRiskProfile, MaintainerNode.",
+    "links": "Imports typing, pydantic"
+  },
+  {
+    "path": "backend/models/provider.py",
+    "line": 12,
+    "purpose": "Defines ProviderType, ProviderNode.",
+    "links": "Imports enum, typing, pydantic"
+  },
+  {
+    "path": "backend/models/repository.py",
+    "line": 13,
+    "purpose": "Defines EcosystemType, RepositoryBase, RepositoryCreate, RepositoryMetadata, RepositoryResponse.",
+    "links": "Imports datetime, enum, typing, pydantic"
+  },
+  {
+    "path": "backend/models/risk.py",
+    "line": 13,
+    "purpose": "Defines RiskLevel, ConcentrationMetric, BlastRadiusResult, RiskScoreSummary, SimulationRequest.",
+    "links": "Imports enum, typing, pydantic, backend.models.dependency"
+  },
+  {
+    "path": "backend/observability/telemetry.py",
+    "line": 19,
+    "purpose": "Defines _prom_escape, TelemetryRegistry, _is_safe_endpoint, export_span_record, AlertEvaluator.",
+    "links": "Imports __future__, json, os, threading"
+  },
+  {
+    "path": "backend/security/identity.py",
+    "line": 108,
+    "purpose": "Defines AuthError, IdentityPrincipal, OIDCConfig, _b64url_decode, _b64url_int.",
+    "links": "Imports __future__, base64, hashlib, hmac"
+  },
+  {
+    "path": "backend/security/local_idp.py",
+    "line": 20,
+    "purpose": "Defines _b64url, _int_b64, LocalOIDCHarness.",
+    "links": "Imports __future__, base64, json, threading"
+  },
+  {
+    "path": "backend/security/ratelimit.py",
+    "line": 16,
+    "purpose": "Defines RateLimitDecision, RateLimiterBackend, LocalSlidingWindowLimiter, _resp_encode, _resp_read_line.",
+    "links": "Imports __future__, socket, ssl, time"
+  },
+  {
+    "path": "backend/services/dependency_service.py",
+    "line": 11,
+    "purpose": "Defines DependencyService.",
+    "links": "Imports typing, backend.models.dependency"
+  },
+  {
+    "path": "backend/services/fixtures.py",
+    "line": 16,
+    "purpose": "Defines fixtures.",
+    "links": "Imports json, pathlib, discovery_engine.institution_register, graph"
+  },
+  {
+    "path": "backend/services/graph_service.py",
+    "line": 12,
+    "purpose": "Defines GraphService.",
+    "links": "Imports typing, graph"
+  },
+  {
+    "path": "backend/services/intelligence_service.py",
+    "line": 10,
+    "purpose": "Defines IntelligenceService.",
+    "links": "Imports backend.models.intelligence"
+  },
+  {
+    "path": "backend/services/ledger.py",
+    "line": 35,
+    "purpose": "Defines digest, encode, Ledger.",
+    "links": "Imports hashlib, json, re, sqlite3"
+  },
+  {
+    "path": "backend/services/repository_service.py",
+    "line": 11,
+    "purpose": "Defines RepositoryService.",
+    "links": "Imports typing, backend.models.repository"
+  },
+  {
+    "path": "backend/services/risk_service.py",
+    "line": 19,
+    "purpose": "Defines RiskService.",
+    "links": "Imports typing, backend.models.risk, backend.models.dependency"
+  },
+  {
+    "path": "backend/services/tenant_store.py",
+    "line": 75,
+    "purpose": "Defines _audit_digest, TenantStore.",
+    "links": "Imports __future__, hashlib, json, sqlite3"
+  },
+  {
+    "path": "ai_engine/agents/analysis_agent.py",
+    "line": 7,
+    "purpose": "Defines AnalysisAgent.",
+    "links": "Imports abc, typing"
+  },
+  {
+    "path": "ai_engine/agents/graph_agent.py",
+    "line": 8,
+    "purpose": "Defines GraphAgent.",
+    "links": "Imports abc, nexus_domain"
+  },
+  {
+    "path": "ai_engine/agents/orchestration_agent.py",
+    "line": 7,
+    "purpose": "Defines OrchestrationAgent.",
+    "links": "Imports abc, typing"
+  },
+  {
+    "path": "ai_engine/embeddings/embedding_provider.py",
+    "line": 6,
+    "purpose": "Defines EmbeddingProvider.",
+    "links": "Imports abc"
+  },
+  {
+    "path": "ai_engine/embeddings/semantic_matcher.py",
+    "line": 6,
+    "purpose": "Defines SemanticMatcher.",
+    "links": "Imports .embedding_provider"
+  },
+  {
+    "path": "ai_engine/evaluation/cortex_cases.py",
+    "line": 10,
+    "purpose": "Defines Fake, evaluate.",
+    "links": "Imports json, time, ai_engine.cortex, backend.services.gateway"
+  },
+  {
+    "path": "ai_engine/evaluation/mirror_cases.py",
+    "line": 16,
+    "purpose": "Defines evaluate, benchmark.",
+    "links": "Imports json, contextlib, statistics, time"
+  },
+  {
+    "path": "ai_engine/experiments.py",
+    "line": 13,
+    "purpose": "Defines RateLimited, VerificationUnavailable, Controlled, broken_sink, unavailable.",
+    "links": "Imports time, uuid, backend.services.gateway, .aegis"
+  },
+  {
+    "path": "ai_engine/models/base_model.py",
+    "line": 7,
+    "purpose": "Defines BaseModel.",
+    "links": "Imports abc, typing"
+  },
+  {
+    "path": "ai_engine/models/model_config.py",
+    "line": 6,
+    "purpose": "Defines ModelConfig.",
+    "links": "Imports pydantic"
+  },
+  {
+    "path": "ai_engine/models/model_registry.py",
+    "line": 6,
+    "purpose": "Defines ModelRegistry.",
+    "links": "Imports .base_model"
+  },
+  {
+    "path": "ai_engine/models/model_router.py",
+    "line": 9,
+    "purpose": "Defines TaskCategory, ModelRouter.",
+    "links": "Imports enum, .base_model, .model_config"
+  },
+  {
+    "path": "ai_engine/oracle/features.py",
+    "line": 12,
+    "purpose": "Defines candidates, encode, order.",
+    "links": "Imports itertools, networkx"
+  },
+  {
+    "path": "ai_engine/oracle/model.py",
+    "line": 9,
+    "purpose": "Defines pack, Ranker.",
+    "links": "Imports itertools, torch, torch"
+  },
+  {
+    "path": "ai_engine/oracle/registry.py",
+    "line": 13,
+    "purpose": "Defines card, benchmark, load, predict.",
+    "links": "Imports hashlib, json, re, pathlib"
+  },
+  {
+    "path": "ai_engine/providers/anthropic_provider.py",
+    "line": 6,
+    "purpose": "Defines AnthropicProvider.",
+    "links": "Imports .local_provider"
+  },
+  {
+    "path": "ai_engine/providers/base_provider.py",
+    "line": 9,
+    "purpose": "Defines ModelProvider.",
+    "links": "Imports abc, typing, ai_engine.models.base_model"
+  },
+  {
+    "path": "ai_engine/providers/local_provider.py",
+    "line": 7,
+    "purpose": "Defines LocalProvider.",
+    "links": "Imports ai_engine.models.base_model, .base_provider"
+  },
+  {
+    "path": "ai_engine/providers/openai_provider.py",
+    "line": 6,
+    "purpose": "Defines OpenAIProvider.",
+    "links": "Imports .local_provider"
+  },
+  {
+    "path": "ai_engine/providers/provider_factory.py",
+    "line": 6,
+    "purpose": "Defines ProviderFactory.",
+    "links": "Imports .base_provider"
+  },
+  {
+    "path": "ai_engine/transformers/base_transformer.py",
+    "line": 10,
+    "purpose": "Defines Transformer.",
+    "links": "Imports abc, typing"
+  },
+  {
+    "path": "ai_engine/validation/confidence.py",
+    "line": 6,
+    "purpose": "Defines ConfidenceEvaluator.",
+    "links": "Imports nexus_domain"
+  },
+  {
+    "path": "ai_engine/validation/consistency_checker.py",
+    "line": 6,
+    "purpose": "Defines ConsistencyChecker.",
+    "links": "Imports typing"
+  },
+  {
+    "path": "ai_engine/validation/evidence_validator.py",
+    "line": 6,
+    "purpose": "Defines EvidenceValidator.",
+    "links": "Imports nexus_domain"
+  },
+  {
+    "path": "ai_engine/validation/schema_validator.py",
+    "line": 8,
+    "purpose": "Defines SchemaValidator.",
+    "links": "Imports typing, pydantic"
+  },
+  {
+    "path": "graph/base.py",
+    "line": 13,
+    "purpose": "Defines GraphStore.",
+    "links": "Imports abc, typing, nexus_domain"
+  },
+  {
+    "path": "graph/factory.py",
+    "line": 10,
+    "purpose": "Defines create_graph_store.",
+    "links": "Imports typing, graph.base, graph.memory.networkx_store, graph.neo4j.adapter"
+  },
+  {
+    "path": "graph/memory/networkx_store.py",
+    "line": 11,
+    "purpose": "Defines NetworkXGraphStore.",
+    "links": "Imports collections, typing, networkx, graph.base"
+  },
+  {
+    "path": "graph/neo4j/adapter.py",
+    "line": 13,
+    "purpose": "Defines _serialize_props, Neo4jGraphStore.",
+    "links": "Imports json, re, typing, graph.base"
+  },
+  {
+    "path": "graph/neo4j/client.py",
+    "line": 19,
+    "purpose": "Defines Neo4jClient.",
+    "links": "Imports typing, logging"
+  },
+  {
+    "path": "graph/snapshot.py",
+    "line": 31,
+    "purpose": "Defines GraphSnapshotError, _digest, _json_safe, _enum_or, _is_synthetic.",
+    "links": "Imports __future__, hashlib, json, collections.abc"
+  },
+  {
+    "path": "nexus_domain/contracts.py",
+    "line": 15,
+    "purpose": "Defines EntityLayer, ConfidenceStatus, Evidence, CanonicalEntity, GraphRelationship.",
+    "links": "Imports datetime, enum, typing, pydantic"
+  },
+  {
+    "path": "nexus_domain/institution_vendor.py",
+    "line": 17,
+    "purpose": "Defines BankingService, DataClassification, _required_text, _optional_text, identifier_segment.",
+    "links": "Imports __future__, re, unicodedata, enum"
+  },
+  {
+    "path": "nexus_domain/systemic.py",
+    "line": 23,
+    "purpose": "Defines _canonical_json, _stable_hash, _sorted_unique, FrozenContract, SystemicNodeKind.",
+    "links": "Imports __future__, hashlib, json, re"
+  },
+  {
+    "path": "risk_engine/blast_radius/calculator.py",
+    "line": 12,
+    "purpose": "Defines BlastRadiusCalculator.",
+    "links": "Imports typing, backend.models.risk, backend.models.dependency"
+  },
+  {
+    "path": "risk_engine/concentration/hhi.py",
+    "line": 14,
+    "purpose": "Defines HerfindahlHirschmanCalculator.",
+    "links": "Imports typing, math"
+  },
+  {
+    "path": "risk_engine/concentration/monoculture_index.py",
+    "line": 11,
+    "purpose": "Defines MonocultureIndexCalculator.",
+    "links": "Imports typing, backend.models.dependency"
+  },
+  {
+    "path": "risk_engine/concentration/systemic.py",
+    "line": 21,
+    "purpose": "Defines RegisterConcentrationAnalyzer.",
+    "links": "Imports __future__, collections, nexus_domain"
+  },
+  {
+    "path": "risk_engine/counterfactual/errors.py",
+    "line": 4,
+    "purpose": "Defines CounterfactualError, UnknownDependencyError, DependencyCycleError, ComputationLimitExceeded.",
+    "links": "No indexed imports."
+  },
+  {
+    "path": "risk_engine/maintainer/maintainer_risk.py",
+    "line": 13,
+    "purpose": "Defines MaintainerRiskCalculator.",
+    "links": "Imports typing, backend.models.maintainer"
+  },
+  {
+    "path": "risk_engine/risk_pipeline.py",
+    "line": 14,
+    "purpose": "Defines RiskPipeline.",
+    "links": "Imports typing"
+  },
+  {
+    "path": "risk_engine/simulation/diversification.py",
+    "line": 10,
+    "purpose": "Defines DiversificationRecommender.",
+    "links": "Imports typing"
+  },
+  {
+    "path": "risk_engine/simulation/failure_simulator.py",
+    "line": 12,
+    "purpose": "Defines FailureSimulator.",
+    "links": "Imports typing, backend.models.risk"
+  },
+  {
+    "path": "risk_engine/temporal/monoculture_velocity.py",
+    "line": 13,
+    "purpose": "Defines MonocultureVelocityCalculator.",
+    "links": "Imports typing, datetime"
+  },
+  {
+    "path": "discovery_engine/detectors/ai_model_detector.py",
+    "line": 21,
+    "purpose": "Defines AIModelDetector.",
+    "links": "Imports typing"
+  },
+  {
+    "path": "discovery_engine/detectors/api_detector.py",
+    "line": 20,
+    "purpose": "Defines APIDetector.",
+    "links": "Imports typing"
+  },
+  {
+    "path": "discovery_engine/detectors/cloud_detector.py",
+    "line": 26,
+    "purpose": "Defines CloudDetector.",
+    "links": "Imports typing"
+  },
+  {
+    "path": "discovery_engine/detectors/identity_detector.py",
+    "line": 21,
+    "purpose": "Defines IdentityDetector.",
+    "links": "Imports typing"
+  },
+  {
+    "path": "discovery_engine/github/client.py",
+    "line": 11,
+    "purpose": "Defines GitHubClient.",
+    "links": "Imports typing, httpx"
+  },
+  {
+    "path": "discovery_engine/github/rate_limiter.py",
+    "line": 7,
+    "purpose": "Defines RateLimiter.",
+    "links": "Imports asyncio, datetime"
+  },
+  {
+    "path": "discovery_engine/github/repository_fetcher.py",
+    "line": 40,
+    "purpose": "Defines RepositoryFetcher.",
+    "links": "Imports typing, .client"
+  },
+  {
+    "path": "discovery_engine/institution_register.py",
+    "line": 33,
+    "purpose": "Defines InstitutionVendorRegisterFormatError, _classification_value, _properties, _provenance_and_verification, _node_evidence_id.",
+    "links": "Imports __future__, csv, hashlib, json"
+  },
+  {
+    "path": "discovery_engine/parsers/docker_parser.py",
+    "line": 10,
+    "purpose": "Defines DockerParser.",
+    "links": "Imports Dockerfile, typing"
+  },
+  {
+    "path": "discovery_engine/parsers/go_parser.py",
+    "line": 9,
+    "purpose": "Defines GoParser.",
+    "links": "Imports typing"
+  },
+  {
+    "path": "discovery_engine/parsers/java_parser.py",
+    "line": 9,
+    "purpose": "Defines JavaParser.",
+    "links": "Imports typing"
+  },
+  {
+    "path": "discovery_engine/parsers/npm_parser.py",
+    "line": 10,
+    "purpose": "Defines NPMParser.",
+    "links": "Imports typing"
+  },
+  {
+    "path": "discovery_engine/parsers/python_parser.py",
+    "line": 10,
+    "purpose": "Defines PythonParser.",
+    "links": "Imports typing"
+  },
+  {
+    "path": "discovery_engine/parsers/terraform_parser.py",
+    "line": 10,
+    "purpose": "Defines TerraformParser.",
+    "links": "Imports HashiCorp, typing"
+  },
+  {
+    "path": "discovery_engine/pipeline.py",
+    "line": 15,
+    "purpose": "Defines DiscoveryPipeline.",
+    "links": "Imports typing, pathlib"
+  },
+  {
+    "path": "discovery_engine/transformers/dependency_transformer.py",
+    "line": 11,
+    "purpose": "Defines DependencyTransformer.",
+    "links": "Imports typing, backend.models.dependency"
+  },
+  {
+    "path": "discovery_engine/transformers/maintainer_transformer.py",
+    "line": 11,
+    "purpose": "Defines MaintainerTransformer.",
+    "links": "Imports typing, backend.models.maintainer"
+  },
+  {
+    "path": "discovery_engine/transformers/provider_transformer.py",
+    "line": 11,
+    "purpose": "Defines ProviderTransformer.",
+    "links": "Imports typing, backend.models.provider"
+  },
+  {
+    "path": "frontend/src/components/Intelligence.tsx",
+    "line": 20,
+    "purpose": "Defines Resource, Timeline, Stage, Cases, Regulation.",
+    "links": "Imports react, lucide-react, ../services/api, ./Visual"
+  },
+  {
+    "path": "frontend/src/components/Motion.tsx",
+    "line": 13,
+    "purpose": "Defines Counter, Fold, Switcher, useReflow, useNavigationMotion.",
+    "links": "Imports react, lucide-react"
+  },
+  {
+    "path": "frontend/src/components/Review.tsx",
+    "line": 17,
+    "purpose": "Defines Review.",
+    "links": "Imports react, lucide-react, ../services/api, ./Motion"
+  },
+  {
+    "path": "frontend/src/components/VendorIndex.tsx",
+    "line": 7,
+    "purpose": "Defines VendorIndex.",
+    "links": "Imports react, lucide-react, ../services/api, ./Motion"
+  },
+  {
+    "path": "frontend/src/pages/404.tsx",
+    "line": 2,
+    "purpose": "Defines Missing.",
+    "links": "Imports Head"
+  },
+  {
+    "path": "frontend/src/pages/_app.tsx",
+    "line": 7,
+    "purpose": "Defines Boundary, App.",
+    "links": "Imports type, react"
+  },
+  {
+    "path": "frontend/src/pages/_document.tsx",
+    "line": 2,
+    "purpose": "Defines Document.",
+    "links": "Imports next/document"
+  }
+]
