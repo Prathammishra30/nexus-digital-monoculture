@@ -3,6 +3,7 @@ import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from backend.app.main import app
+from backend.api.gateway import Admission
 from backend.services.gateway import Gateway, LIMIT
 from scripts.gateway_smoke import check
 
@@ -19,6 +20,8 @@ ROW = dict(
 @pytest.fixture
 def clients(monkeypatch):
     gateway = Gateway("LOCAL_DEMO")
+    # A new test gateway gets its own real quota window, shared by both clients.
+    monkeypatch.setitem(app.state._state, "admission", Admission())
     monkeypatch.setitem(app.state._state, "gateway", gateway)
 
     def visit():
