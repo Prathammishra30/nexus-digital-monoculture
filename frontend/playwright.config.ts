@@ -14,6 +14,7 @@ export default defineConfig({
   workers: 1,
   use: {
     baseURL,
+    colorScheme: process.env.PW_SCHEME === "dark" ? "dark" : "light",
     browserName:
       process.env.PW_BROWSER === "webkit"
         ? "webkit"
