@@ -527,7 +527,7 @@ export default function Home() {
             ) : (
               <>
                 <PanelLeft />
-                <span aria-hidden>{compact ? "Expand" : "Collapse"}</span>
+                <span aria-hidden>Navigation</span>
               </>
             )}
           </button>
