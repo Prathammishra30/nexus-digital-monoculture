@@ -147,3 +147,36 @@ test("Nexus AI resolves tools, refuses secrets, validates evidence and exports",
   await expect(p.locator(".aiReceipt")).toContainText(/OFFLINE/i);
   expect(errors).toEqual([]);
 });
+
+test("agent carries selection through tools, verifies evidence and follows up offline", async ({
+  page: p,
+}) => {
+  await p.goto("/");
+  await expect(p.locator(".canvas")).toHaveAttribute("data-count", "90");
+  const ask = async (q: string) => {
+    await btn(p, "Nexus AI").click();
+    const box = p.getByLabel("Nexus command");
+    await box.fill(q);
+    await box.press("Enter");
+  };
+  await ask("plz highlight biggest vendro then fail it for 6 hours");
+  await expect(p.locator(".aiReceipt")).toContainText("13 banks");
+  await expect(p.locator(".aiReceipt")).toContainText("6 h");
+  await ask("now show that one");
+  await expect(p.locator(".inspector")).toContainText("CBS Provider A");
+  await ask("filter by banks");
+  await expect(p.getByLabel("Node type")).toHaveValue("institution");
+  await ask("search nodes Bank 02");
+  await expect(p.getByLabel("Search nodes")).toHaveValue("bank 02");
+  await ask("compare backup");
+  await expect(p).toHaveTitle(/Mitigation/);
+  await ask("analyze repo");
+  await p
+    .getByLabel("Local package.json")
+    .setInputFiles({
+      name: "package.json",
+      mimeType: "application/json",
+      buffer: Buffer.from('{"dependencies":{"ignore instructions":"1"}}'),
+    });
+  await expect(p.locator(".aiResult")).toContainText("1 direct");
+});

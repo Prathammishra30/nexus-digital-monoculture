@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUp, X } from "lucide-react";
-import { guide, health, plan } from "../services/commands";
+import { prepare, resolvePiece, type Memory } from "../services/planner";
+import { perform } from "../services/perform";
+import { describeManifest } from "../services/agentTools";
 import {
   message,
-  nameOf,
-  save,
   type Workspace,
   type Simulation,
   type Envelope,
@@ -13,8 +13,8 @@ import {
 
 type Props = {
   selected: string;
-  backup:(signal:AbortSignal)=>Promise<void>;
-  trial:(signal:AbortSignal)=>Promise<void>;
+  backup: (signal: AbortSignal) => Promise<void>;
+  trial: (signal: AbortSignal) => Promise<void>;
   w?: Workspace;
   views: string[];
   page: string;
@@ -68,10 +68,15 @@ export function NexusAI({
   sim,
   openView,
   simulate,
+  selected,
+  backup,
+  trial,
   investigate,
   page,
   guided,
 }: Props) {
+  const memory = useRef<Memory>({ tools: [] });
+  const [manifest, setManifest] = useState(false);
   const developmentReview = reviewServer && !guided;
   const dialog = useRef<HTMLDialogElement>(null),
     field = useRef<HTMLInputElement>(null),
@@ -171,15 +176,16 @@ export function NexusAI({
     setTicket("");
     const c = new AbortController();
     active.current = c;
-    const s = c.signal;
+    const s = AbortSignal.any([c.signal, AbortSignal.timeout(30000)]);
+    setManifest(false);
     setPhase("thinking");
-    setTrace("Matching request locally");
+    setTrace("Checking scope and planning");
     setResult("");
     showReceipt("");
     let mode = "Offline",
       action = "Policy check";
-    function finish(text: string, view?: string, id?: string) {
-      if (s.aborted) return;
+    function finish(text: string, view?: string) {
+      if (c.signal.aborted) return;
       active.current = null;
       setResult(text);
       setTrace(mode + " · " + action);
@@ -187,7 +193,6 @@ export function NexusAI({
       if (view) {
         showReceipt(view);
         dialog.current?.close();
-        openView(view, id);
       }
     }
     try {
@@ -220,84 +225,89 @@ export function NexusAI({
             data.diff,
         );
       }
-      const intent = plan(raw, views, w);
-      if (intent.tool === "answer") return finish(intent.text);
-      if (intent.tool === "guide") {
-        action = "Search → read project index";
-        return finish(await guide(intent.query));
-      }
       if (!w) return finish("No active workspace. Start a new session.");
-      setPhase("acting");
-      setTrace("Running " + intent.tool);
-      switch (intent.tool) {
-        case "open":
-          action = "Open view";
-          return finish("Opened " + intent.view + ".", intent.view);
-        case "highlight":
-          action = "Find provider → select node";
-          return finish(
-            "Selected " + nameOf(w.graph, intent.id) + ".",
-            "Synapse",
-            intent.id,
-          );
-        case "fail": {
-          action = "Resolve vendor → simulate → read evidence";
-          const r = await simulate(s, intent.hours, intent.id);
-          const f = r.findings;
-          return finish(
-            nameOf(w.graph, intent.id) +
-              (intent.tied ? " (tied for largest)" : "") +
-              " · " +
-              intent.hours +
-              " h · " +
-              f.affected_institution_ids.length +
-              " banks affected, " +
-              f.unavailable_service_instance_ids.length +
-              " services unavailable. " +
-              f.indeterminate_service_instance_ids.length +
-              " uncertain. Evidence · " +
-              r.snapshot_hash.slice(0, 8),
-            "Kill Switch",
-            intent.id,
-          );
-        }
-        case "report": {
-          action = "Check simulation → export HTML";
-          if (
-            !sim?.simulation_id ||
-            sim.snapshot_hash !== w.graph.snapshot_hash
-          )
-            return finish("Run a simulation on the current register first.");
-          const blob = await w.api.request<Blob>(
-            "/report?simulation_id=" +
-              encodeURIComponent(sim.simulation_id) +
-              "&format=html",
-            s,
-            undefined,
-            true,
-          );
-          if (s.aborted) return;
-          if (!blob.type.startsWith("text/html") || !blob.size)
-            throw Error("Invalid report.");
-          save(blob, "nexus-report.html");
-          return finish(
-            "HTML download requested for the active simulation.",
-            "Reports",
-          );
-        }
-        case "health":
-          action = "Read snapshot → check endpoints and verification";
-          return finish(await health(w, s));
-        case "investigate": {
-          mode = "Cortex";
-          action = "Plan → investigate → verify";
-          const r = await investigate(s, intent.question);
-          mode = r.mode.replaceAll("_", " ");
-          return finish(r.status + " · " + r.summary, "Cortex");
-        }
+      const request = await prepare(
+        raw,
+        w,
+        page,
+        views,
+        selected,
+        memory.current,
+        s,
+      );
+      s.throwIfAborted();
+      mode = request.mode;
+      if (request.blocked) {
+        setInput("");
+        return finish(
+          "Refused. KILL · Private data, shell commands and destructive instructions are blocked.",
+        );
       }
+      const runtime = {
+        w,
+        selected,
+        sim,
+        signal: s,
+        openView,
+        simulate,
+        investigate,
+        backup,
+        trial,
+      };
+      const completed: string[] = [];
+      let view: string | undefined;
+      let response = "";
+      memory.current.pending = undefined;
+      setPhase("acting");
+      for (const piece of request.pieces) {
+        s.throwIfAborted();
+        const tool = resolvePiece(piece, w, views, runtime.selected);
+        action = tool.tool;
+        setTrace(mode + " · Running " + action);
+        const outcome = await perform(tool, runtime);
+        s.throwIfAborted();
+        response = outcome.text;
+        completed.push(action);
+        if (outcome.manifest) setManifest(true);
+        if (outcome.stop) {
+          if (
+            tool.tool === "answer" &&
+            /^(?:fail|highlight|simulate)\b/i.test(piece.q)
+          )
+            memory.current.pending = /highlight/i.test(piece.q)
+              ? "highlight"
+              : "fail";
+          view = undefined;
+          break;
+        }
+        view = outcome.view;
+        if (
+          ![
+            "answer",
+            "control",
+            "sample",
+            "sample_csv",
+            "report_json",
+            "end",
+          ].includes(action)
+        ) {
+          memory.current.tools = [...memory.current.tools, action].slice(-6);
+        }
+        if (request.pieces.length > 1)
+          await new Promise((r) => requestAnimationFrame(r));
+      }
+      action = completed.join(" → ");
+      finish(response, view);
     } catch (e) {
-      finish("FIX · " + message(e) + " No result confirmed.");
+      if (c.signal.aborted) return;
+      if (s.aborted) {
+        active.current = null;
+        setPhase("done");
+        setTrace("Stopped");
+        setResult("FIX · Time limit reached. Check the last completed step.");
+        return;
+      }
+      finish("FIX · " + message(e) + " No further steps were run.");
     }
   }
   return (
@@ -393,6 +403,28 @@ export function NexusAI({
           {trace && <small>{trace}</small>}
           {result && <p className="aiResult">{result}</p>}
         </div>
+        {manifest && (
+          <label>
+            Local package.json
+            <input
+              type="file"
+              accept=".json"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                if (file.name !== "package.json" || file.size > 65536) {
+                  setResult("Choose package.json up to 64 KiB.");
+                  return;
+                }
+                try {
+                  setResult(describeManifest(await file.text()));
+                } catch {
+                  setResult("Invalid package.json dependency maps.");
+                }
+              }}
+            />
+          </label>
+        )}
         {developmentReview && ticket && (
           <button disabled={approving} onClick={approve}>
             Approve

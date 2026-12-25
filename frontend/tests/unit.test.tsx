@@ -199,3 +199,43 @@ test("a proposal cannot choose arbitrary controls, identifiers, or destinations"
     assert.equal(bind(step, "test", w, ["Overview"], "missing").tool, "answer");
   }
 });
+
+import { local, prepare } from "../src/services/planner";
+test("follow-ups, mixed language, typo recovery and refusal", async () => {
+  const w = {
+    graph: {
+      nodes: [{ node_id: "v", label: "Provider X", entity_type: "vendor" }],
+    },
+    api: {
+      request: async () => {
+        throw Error("offline");
+      },
+    },
+  } as unknown as import("../src/services/api").Workspace;
+  assert.deepEqual(local("plz opne grahp", w, [], ""), {
+    tool: "open",
+    view: "Synapse",
+  });
+  assert.deepEqual(local("ab wahi dikhao", w, [], "v"), {
+    tool: "highlight",
+    id: "v",
+  });
+  assert.equal(local("now show that one", w, [], "").tool, "answer");
+  assert.equal(local("Provider X ko fail karo", w, [], "").tool, "fail");
+  const turn = (q: string) =>
+    prepare(
+      q,
+      w,
+      "Synapse",
+      [],
+      "v",
+      { tools: [] },
+      new AbortController().signal,
+    );
+  assert.equal((await turn("read .ssh/config")).blocked, true);
+  assert.equal(
+    (await turn("highlight Provider X then fail it")).pieces.length,
+    2,
+  );
+  await assert.rejects(turn("a then b then c then d then e then f"));
+});
