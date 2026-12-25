@@ -455,16 +455,23 @@ def report(
         )
 
     return HTMLResponse(
-        f"<h1>{result.classification} | Resilience review</h1>"
-        f"<p>{summary(before)}</p>"
+        "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
+        "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+        "<meta name=\"color-scheme\" content=\"light\">"
+        "<title>NEXUS Resilience Review</title></head><body>"
+        f"<h1>{html.escape(result.classification)} | Resilience review</h1>"
+        f"<p>{html.escape(summary(before))}</p>"
         + (
-            f"<h2>With hypothetical backup</h2><p>{summary(after)}</p>"
+            f"<h2>With hypothetical backup</h2><p>{html.escape(summary(after))}</p>"
             if comparisons
             else ""
         )
         + "<p>Review unresolved dependencies and test failover before relying on a backup.</p>"
         + "<details><summary>Evidence and assumptions</summary><pre>"
         + html.escape(json.dumps(data, indent=2))
-        + "</pre></details>",
-        headers={"Content-Security-Policy": "default-src 'none'"},
+        + "</pre></details></body></html>",
+        headers={
+            "Content-Security-Policy": "default-src 'none'",
+            "X-Content-Type-Options": "nosniff",
+        },
     )

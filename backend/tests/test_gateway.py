@@ -220,10 +220,33 @@ def test_direct_mitigation(clients):
     )
 
 
-@pytest.mark.parametrize("value", ["=1+1", " +1", "-2", "\t@name", "\ufeff=1", "＝1"])
+@pytest.mark.parametrize(
+    "value",
+    ["=1+1", " +1", "-2", "\t@name", "\ufeff=1", "＝1", "\u202e=1", "\u2060=1"],
+)
 def test_formula_rejected_before_import(clients, value):
     a = clients[0]
     path = P + "/register/upload"
     csv = "institution,service,vendor,vendor_category,criticality\nDemo,UPI," + value + ",switch,5"
     assert a.post(path, content=csv.encode(), headers={"Content-Type": "text/csv"}).status_code == 422
     assert a.post(path, json=[dict(ROW, sub_vendor=value)]).status_code == 422
+
+
+def test_html_report_complete_light_csp_and_escaped(clients):
+    a = clients[0]
+    payload = [dict(ROW, vendor="<script>alert(1)</script>")]
+    uploaded = a.post(P + "/register/upload", json=payload).raise_for_status().json()
+    graph = a.get(P + "/graph").raise_for_status().json()
+    vendor_id = next(n["node_id"] for n in graph["findings"]["nodes"] if n["entity_type"] == "vendor")
+    sim = a.post(
+        P + "/simulate/kill",
+        json=dict(failed_dependency_ids=[vendor_id], snapshot_hash=uploaded["snapshot_hash"]),
+    ).raise_for_status().json()
+    rep = a.get(P + "/report", params=dict(simulation_id=sim["simulation_id"], format="html"))
+    assert rep.status_code == 200
+    assert rep.headers["content-security-policy"] == "default-src 'none'"
+    assert rep.headers["x-content-type-options"] == "nosniff"
+    assert "<!doctype html>" in rep.text.lower()
+    assert 'name="color-scheme" content="light"' in rep.text
+    assert "<script>alert(1)</script>" not in rep.text
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in rep.text

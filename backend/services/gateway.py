@@ -138,7 +138,9 @@ def require(condition, status=422):
 def safe_spreadsheet_cell(value: str) -> bool:
     # Reject formula prefixes even after spreadsheet-style width normalization.
     text = unicodedata.normalize("NFKC", value)
-    return not re.match(r"^[\s\x00-\x1f\ufeff\u200b]*[=+@-]", text)
+    return not re.match(
+        r"^[\s\x00-\x1f\ufeff\u200b-\u200f\u202a-\u202e\u2060]*[=+@-]", text
+    )
 
 
 def ingest(body, media, owner):
