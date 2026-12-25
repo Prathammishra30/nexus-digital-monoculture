@@ -5,6 +5,7 @@
   "description": "NEXUS - Digital Monoculture & Systemic Risk Observatory Frontend",
   "scripts": {
     "dev": "next dev",
+    "review": "node review.mjs",
     "test": "tsx --test tests/unit.test.tsx",
     "e2e": "playwright test",
     "build": "next build --webpack",

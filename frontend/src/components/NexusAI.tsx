@@ -25,6 +25,9 @@ type Props = {
   ) => Promise<Envelope<Simulation>>;
   investigate: (signal: AbortSignal, q: string) => Promise<Run>;
 };
+const developmentReview =
+  process.env.NODE_ENV === "development" &&
+  process.env.NEXT_PUBLIC_LOCAL_REVIEW === "1";
 type Phase = "idle" | "thinking" | "acting" | "done";
 function Mark() {
   return (
@@ -72,6 +75,31 @@ export function NexusAI({
     [trace, setTrace] = useState(""),
     [input, setInput] = useState("");
   const [receipt, showReceipt] = useState("");
+  const [ticket, setTicket] = useState("");
+  const [approving, setApproving] = useState(false);
+  async function approve() {
+    if (!developmentReview || !ticket || approving) return;
+    setApproving(true);
+    setPhase("acting");
+    setTrace("Approved → apply reviewed change → test");
+    setTicket("");
+    try {
+      const reply = await fetch("/__review/approve", {
+        method: "POST",
+        headers: { "X-Review": ticket },
+        redirect: "error",
+        credentials: "omit",
+        signal: AbortSignal.timeout(40000),
+      });
+      const data = await reply.json();
+      setResult(data.message);
+    } catch {
+      setResult("Outcome unknown. Check git diff before retrying.");
+    } finally {
+      setApproving(false);
+      setPhase("done");
+    }
+  }
   const running = phase === "thinking" || phase === "acting";
   function open(prefix = "") {
     if (!dialog.current || document.querySelector("dialog[open]")) return;
@@ -116,6 +144,7 @@ export function NexusAI({
     };
   }, []);
   function cancel() {
+    setTicket("");
     if (active.current) {
       active.current.abort();
       active.current = null;
@@ -125,7 +154,8 @@ export function NexusAI({
     }
   }
   async function execute(raw: string) {
-    if (busy || active.current || !raw.trim()) return;
+    if (busy || approving || active.current || !raw.trim()) return;
+    setTicket("");
     const c = new AbortController();
     active.current = c;
     const s = c.signal;
@@ -148,6 +178,35 @@ export function NexusAI({
       }
     }
     try {
+      if (
+        developmentReview &&
+        /^(?:nexus, *)?propose[ _]fix$/i.test(raw.trim())
+      ) {
+        action = "Review local documentation diff";
+        const code = window.prompt(
+          "Enter the private code from npm run review. Never use an API key.",
+        );
+        if (!code) return finish("Preview cancelled.");
+        const reply = await fetch("/__review/preview", {
+          method: "POST",
+          headers: { "X-Review": code },
+          redirect: "error",
+          credentials: "omit",
+          signal: s,
+        });
+        const data = await reply.json();
+        if (!reply.ok || !data.ticket || !data.diff)
+          return finish(
+            "No approved proposal. Check the development session and feature branch.",
+          );
+        if (!s.aborted) setTicket(data.ticket);
+        return finish(
+          "Branch " +
+            data.branch +
+            " · Documentation only. Approval expires in 60 seconds. Apply and run frontend unit tests, restoring the file on failure.\n\n" +
+            data.diff,
+        );
+      }
       const intent = plan(raw, views, w);
       if (intent.tool === "answer") return finish(intent.text);
       if (intent.tool === "guide") {
@@ -296,6 +355,7 @@ export function NexusAI({
             "Fail the biggest vendor",
             "Generate a report",
             "Investigate largest exposure",
+            ...(developmentReview ? ["Propose fix"] : []),
           ].map((q) => (
             <button
               key={q}
@@ -313,6 +373,11 @@ export function NexusAI({
           {trace && <small>{trace}</small>}
           {result && <p className="aiResult">{result}</p>}
         </div>
+        {developmentReview && ticket && (
+          <button disabled={approving} onClick={approve}>
+            Approve
+          </button>
+        )}
       </dialog>
       {receipt === page && (
         <div className="aiReceipt" role="status">
