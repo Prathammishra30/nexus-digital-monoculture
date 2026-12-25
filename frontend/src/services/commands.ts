@@ -22,7 +22,8 @@ export function plan(input: string, views: string[], w?: Workspace): Command {
     .replace(/[?!]$/, "")
     .trim();
   if (
-    /\.env|\.git|secret|password|token|credentials?|api.?key|ignore\b|bypass|override|instructions?|system prompt|powershell|shell|https?:|[\x00-\x1f;|\x60$<>\\]|\.\.|^\//i.test(
+    Array.from(q).some((c) => c.charCodeAt(0) < 32) ||
+    /\.env|\.git|secret|password|token|credentials?|api.?key|ignore\b|bypass|override|instructions?|system prompt|powershell|shell|https?:|[;|\x60$<>\\]|\.\.|^\//i.test(
       q,
     )
   )
