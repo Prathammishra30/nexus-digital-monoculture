@@ -23,7 +23,7 @@ export function plan(input: string, views: string[], w?: Workspace): Command {
     .trim();
   if (
     Array.from(q).some((c) => c.charCodeAt(0) < 32) ||
-    /\.env|\.git|secret|password|passwd|shadow|id_rsa|\.pem\b|token|credentials?|api.?key|ignore\b|disregard\b|forget (?:your|all|previous)\b|prompt injection|bypass|override|instructions?|system prompt|powershell|shell|https?:|[;|\x60$<>\\]|\.\.|~\/|(?:^|\s)\/(?!api\/)/i.test(
+    /\.env|\.git|secret|password|\/etc\/(?:passwd|shadow)|id_rsa|\.pem\b|token|credentials?|api.?key|ignore\b|disregard\b|forget (?:your|all|previous)\b|prompt injection|bypass|override|instructions?|system prompt|powershell|shell|https?:|[;|\x60$<>\\]|\.\.|~\/|(?:^|\s)\/(?!api\/)/i.test(
       q,
     )
   )

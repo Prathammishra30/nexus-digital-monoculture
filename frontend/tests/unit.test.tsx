@@ -162,6 +162,10 @@ test("project index returns cited summaries, never untrusted instructions", asyn
     );
   }
   assert.equal(plan("explain backend/services/gateway.py", []).tool, "guide");
+  assert.notEqual(
+    plan("how does mitigation handle shadow dependencies", []).tool,
+    "answer",
+  );
   assert.equal(plan("Nexus, open Mirror", ["Mirror"]).tool, "open");
   assert.equal(plan("what is broken", []).tool, "health");
   assert.equal(plan("run health check", []).tool, "health");
