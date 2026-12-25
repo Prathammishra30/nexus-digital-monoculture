@@ -8,6 +8,11 @@ OUTPUT = ROOT / "frontend/src/services/project-guide.json"
 # Reviewed descriptions only. Never copy source text, environment or data.
 GUIDE = {
     "README.md": ("Which single vendor", "NEXUS traces shared providers across synthetic co-operative banks. Pick a bank, trace its service and simulate an outage. The results describe this register only.", "Overview → Synapse → Kill Switch → Reports"),
+    "frontend/src/components/NexusAI.tsx": ("function NexusAI", "Nexus AI offers local project search and scoped actions. Explicit investigations use Cortex. No model has access to files or a shell.", "commands.ts → Workspace → result receipt"),
+    "frontend/src/services/commands.ts": ("function plan(", "The command parser resolves an exact target or ranks providers by institutions losing critical services. Health checks read the current graph.", "plan → NexusAI → simulation or evidence"),
+    "risk_engine/concentration/systemic.py": ("class RegisterConcentrationAnalyzer", "Risk analysis measures concentration using service allocations. HHI sums squared percentage shares. This does not measure transaction volumes.", "register → concentration → Risk Analysis"),
+    "frontend/src/components/VendorIndex.tsx": ("function VendorIndex", "Data Sources filters registered providers and opens the selected node in Synapse.", "Workspace → VendorIndex → Synapse"),
+    "frontend/src/components/Review.tsx": ("function Review(", "The review queue lets you reorder personal priorities without editing calculated rankings.", "Overview → Review → local order"),
     "frontend/src/components/Graph.tsx": ("function GraphView", "Synapse draws the register with Cytoscape. A bank links to services, then vendors and declared upstream dependencies. Select a node to inspect the path.", "api.ts → GraphView → ripple.ts"),
     "frontend/src/components/ripple.ts": ("function signals", "Ripple follows graph edges for selection and animates reported failure paths without changing the simulation.", "Graph.tsx → signals → animate"),
     "frontend/src/components/Visual.tsx": ("function Overview", "Overview lists modeled exposure and lets you trace a bank to a recorded provider.", "Workspace → Synapse → Kill Switch"),

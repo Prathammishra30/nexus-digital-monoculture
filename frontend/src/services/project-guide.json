@@ -6,6 +6,36 @@
     "links": "Overview → Synapse → Kill Switch → Reports"
   },
   {
+    "path": "frontend/src/components/NexusAI.tsx",
+    "line": 61,
+    "purpose": "Nexus AI offers local project search and scoped actions. Explicit investigations use Cortex. No model has access to files or a shell.",
+    "links": "commands.ts → Workspace → result receipt"
+  },
+  {
+    "path": "frontend/src/services/commands.ts",
+    "line": 16,
+    "purpose": "The command parser resolves an exact target or ranks providers by institutions losing critical services. Health checks read the current graph.",
+    "links": "plan → NexusAI → simulation or evidence"
+  },
+  {
+    "path": "risk_engine/concentration/systemic.py",
+    "line": 21,
+    "purpose": "Risk analysis measures concentration using service allocations. HHI sums squared percentage shares. This does not measure transaction volumes.",
+    "links": "register → concentration → Risk Analysis"
+  },
+  {
+    "path": "frontend/src/components/VendorIndex.tsx",
+    "line": 7,
+    "purpose": "Data Sources filters registered providers and opens the selected node in Synapse.",
+    "links": "Workspace → VendorIndex → Synapse"
+  },
+  {
+    "path": "frontend/src/components/Review.tsx",
+    "line": 17,
+    "purpose": "The review queue lets you reorder personal priorities without editing calculated rankings.",
+    "links": "Overview → Review → local order"
+  },
+  {
     "path": "frontend/src/components/Graph.tsx",
     "line": 299,
     "purpose": "Synapse draws the register with Cytoscape. A bank links to services, then vendors and declared upstream dependencies. Select a node to inspect the path.",
@@ -510,12 +540,6 @@
     "links": "Imports typing, backend.models.dependency"
   },
   {
-    "path": "risk_engine/concentration/systemic.py",
-    "line": 21,
-    "purpose": "Defines RegisterConcentrationAnalyzer.",
-    "links": "Imports __future__, collections, nexus_domain"
-  },
-  {
     "path": "risk_engine/counterfactual/errors.py",
     "line": 4,
     "purpose": "Defines CounterfactualError, UnknownDependencyError, DependencyCycleError, ComputationLimitExceeded.",
@@ -672,24 +696,6 @@
     "links": "Imports react, lucide-react"
   },
   {
-    "path": "frontend/src/components/NexusAI.tsx",
-    "line": 32,
-    "purpose": "Defines Mark, NexusAI.",
-    "links": "Imports react, lucide-react, ../services/commands, ../services/api"
-  },
-  {
-    "path": "frontend/src/components/Review.tsx",
-    "line": 17,
-    "purpose": "Defines Review.",
-    "links": "Imports react, lucide-react, ../services/api, ./Motion"
-  },
-  {
-    "path": "frontend/src/components/VendorIndex.tsx",
-    "line": 7,
-    "purpose": "Defines VendorIndex.",
-    "links": "Imports react, lucide-react, ../services/api, ./Motion"
-  },
-  {
     "path": "frontend/src/pages/404.tsx",
     "line": 2,
     "purpose": "Defines Missing.",
@@ -706,11 +712,5 @@
     "line": 2,
     "purpose": "Defines Document.",
     "links": "Imports next/document"
-  },
-  {
-    "path": "frontend/src/services/commands.ts",
-    "line": 16,
-    "purpose": "Defines plan, guide, health.",
-    "links": "Imports type, ./api"
   }
 ]

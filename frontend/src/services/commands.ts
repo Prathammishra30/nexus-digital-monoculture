@@ -107,6 +107,13 @@ export function plan(input: string, views: string[], w?: Workspace): Command {
 export async function guide(query: string) {
   const records = (await import("./project-guide.json")).default;
   const aliases: Record<string, string> = {
+    "nexus ai": "NexusAI.tsx",
+    "risk analysis": "systemic.py",
+    hhi: "systemic.py",
+    concentration: "systemic.py",
+    "data sources": "VendorIndex.tsx",
+    "review list": "Review.tsx",
+    "health check": "commands.ts",
     graph: "Graph.tsx",
     synapse: "Graph.tsx",
     simulation: "engine.py",
