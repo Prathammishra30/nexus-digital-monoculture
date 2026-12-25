@@ -7,7 +7,7 @@
     "dev": "next dev",
     "review": "node review.mjs",
     "test": "tsx --test tests/unit.test.tsx",
-    "e2e": "playwright test",
+    "e2e": "node tests/browser.mjs",
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint . --max-warnings=0",
