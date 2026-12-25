@@ -37,7 +37,7 @@
   },
   {
     "path": "frontend/src/components/Graph.tsx",
-    "line": 299,
+    "line": 343,
     "purpose": "Synapse draws the register with Cytoscape. A bank links to services, then vendors and declared upstream dependencies. Select a node to inspect the path.",
     "links": "api.ts → GraphView → ripple.ts"
   },
@@ -85,7 +85,7 @@
   },
   {
     "path": "backend/services/gateway.py",
-    "line": 144,
+    "line": 146,
     "purpose": "Register upload validates CSV or JSON before creating a graph. Only use fictional data.",
     "links": "ingest → InstitutionVendorRegister → NetworkX"
   },

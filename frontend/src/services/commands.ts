@@ -23,7 +23,7 @@ export function plan(input: string, views: string[], w?: Workspace): Command {
     .trim();
   if (
     Array.from(q).some((c) => c.charCodeAt(0) < 32) ||
-    /\.env|\.git|secret|password|token|credentials?|api.?key|ignore\b|bypass|override|instructions?|system prompt|powershell|shell|https?:|[;|\x60$<>\\]|\.\.|^\//i.test(
+    /\.env|\.git|secret|password|passwd|shadow|id_rsa|\.pem\b|token|credentials?|api.?key|ignore\b|disregard\b|forget (?:your|all|previous)\b|prompt injection|bypass|override|instructions?|system prompt|powershell|shell|https?:|[;|\x60$<>\\]|\.\.|~\/|(?:^|\s)\/(?!api\/)/i.test(
       q,
     )
   )
@@ -37,7 +37,7 @@ export function plan(input: string, views: string[], w?: Workspace): Command {
     )
   )
     return { tool: "guide", query: "readme.md" };
-  if (/^(health[ _]check|what('s| is) broken|check health)$/.test(q))
+  if (/^(?:run )?(?:the )?(health[ _]check|what('s| is) broken|check health)$/.test(q))
     return { tool: "health" };
   const viewName = q.replace(/^(open|show|go to|take me to) (the )?/, "");
   const view =
