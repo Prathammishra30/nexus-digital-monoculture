@@ -9,6 +9,8 @@ export type Proposal = {
 };
 export type Action =
   | Command
+  | { tool: "bank"; term: string; service?: string }
+  | { tool: "provider_search" | "provider_type"; term: string }
   | { tool: "filter" | "search"; term: string }
   | {
       tool:
@@ -27,6 +29,14 @@ export type Action =
   | { tool: "control"; control: keyof typeof controls };
 
 export const controls = {
+  sort_providers_by_impact: ["Data Sources", "Impact"],
+  sort_providers_by_links: ["Data Sources", "Links"],
+  sort_providers_by_name: ["Data Sources", "Provider"],
+  reset_view: ["Synapse", "Reset view"],
+  best_epoch: ["Oracle", "Best epoch"],
+  trace_dependency: ["Overview", "Trace dependency"],
+  register_outage: ["Reports", "Register outage"],
+  backup_fixture: ["Reports", "Backup fixture"],
   zoom_in: ["Synapse", "Zoom in"],
   zoom_out: ["Synapse", "Zoom out"],
   fit: ["Synapse", "Fit graph"],
@@ -201,12 +211,11 @@ export async function filterGraph(
   signal.throwIfAborted();
   if ((el as HTMLInputElement).value !== term)
     throw Error("Filter did not apply.");
-  return (
-    (
-      (await onPage(
-        signal,
-        'select[aria-label="Select graph node"]',
-      )) as HTMLSelectElement
-    ).options.length - 1
-  );
+  const select = (await onPage(
+    signal,
+    'select[aria-label="Select graph node"]',
+  )) as HTMLSelectElement;
+  return Array.from(select.options)
+    .filter((o) => !!o.value)
+    .map((o) => o.value);
 }

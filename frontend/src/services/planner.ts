@@ -52,6 +52,15 @@ export function local(
   selected: string,
 ): Action {
   const t = normalize(q);
+  const bank = t.match(/^(?:choose|select) (bank \d+)(?: (.+))?$/);
+  if (bank) return { tool: "bank", term: bank[1], service: bank[2] };
+  const inventory = t.match(/^(search providers|provider type) (.+)$/);
+  if (inventory)
+    return {
+      tool:
+        inventory[1] === "provider type" ? "provider_type" : "provider_search",
+      term: inventory[2],
+    };
   const view = t.replace(/^(?:open|show|take me to|go to) (?:the )?/, "");
   if (Object.hasOwn(aliases, view))
     return { tool: "open", view: aliases[view] };
@@ -162,6 +171,7 @@ export async function prepare(
   selected: string,
   memory: Memory,
   signal: AbortSignal,
+  observed = "none",
 ) {
   const check = plan(raw, views, w);
   const refuse = check.tool === "answer" && check.text.startsWith("Refused");
@@ -182,14 +192,18 @@ export async function prepare(
     throw Error("Please split that into at most five actions.");
   // Keep approvals and source selection entirely local. Never offer these to a remote model.
   if (
-    !/propose|review|session|sample|upload|\.json|\.py|\.tsx?|\.md/i.test(q)
+    !/choose bank|select bank|sort providers|provider type|search providers|propose|review|session|sample|upload|\.json|\.py|\.tsx?|\.md/i.test(
+      q,
+    )
   ) {
     try {
       const reply = await w.api.request<{
+        needs_result?: boolean;
         provider: string;
         steps: Proposal[];
       }>("/intelligence/chat", signal, {
         question: q,
+        observed,
         page,
         selected: !!selected,
         previous: memory.tools,
@@ -202,6 +216,7 @@ export async function prepare(
         reply.steps.length <= 5
       ) {
         return {
+          more: reply.needs_result === true,
           mode: reply.provider === "gemini" ? "Gemini" : "Claude",
           pieces: reply.steps.map((proposal, i) => ({
             q: pieces.length === reply.steps.length ? pieces[i].q : q,

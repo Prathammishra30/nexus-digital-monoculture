@@ -26,6 +26,7 @@ type Runtime = {
   trial: (s: AbortSignal) => Promise<void>;
 };
 export type Outcome = {
+  observed?: string;
   text: string;
   view?: string;
   stop?: boolean;
@@ -149,8 +150,71 @@ export async function perform(a: Action, r: Runtime): Promise<Outcome> {
     case "search":
     case "filter": {
       show("Synapse", "");
-      const n = await filterGraph(s, a.tool, a.term);
-      return { view: "Synapse", text: n + " matching nodes.", stop: n === 0 };
+      const matches = await filterGraph(s, a.tool, a.term);
+      r.selected = matches.length === 1 ? matches[0] : "";
+      return {
+        view: "Synapse",
+        text: matches.length + " matching nodes.",
+        stop: !matches.length,
+        observed: matches.length === 1 ? "one_match" : "many_matches",
+      };
+    }
+    case "bank": {
+      show("Overview", "");
+      const choose = async (selector: string, term?: string) => {
+        const el = (await onPage(s, selector)) as HTMLSelectElement;
+        const options = Array.from(el.options).filter((o) =>
+          term ? o.text.toLowerCase().split(" → ")[0] === term : o.selected,
+        );
+        if (options.length !== 1)
+          throw Error("Choose a listed bank and service.");
+        if (term) {
+          el.value = options[0].value;
+          el.dispatchEvent(new Event("change", { bubbles: true }));
+          await new Promise((r) => requestAnimationFrame(r));
+          s.throwIfAborted();
+        }
+        return options[0].value;
+      };
+      await choose("select[data-bank]", a.term);
+      const edge = await choose("select[data-service]", a.service);
+      const route = w.graph.edges.find((e) => e.edge_id === edge);
+      if (!route) throw Error("Unknown service route.");
+      r.selected = route.target_id;
+      return {
+        view: "Overview",
+        text:
+          "Selected " + nameOf(w.graph, r.selected) + " for " + a.term + ".",
+      };
+    }
+    case "provider_search":
+    case "provider_type": {
+      show("Data Sources", "");
+      const search = a.tool === "provider_search";
+      const el = await onPage(
+        s,
+        search ? ".inventory input" : ".inventory select",
+      );
+      const value = search
+        ? a.term
+        : a.term.replace(/s$/, "").replace(/[- ]/, "_");
+      if (!search && !["all", "vendor", "sub_vendor"].includes(value))
+        throw Error("Use all, vendor or sub-vendor.");
+      Object.getOwnPropertyDescriptor(
+        search ? HTMLInputElement.prototype : HTMLSelectElement.prototype,
+        "value",
+      )!.set!.call(el, value);
+      el.dispatchEvent(
+        new Event(search ? "input" : "change", { bubbles: true }),
+      );
+      await new Promise((r) => requestAnimationFrame(r));
+      s.throwIfAborted();
+      return {
+        view: "Data Sources",
+        text:
+          document.querySelectorAll(".inventory tbody tr").length +
+          " matching providers.",
+      };
     }
     case "control": {
       const [view, label] = controls[a.control];

@@ -5,6 +5,7 @@ import { perform } from "../services/perform";
 import { describeManifest } from "../services/agentTools";
 import {
   message,
+  nameOf,
   type Workspace,
   type Simulation,
   type Envelope,
@@ -32,6 +33,7 @@ type Props = {
 const reviewServer =
   process.env.NODE_ENV === "development" &&
   process.env.NEXT_PUBLIC_LOCAL_REVIEW === "1";
+type Entry = { tool: string; outcome: string; elapsed: number };
 type Phase = "idle" | "thinking" | "acting" | "done";
 function Mark() {
   return (
@@ -76,6 +78,26 @@ export function NexusAI({
   guided,
 }: Props) {
   const memory = useRef<Memory>({ tools: [] });
+  const [events, log] = useState<Entry[]>([]);
+  const [history, remember] = useState<Entry[]>([]);
+  const [retry, setRetry] = useState("");
+  const current = useRef({ name: "", start: 0 });
+  function startStep(name: string) {
+    current.current = { name, start: performance.now() };
+    setTrace("Running " + name + "…");
+  }
+  function endStep(outcome: string) {
+    const { name, start } = current.current;
+    if (!name) return;
+    current.current.name = "";
+    const entry = {
+      tool: name,
+      outcome: outcome.split("\n")[0].slice(0, 180),
+      elapsed: Math.round(performance.now() - start),
+    };
+    log((list) => [...list, entry]);
+    if (name !== "Plan") remember((list) => [...list, entry].slice(-10));
+  }
   const [manifest, setManifest] = useState(false);
   const developmentReview = reviewServer && !guided;
   const dialog = useRef<HTMLDialogElement>(null),
@@ -164,6 +186,7 @@ export function NexusAI({
   function cancel() {
     setTicket("");
     if (active.current) {
+      endStep("Stopped by you");
       active.current.abort();
       active.current = null;
       setPhase("idle");
@@ -178,6 +201,8 @@ export function NexusAI({
     active.current = c;
     const s = AbortSignal.any([c.signal, AbortSignal.timeout(30000)]);
     setManifest(false);
+    log([]);
+    setRetry("");
     setPhase("thinking");
     setTrace("Checking scope and planning");
     setResult("");
@@ -226,7 +251,14 @@ export function NexusAI({
         );
       }
       if (!w) return finish("No active workspace. Start a new session.");
-      const request = await prepare(
+      startStep("Plan");
+      if (
+        !/propose|delete|end session|sample|secret|password|token|key|\.env|[\w-]{32,}/i.test(
+          raw,
+        )
+      )
+        setRetry(raw);
+      let request = await prepare(
         raw,
         w,
         page,
@@ -237,8 +269,10 @@ export function NexusAI({
       );
       s.throwIfAborted();
       mode = request.mode;
+      endStep(mode + " · " + request.pieces.length + " actions");
       if (request.blocked) {
         setInput("");
+        setRetry("");
         return finish(
           "Refused. KILL · Private data, shell commands and destructive instructions are blocked.",
         );
@@ -259,14 +293,22 @@ export function NexusAI({
       let response = "";
       memory.current.pending = undefined;
       setPhase("acting");
-      for (const piece of request.pieces) {
+      const queue = [...request.pieces];
+      let replans = 0;
+      while (queue.length) {
+        if (completed.length >= 5) throw Error("Step limit reached.");
+        const piece = queue.shift()!;
         s.throwIfAborted();
         const tool = resolvePiece(piece, w, views, runtime.selected);
         action = tool.tool;
+        startStep(tool.tool === "control" ? tool.control : action);
         setTrace(mode + " · Running " + action);
+        await new Promise((r) => requestAnimationFrame(r));
+        s.throwIfAborted();
         const outcome = await perform(tool, runtime);
         s.throwIfAborted();
         response = outcome.text;
+        endStep(response);
         completed.push(action);
         if (outcome.manifest) setManifest(true);
         if (outcome.stop) {
@@ -283,6 +325,9 @@ export function NexusAI({
         view = outcome.view;
         if (
           ![
+            "bank",
+            "provider_search",
+            "provider_type",
             "answer",
             "control",
             "sample",
@@ -293,6 +338,35 @@ export function NexusAI({
         ) {
           memory.current.tools = [...memory.current.tools, action].slice(-6);
         }
+        if (!queue.length && request.more) {
+          if (++replans > 2 || completed.length >= 5)
+            throw Error("Plan limit reached.");
+          startStep("Check result");
+          const observed =
+            outcome.observed ||
+            (action === "fail" ? "simulation_ready" : "checked");
+          request = await prepare(
+            raw,
+            w,
+            view || page,
+            views,
+            runtime.selected,
+            memory.current,
+            s,
+            observed,
+          );
+          s.throwIfAborted();
+          mode = request.mode;
+          endStep(mode + " · " + observed);
+          if (mode === "Offline mode" || request.blocked) {
+            response +=
+              " Offline mode. Ask for the remaining action separately.";
+            break;
+          }
+          if (request.pieces.some((p) => p.proposal?.tool === action))
+            throw Error("Repeated action blocked.");
+          queue.push(...request.pieces);
+        }
         if (request.pieces.length > 1)
           await new Promise((r) => requestAnimationFrame(r));
       }
@@ -300,6 +374,7 @@ export function NexusAI({
       finish(response, view);
     } catch (e) {
       if (c.signal.aborted) return;
+      endStep(s.aborted ? "Timed out" : "Failed");
       if (s.aborted) {
         active.current = null;
         setPhase("done");
@@ -351,9 +426,11 @@ export function NexusAI({
           </button>
         </div>
         <p>
-          Offline tools · {w?.classification || "No workspace"}. Use
-          “investigate …” to call Cortex ({w?.provider || "unavailable"}). Use
-          fictional requests only.
+          {w?.classification || "No workspace"} · {page}
+          {w && selected && <> · {nameOf(w.graph, selected)}</>}
+          <br />
+          Use fictional requests only. Configured providers can receive your
+          question.
         </p>
         <form
           className="aiInput"
@@ -379,7 +456,26 @@ export function NexusAI({
           </button>
         </form>
         <div className="suggestions">
+          {running && !approving && (
+            <button type="button" onClick={cancel}>
+              Stop
+            </button>
+          )}
+          {!running && retry && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void execute(retry)}
+            >
+              Retry
+            </button>
+          )}
           {[
+            ...(sim
+              ? ["Compare backup", "Now show that one"]
+              : page === "Synapse"
+                ? ["Fail it", "Focus neighborhood"]
+                : ["Risk summary"]),
             "Explain the graph",
             "What is broken",
             "Fail the biggest vendor",
@@ -401,8 +497,39 @@ export function NexusAI({
         </div>
         <div role="status">
           {trace && <small>{trace}</small>}
+          {events.length > 0 && (
+            <ol className="agentEvents" aria-label="Live tool results">
+              {events.map((entry, i) => (
+                <li key={i}>
+                  <strong>{entry.tool}</strong>
+                  <span>{entry.outcome}</span>
+                  <small>{entry.elapsed} ms</small>
+                </li>
+              ))}
+            </ol>
+          )}
           {result && <p className="aiResult">{result}</p>}
+          {result.split("\n").map((line, i) => {
+            const match = line.match(
+              /^(?:Refused\. )?(KILL|FIX|MANAGE) · (.+)$/,
+            );
+            return match ? (
+              <span key={i} className="agentFinding" data-level={match[1]}>
+                <strong>{match[1]}</strong> {match[2]}
+              </span>
+            ) : null;
+          })}
         </div>
+        {history.length > 0 && (
+          <details className="agentHistory">
+            <summary>Recent actions · this session</summary>
+            {history.map((entry, i) => (
+              <p key={i}>
+                <b>{entry.tool}</b> · {entry.outcome}
+              </p>
+            ))}
+          </details>
+        )}
         {manifest && (
           <label>
             Local package.json
@@ -433,7 +560,10 @@ export function NexusAI({
       </dialog>
       {receipt === page && (
         <div className="aiReceipt" role="status">
-          <small>{trace}</small>
+          <small>
+            {trace} · {events.reduce((n, x) => n + x.elapsed, 0)} ms · Reopen
+            Nexus AI for steps
+          </small>
           {result}
           <button
             aria-label="Dismiss action"

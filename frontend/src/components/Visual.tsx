@@ -251,9 +251,29 @@ export function Overview({
                 <label>
                   Choose bank
                   <select
+                    data-bank=""
                     value={bank}
                     onChange={(e) => {
-                      chooseBank(e.target.value);
+                      const nextBank = e.target.value;
+                      const options = g.edges.filter(
+                        (edge) =>
+                          g.edges.some(
+                            (link) =>
+                              link.source_id === nextBank &&
+                              link.target_id === edge.source_id &&
+                              link.relationship_type === "OFFERS_SERVICE",
+                          ) &&
+                          g.nodes.some(
+                            (n) =>
+                              n.node_id === edge.target_id &&
+                              n.entity_type === "vendor",
+                          ),
+                      );
+                      const chosen =
+                        options.find((x) => x.target_id === w.target) ||
+                        options[0];
+                      if (chosen) pick(chosen.target_id);
+                      chooseBank(nextBank);
                       chooseRoute("");
                     }}
                   >
@@ -267,8 +287,15 @@ export function Overview({
                 <label>
                   Service → vendor
                   <select
+                    data-service=""
                     value={path?.edge_id || ""}
-                    onChange={(e) => chooseRoute(e.target.value)}
+                    onChange={(e) => {
+                      const route = paths.find(
+                        (x) => x.edge_id === e.target.value,
+                      );
+                      if (route) pick(route.target_id);
+                      chooseRoute(e.target.value);
+                    }}
                   >
                     {paths.map((e) => (
                       <option key={e.edge_id} value={e.edge_id}>

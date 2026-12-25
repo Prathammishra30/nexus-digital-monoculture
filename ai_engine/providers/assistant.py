@@ -23,6 +23,7 @@ class Turn(Strict):
     question: str = Field(min_length=1, max_length=240)
     page: Page
     selected: bool
+    observed: Literal["none", "one_match", "many_matches", "simulation_ready", "checked"] = "none"
     previous: list[Tool] = Field(default_factory=list, max_length=6)
     snapshot_hash: str = Field(min_length=1, max_length=128)
 
@@ -35,6 +36,7 @@ class Step(Strict):
 
 
 class Plan(Strict):
+    needs_result: bool = False
     steps: list[Step] = Field(min_length=1, max_length=5)
 
 
@@ -45,6 +47,8 @@ Use open with page for navigation. For highlight or fail use target largest (mos
 selected (follow-up or current node), or named with term copied exactly from the question.
 Search, filter, guide and repo need a verbatim term. For an impact question use summary
 or investigate. Backup compares a separate fixture. Report exports an existing simulation.
+Set needs_result true only when a later operation depends on a tool result, then stop the plan at that tool.
+When observed is not none, the last previous tool already ran. Return only remaining steps, never replay.
 Never add unrequested downloads. For ambiguity use clarify. Order steps by prerequisite.
 """ + json.dumps(Plan.model_json_schema())
 

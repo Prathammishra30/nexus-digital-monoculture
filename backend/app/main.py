@@ -5,6 +5,8 @@ registers API route blueprints, and provides server lifecycle events.
 """
 
 import asyncio
+import os
+from pathlib import Path
 import logging
 import sqlite3
 from contextlib import asynccontextmanager, suppress
@@ -44,6 +46,11 @@ async def expire_sessions(app):
 async def lifespan(app: FastAPI):
     """Application lifespan manager to handle startup and shutdown routines."""
     app.state.graph_store = init_graph_store(settings)
+    if getattr(app.state, "oidc_verifier", None) is not None:
+        from backend.services.tenant_store import TenantStore
+        app.state.tenant_store = TenantStore(
+            Path(os.getenv("NEXUS_STATE_DIR", ".nexus")) / "institutional.sqlite3"
+        )
     cleanup = asyncio.create_task(expire_sessions(app))
     try:
         yield
@@ -99,6 +106,8 @@ if settings.auth_mode == "oidc" and settings.oidc_issuer and settings.oidc_jwks_
 
 # Register aggregated API routes under configured prefix (default: /api/v1)
 app.include_router(institutional_router, prefix=settings.api_prefix, responses=RESPONSES)
+
+
 def ai_login(request: Request):
     """Trusted login proxy injects an OIDC token separate from the dataset bearer."""
     from fastapi.security import HTTPAuthorizationCredentials

@@ -318,3 +318,61 @@ dialog.aiDesk {
     background: var(--panel);
   }
 }
+
+.agentEvents {
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.agentEvents li {
+  display: grid;
+  grid-template-columns: minmax(5rem, auto) 1fr auto;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--edge);
+  overflow-wrap: anywhere;
+}
+.agentEvents small {
+  white-space: nowrap;
+  color: var(--muted);
+}
+.agentFinding {
+  display: block;
+  border-left: 3px solid var(--cyan);
+  padding: 12px;
+  margin: 8px 0;
+  background: var(--bg);
+}
+.agentFinding[data-level="FIX"] {
+  border-color: var(--orange);
+}
+.agentFinding[data-level="KILL"] {
+  border-color: var(--red);
+}
+.agentHistory {
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.agentHistory summary {
+  cursor: pointer;
+}
+.aiDesk[data-state="acting"]::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+@media (min-width: 1100px) {
+  dialog.aiDesk[data-state="acting"] {
+    margin: auto 24px auto auto;
+    width: min(440px, 38vw);
+  }
+}
+@media (max-width: 550px) {
+  .agentEvents li {
+    grid-template-columns: 1fr auto;
+  }
+  .agentEvents span {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+}
