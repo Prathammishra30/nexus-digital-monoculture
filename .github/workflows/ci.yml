@@ -2,7 +2,7 @@ name: NEXUS CI Pipeline
 
 on:
   push:
-    branches: [ "feat/**", main, backend, frontend, ai-engine, discovery-engine, integration ]
+    branches: [ "feature/**", "feat/**", main, backend, frontend, ai-engine, discovery-engine, integration ]
   pull_request:
     branches: [ main, integration ]
 
@@ -102,6 +102,9 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build
+      - name: Scan generated artifacts without exposing matches
+        working-directory: .
+        run: python3 -m scripts.check_history
       - uses: actions/upload-artifact@v4
         with:
           name: frontend-next-build

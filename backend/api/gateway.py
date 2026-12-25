@@ -190,7 +190,7 @@ def install(app, mode):
         peer = request.client.host if request.client else "unknown"
         path = request.scope["path"].rstrip("/")
         operation = next(
-            (op for op in ("/sessions", "/register/upload", "/intelligence/investigate",
+            (op for op in ("/intelligence/chat", "/sessions", "/register/upload", "/intelligence/investigate",
                            "/observatory/simulate-provider-failure", "/report")
              if path.endswith(op)), ""
         )

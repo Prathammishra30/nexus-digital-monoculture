@@ -82,14 +82,17 @@ def main() -> int:
     env.setdefault("CORS_ORIGINS", json.dumps([f"http://{host}:{args.frontend_port}" for host in ("localhost", "127.0.0.1")]))
     env.setdefault("NEXT_PUBLIC_API_URL", f"http://127.0.0.1:{args.backend_port}/api/v1")
 
+    frontend_env = {k: v for k, v in env.items() if k not in {"GEMINI_API_KEY", "ANTHROPIC_API_KEY", "GOOGLE_API_KEY", "GITHUB_TOKEN", "NEO4J_PASSWORD"}}
     if args.recording:
+        env["ANTHROPIC_API_KEY"] = ""
         env["NEXUS_PLANNER"] = "offline"
         env["GRAPH_BACKEND"] = "memory"
         env["DEBUG"] = "false"
         env["GEMINI_API_KEY"] = ""
         env["NEXT_TELEMETRY_DISABLED"] = "1"
         env["NEXT_PUBLIC_API_URL"] = f"http://127.0.0.1:{args.backend_port}/api/v1"
-        subprocess.run([_npm_executable(), "run", "build"], cwd=FRONTEND_DIR, env=env, check=True)
+        frontend_env.update(NEXT_PUBLIC_API_URL=env["NEXT_PUBLIC_API_URL"], NEXT_TELEMETRY_DISABLED="1")
+        subprocess.run([_npm_executable(), "run", "build"], cwd=FRONTEND_DIR, env=frontend_env, check=True)
 
     popen_kwargs: dict = {}
     if os.name != "nt":
@@ -122,7 +125,7 @@ def main() -> int:
     backend_proc = subprocess.Popen(backend_cmd, cwd=str(ROOT), env=env, **popen_kwargs)
 
     print(f"[NEXUS] Starting frontend on http://127.0.0.1:{args.frontend_port}")
-    frontend_proc = subprocess.Popen(frontend_cmd, cwd=str(FRONTEND_DIR), env=env, **popen_kwargs)
+    frontend_proc = subprocess.Popen(frontend_cmd, cwd=str(FRONTEND_DIR), env=frontend_env, **popen_kwargs)
 
     try:
         be_status = _wait_for_http(f"http://127.0.0.1:{args.backend_port}/health", timeout_seconds=30.0)

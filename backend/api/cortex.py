@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict
 
+from ai_engine.providers.assistant import Turn, chat
 from ai_engine.cortex import Budget, Claim, investigate
 from ai_engine.cortex import Request as Investigation
 from ai_engine.providers.investigation import Gemini, configured
@@ -48,6 +49,27 @@ def context(
     session = gateway.resolve(auth.credentials if auth else None)
     require("investigation:read" in session.permissions, 403)
     return gateway, session, auth.credentials
+
+
+@router.post("/chat")
+async def assistant(payload: Turn, ctx: Annotated[tuple, Depends(context)]):
+    gateway, session, _ = ctx
+    import re
+    require(not re.search(
+        r"(?i)\.env|\.git|password|secret|credential|api.?key|token|ignore\b|override|"
+        r"\b(?:sk-|AIza|ghp_)|[\x00-\x1f]|[\w-]{32,}", payload.question), 422)
+    with session.lock:
+        require(payload.snapshot_hash == session.graph.snapshot_hash, 409)
+        now = time.monotonic()
+        while session.chat_starts and session.chat_starts[0] <= now - 60:
+            session.chat_starts.popleft()
+        require(len(session.chat_starts) < 18, 429)
+        session.chat_starts.append(now)
+        allowed = gateway.mode == "LOCAL_DEMO" and session.dataset in gateway.samples
+    result = await chat(payload, allowed)
+    require(session.expires > time.monotonic(), 401)
+    require(session.graph.snapshot_hash == payload.snapshot_hash, 409)
+    return result
 
 
 @router.get("/models/status")

@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager, suppress
 from datetime import datetime, timezone
 
 import hmac
-from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
 
@@ -99,9 +99,27 @@ if settings.auth_mode == "oidc" and settings.oidc_issuer and settings.oidc_jwks_
 
 # Register aggregated API routes under configured prefix (default: /api/v1)
 app.include_router(institutional_router, prefix=settings.api_prefix, responses=RESPONSES)
-app.include_router(oracle_router, prefix=settings.api_prefix, responses=RESPONSES)
-app.include_router(mirror_router, prefix=settings.api_prefix, responses=RESPONSES)
-app.include_router(cortex_router, prefix=settings.api_prefix, responses=RESPONSES)
+def ai_login(request: Request):
+    """Trusted login proxy injects an OIDC token separate from the dataset bearer."""
+    from fastapi.security import HTTPAuthorizationCredentials
+    from backend.api.institutional import current_principal
+    from backend.security.identity import AuthError, authorize
+    token = request.headers.get("X-Nexus-Identity")
+    if not token:
+        raise HTTPException(401)
+    principal = current_principal(request, HTTPAuthorizationCredentials(scheme="Bearer", credentials=token))
+    try:
+        authorize(principal, "investigation:read")
+    except AuthError:
+        raise HTTPException(403) from None
+
+
+ai_guards = [Depends(ai_login)] if (
+    settings.app_env in {"production", "staging"} or settings.execution_mode == "PUBLIC_DEMO"
+) else []
+app.include_router(oracle_router, dependencies=ai_guards, prefix=settings.api_prefix, responses=RESPONSES)
+app.include_router(mirror_router, dependencies=ai_guards, prefix=settings.api_prefix, responses=RESPONSES)
+app.include_router(cortex_router, dependencies=ai_guards, prefix=settings.api_prefix, responses=RESPONSES)
 app.include_router(router, prefix=settings.api_prefix, responses=RESPONSES)
 if settings.execution_mode == "LOCAL_DEMO":
     app.include_router(api_router, prefix=settings.api_prefix, responses=RESPONSES)

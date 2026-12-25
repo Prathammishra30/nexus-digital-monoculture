@@ -120,6 +120,7 @@ class Session:
     experiments: dict = field(default_factory=dict)
     trials: deque = field(default_factory=deque)
     investigations: dict = field(default_factory=dict)
+    chat_starts: deque = field(default_factory=deque)
     starts: deque = field(default_factory=deque)
     runs: dict = field(default_factory=dict)
     lock: RLock = field(default_factory=RLock)
