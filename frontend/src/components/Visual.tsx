@@ -109,6 +109,7 @@ export function EvidenceList({ items }: { items: Evidence[] }) {
 }
 export type Go = (page: string) => void;
 export function Overview({
+  guided,
   w,
   go,
   pick,
@@ -116,6 +117,7 @@ export function Overview({
   review,
   saveReview,
 }: {
+  guided?: boolean;
   review?: ReviewState;
   saveReview: (x: ReviewState) => void;
   w: Workspace;
@@ -214,75 +216,90 @@ export function Overview({
   return (
     <>
       <div className="mission">
-        <h1>Which single vendor can switch off your bank?</h1>
-        <header className="lead">
-          <div className="exposure" aria-live="polite">
-            <div className="eyeline">
-              <TriangleAlert /> If this vendor fails
-            </div>
-            {lead ? (
-              <>
-                <div>
-                  <strong>{lead.affected_institution_ids.length}</strong> of{" "}
-                  {total} banks
+        {guided && top.length ? (
+          <>
+            <h1>
+              {nameOf(g, top[0].dependency_id)} ·{" "}
+              {top[0].affected_institution_ids.length} of {total} banks
+            </h1>
+            <p>
+              Largest modeled critical exposure. Next we’ll trace a different
+              shared dependency, {nameOf(g, w.target)}, and test its failure.
+            </p>
+          </>
+        ) : (
+          <>
+            <h1>Which single vendor can switch off your bank?</h1>
+            <header className="lead">
+              <div className="exposure" aria-live="polite">
+                <div className="eyeline">
+                  <TriangleAlert /> If this vendor fails
                 </div>
-                <p>lose a critical service</p>
-              </>
-            ) : (
-              <p>No shared outage above threshold. Trace to investigate.</p>
-            )}
-          </div>
-          <div className="bankRoute">
-            <label>
-              Choose bank
-              <select
-                value={bank}
-                onChange={(e) => {
-                  chooseBank(e.target.value);
-                  chooseRoute("");
+                {lead ? (
+                  <>
+                    <div>
+                      <strong>{lead.affected_institution_ids.length}</strong> of{" "}
+                      {total} banks
+                    </div>
+                    <p>lose a critical service</p>
+                  </>
+                ) : (
+                  <p>No shared outage above threshold. Trace to investigate.</p>
+                )}
+              </div>
+              <div className="bankRoute">
+                <label>
+                  Choose bank
+                  <select
+                    value={bank}
+                    onChange={(e) => {
+                      chooseBank(e.target.value);
+                      chooseRoute("");
+                    }}
+                  >
+                    {banks.map((n) => (
+                      <option key={n.node_id} value={n.node_id}>
+                        {nameOf(g, n.node_id)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Service → vendor
+                  <select
+                    value={path?.edge_id || ""}
+                    onChange={(e) => chooseRoute(e.target.value)}
+                  >
+                    {paths.map((e) => (
+                      <option key={e.edge_id} value={e.edge_id}>
+                        {g.nodes.find((n) => n.node_id === e.source_id)?.label}{" "}
+                        → {nameOf(g, e.target_id)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <button
+                className="primary"
+                disabled={!path}
+                onClick={() => {
+                  pick(path.target_id);
+                  go("Synapse");
                 }}
               >
-                {banks.map((n) => (
-                  <option key={n.node_id} value={n.node_id}>
-                    {nameOf(g, n.node_id)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Service → vendor
-              <select
-                value={path?.edge_id || ""}
-                onChange={(e) => chooseRoute(e.target.value)}
-              >
-                {paths.map((e) => (
-                  <option key={e.edge_id} value={e.edge_id}>
-                    {g.nodes.find((n) => n.node_id === e.source_id)?.label} →{" "}
-                    {nameOf(g, e.target_id)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <button
-            className="primary"
-            disabled={!path}
-            onClick={() => {
-              pick(path.target_id);
-              go("Synapse");
-            }}
-          >
-            <MagneticLabel>
-              <Unplug />
-              Trace dependency
-            </MagneticLabel>
-          </button>
-        </header>
-        <p>
-          {path
-            ? "Trace the provider, simulate its failure and inspect the evidence. Compare backups in a separate example."
-            : "No direct vendor recorded for this bank."}
-        </p>
+                <MagneticLabel>
+                  <Unplug />
+                  Trace dependency
+                </MagneticLabel>
+              </button>
+            </header>
+            <p>
+              {path
+                ? "Trace the provider, simulate its failure and inspect the evidence. Compare backups in a separate example."
+                : "No direct vendor recorded for this bank."}
+            </p>
+          </>
+        )}
       </div>
       <div className="stats">
         {stats.map(({ title, value, icon: Icon, tone, sub }) => (

@@ -737,6 +737,7 @@ export default function Home() {
             >
               {page === "Overview" && (
                 <Overview
+                  guided={demo >= 0}
                   review={review}
                   saveReview={saveReview}
                   w={w}
