@@ -5,6 +5,8 @@ import { useState, useEffect, useRef } from "react";
 import {
   LayoutDashboard,
   Bell,
+  Sun,
+  Moon,
   Menu,
   Network,
   Unplug,
@@ -471,7 +473,7 @@ export default function Home() {
           }
         />
         <meta name="robots" content="noindex,nofollow" />
-        <meta name="theme-color" content="#070b12" />
+
         <meta property="og:title" content="NEXUS Observatory" />
         <link rel="apple-touch-icon" href="/nexus.svg" />
         <link rel="icon" href="/nexus.svg" />
@@ -533,6 +535,15 @@ export default function Home() {
             {group?.name} <ChevronRight /> <b>{page}</b>
           </span>
           <div className="context">
+            <button
+              className="plain themeSwitch"
+              title="Switch light or dark theme"
+              aria-label="Switch light or dark theme"
+              onClick={() => document.dispatchEvent(new Event("nexus-theme"))}
+            >
+              <Sun />
+              <Moon />
+            </button>
             <details
               className="alerts"
               onBlur={(e) => {

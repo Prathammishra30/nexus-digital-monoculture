@@ -60,3 +60,53 @@
     margin-left: 8px;
   }
 }
+@media screen {
+  html[data-theme="light"] {
+    color-scheme: light;
+  }
+  html[data-theme="dark"] {
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    html:not([data-theme]) {
+      color-scheme: light;
+    }
+  }
+}
+.themeSwitch svg:last-child,
+html[data-theme="light"] .themeSwitch svg:first-child {
+  display: none;
+}
+html[data-theme="light"] .themeSwitch svg:last-child {
+  display: block;
+}
+.top .themeSwitch {
+  padding: 8px;
+  min-width: 40px;
+  min-height: 44px;
+  justify-content: center;
+}
+@media (max-width: 1500px) {
+  .top .crumb,
+  .top .hash {
+    display: none;
+  }
+}
+@media (max-width: 1100px) {
+  .top .dataset {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .top .context {
+    flex-wrap: wrap;
+  }
+  .top .demo {
+    min-width: auto;
+  }
+}
+@media print {
+  html {
+    color-scheme: light;
+  }
+}

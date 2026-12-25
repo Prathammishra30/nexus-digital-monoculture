@@ -52,7 +52,7 @@ const policies: Record<string, [string, ...[string, string][]]> = {
     "Cookie Policy",
     [
       "Inventory",
-      "The tested production demo sets no first-party or third-party cookies. There are no cookie names, categories, providers or lifetimes to list. No application records were observed in local storage, session storage or IndexedDB.",
+      "The tested production demo sets no first-party or third-party cookies. There are no cookie names, categories, providers or lifetimes to list. Switching themes stores only the chosen colour scheme in local storage (nexus.theme) until you clear site data. No register or access token is saved there.",
     ],
     [
       "Session access",

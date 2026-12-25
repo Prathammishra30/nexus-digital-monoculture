@@ -268,6 +268,34 @@ const style: StylesheetJson = [
   },
   { selector: ".hide", style: { display: "none" } },
 ];
+function graphStyle(): StylesheetJson {
+  if (document.documentElement.dataset.theme !== "light") return style;
+  return [
+    ...style,
+    {
+      selector: "node",
+      style: {
+        color: "#112b40",
+        "text-background-color": "#ffffff",
+        "border-color": "#23455b",
+      },
+    },
+    {
+      selector: "edge",
+      style: { "line-color": "#406886", "target-arrow-color": "#355670" },
+    },
+    { selector: "edge.focus", style: { "line-color": "#005581" } },
+    {
+      selector: "edge.failed",
+      style: { "line-color": "#ba1737", "target-arrow-color": "#ba1737" },
+    },
+    {
+      selector: "edge.restored",
+      style: { "line-color": "#00633d", "target-arrow-color": "#00633d" },
+    },
+    { selector: "node.picked", style: { "outline-color": "#005581" } },
+  ];
+}
 export default function GraphView({
   graph,
   network,
@@ -325,7 +353,7 @@ export default function GraphView({
     const core = cytoscape({
       container: el,
       elements: layout(net, !!network),
-      style,
+      style: graphStyle(),
       layout: { name: "preset", padding: 38 },
       minZoom: 0.12,
       maxZoom: 4,
@@ -335,6 +363,11 @@ export default function GraphView({
       boxSelectionEnabled: false,
     });
     cy.current = core;
+    const theme = new MutationObserver(() => core.style(graphStyle()));
+    theme.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
     core.on("tap", "node", (e) => {
       if (!handler.current) return;
       handler.current(e.target.id());
@@ -362,6 +395,7 @@ export default function GraphView({
     return () => {
       player.current?.stop();
       observer.disconnect();
+      theme.disconnect();
       core.destroy();
       cy.current = null;
     };
