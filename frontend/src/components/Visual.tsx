@@ -186,7 +186,6 @@ export function Overview({
     .slice(0, 5);
   const [selected, inspect] = useState("");
   const [pulse, replay] = useState(0);
-  const lead = top[0];
   const banks = g.nodes.filter((n) => n.entity_type === "institution");
   const [bank, chooseBank] = useState(banks[0]?.node_id || "");
   const [route, chooseRoute] = useState("");
@@ -206,6 +205,7 @@ export function Overview({
     paths.find((e) => e.edge_id === route) ||
     paths.find((e) => e.target_id === w.target) ||
     paths[0];
+  const lead = s.spofs.find((item) => item.dependency_id === path?.target_id);
   function activate(id: string) {
     inspect(id);
     pick(id);
@@ -216,24 +216,20 @@ export function Overview({
       <div className="mission">
         <h1>Which single vendor can switch off your bank?</h1>
         <header className="lead">
-          <div className="exposure">
+          <div className="exposure" aria-live="polite">
             <div className="eyeline">
-              <TriangleAlert /> Largest modeled exposure
+              <TriangleAlert /> If this vendor fails
             </div>
             {lead ? (
               <>
-                <strong>{lead.affected_institution_ids.length}</strong> of{" "}
-                {total} banks
-                <p>
-                  {nameOf(g, lead.dependency_id)}
-                  {top[1]?.affected_institution_ids.length ===
-                  lead.affected_institution_ids.length
-                    ? " · tied"
-                    : ""}
-                </p>
+                <div>
+                  <strong>{lead.affected_institution_ids.length}</strong> of{" "}
+                  {total} banks
+                </div>
+                <p>lose a critical service</p>
               </>
             ) : (
-              <p>No shared failure above threshold.</p>
+              <p>No shared outage above threshold. Trace to investigate.</p>
             )}
           </div>
           <div className="bankRoute">
