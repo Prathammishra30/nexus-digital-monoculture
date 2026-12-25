@@ -1,3 +1,4 @@
+import { NexusAI } from "../components/NexusAI";
 import { useNavigationMotion } from "../components/Motion";
 import type { ReviewState } from "../components/Review";
 import Head from "next/head";
@@ -129,7 +130,7 @@ export default function Home() {
     menu = useRef<HTMLButtonElement>(null);
   const initialSample = useRef<number | null>(null);
   const active = useRef<AbortController | null>(null);
-  const start = (fn: (s: AbortSignal) => Promise<void>) => {
+  const start = (fn: (s: AbortSignal) => Promise<unknown>) => {
     if (active.current) return;
     const c = new AbortController();
     active.current = c;
@@ -316,6 +317,7 @@ export default function Home() {
     )
       throw Error("Invalid simulation response.");
     if (!s.aborted) setSim(result);
+    return result;
   }
   async function ask(s: AbortSignal, q: string) {
     const r = await w!.api.request<Run>("/intelligence/investigate", s, {
@@ -328,6 +330,7 @@ export default function Home() {
     )
       throw Error("Invalid investigation response.");
     if (!s.aborted) setRun({ ...r, question: q });
+    return r;
   }
   async function trial(s: AbortSignal, id: string) {
     if (!faults.includes(id)) throw Error("Invalid experiment");
@@ -380,7 +383,7 @@ export default function Home() {
         e.ctrlKey ||
         e.metaKey ||
         e.altKey ||
-        drawer.current?.open ||
+        document.querySelector("dialog[open]") ||
         (e.target as Element).closest("input,textarea,select,[contenteditable]")
       )
         return;
@@ -535,6 +538,21 @@ export default function Home() {
             {group?.name} <ChevronRight /> <b>{page}</b>
           </span>
           <div className="context">
+            <NexusAI
+              key={String(generation) + !!w}
+              w={w}
+              page={page}
+              views={screenOrder}
+              sim={sim}
+              busy={busy}
+              simulate={kill}
+              investigate={ask}
+              openView={(view, id) => {
+                if (id && view === "Kill Switch") select(id);
+                else if (id) pick(id);
+                go(view);
+              }}
+            />
             <button
               className="plain themeSwitch"
               title="Switch light or dark theme"

@@ -25,7 +25,7 @@
   },
   {
     "path": "frontend/src/pages/index.tsx",
-    "line": 109,
+    "line": 110,
     "purpose": "Home owns navigation, active sessions and cancellation of stale operations.",
     "links": "api.ts → Home → view components"
   },
@@ -672,6 +672,12 @@
     "links": "Imports react, lucide-react"
   },
   {
+    "path": "frontend/src/components/NexusAI.tsx",
+    "line": 29,
+    "purpose": "Defines Mark, NexusAI.",
+    "links": "Imports react, lucide-react, ../services/commands, ../services/api"
+  },
+  {
     "path": "frontend/src/components/Review.tsx",
     "line": 17,
     "purpose": "Defines Review.",
@@ -700,5 +706,11 @@
     "line": 2,
     "purpose": "Defines Document.",
     "links": "Imports next/document"
+  },
+  {
+    "path": "frontend/src/services/commands.ts",
+    "line": 16,
+    "purpose": "Defines plan, guide, health.",
+    "links": "Imports type, ./api"
   }
 ]

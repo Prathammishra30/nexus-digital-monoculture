@@ -110,3 +110,177 @@ html[data-theme="light"] .themeSwitch svg:last-child {
     color-scheme: light;
   }
 }
+.nexusLaunch,
+.aiHeader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--cyan);
+  font-weight: 680;
+}
+.nexusLaunch {
+  border: 1px solid color-mix(in srgb, var(--cyan) 40%, var(--edge));
+  background: color-mix(in srgb, var(--cyan) 8%, var(--panel));
+  min-height: 44px;
+  white-space: nowrap;
+}
+.nexusMark {
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+[data-state="done"] .nexusMark {
+  color: var(--green);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nexusLaunch:hover .nexusMark,
+  [data-state="acting"] .nexusMark {
+    animation: nodeTurn 1.6s ease-in-out infinite;
+  }
+  [data-state="thinking"] .nexusMark circle {
+    animation: nodePulse 0.7s ease-in-out infinite alternate;
+  }
+  .nexusMark circle:nth-child(odd) {
+    animation-delay: 0.24s;
+  }
+}
+@keyframes nodeTurn {
+  50% {
+    transform: rotate(32deg);
+  }
+}
+@keyframes nodePulse {
+  from {
+    opacity: 0.32;
+  }
+  to {
+    opacity: 1;
+  }
+}
+dialog.aiDesk {
+  margin: auto;
+  width: min(640px, 94vw);
+  height: fit-content;
+  max-height: 88dvh;
+  overflow: auto;
+  background: var(--panel);
+  color: var(--fg);
+  padding: 24px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+}
+.aiHeader button {
+  margin-left: auto;
+}
+.aiHeader span {
+  font-weight: 400;
+  color: var(--muted);
+}
+.aiDesk p {
+  margin: 12px 0;
+  color: var(--muted);
+}
+.aiInput {
+  display: flex;
+  gap: 8px;
+  margin: 20px 0 12px;
+}
+.aiInput input {
+  flex: 1;
+  min-width: 0;
+}
+.aiInput button {
+  background: var(--cyan);
+  color: var(--bg);
+}
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.aiDesk .aiResult,
+.context .aiReceipt {
+  white-space: pre-line;
+  color: var(--fg);
+  overflow-wrap: anywhere;
+}
+.aiDesk .aiResult {
+  padding-top: 12px;
+  border-top: 1px solid var(--edge);
+}
+.context .aiReceipt {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  align-items: center;
+  background: var(--panel);
+  border-left: 3px solid var(--cyan);
+  padding: 8px 12px;
+  order: 20;
+  max-height: 10rem;
+  overflow: auto;
+}
+.aiReceipt small {
+  grid-column: 1;
+  color: var(--cyan);
+}
+.aiReceipt button {
+  grid-area: 1/2/3/3;
+}
+.context:has(.aiReceipt) {
+  flex: 1;
+  justify-content: flex-end;
+}
+.top:has(.aiReceipt) .crumb {
+  display: none;
+}
+@media (max-width: 1700px) {
+  .top .hash {
+    display: none;
+  }
+}
+@media (max-width: 1400px) {
+  .top .dataset {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .top .context {
+    flex: 1;
+    justify-content: flex-end;
+  }
+  .top .nexusLaunch {
+    padding: 6px;
+    gap: 4px;
+  }
+  .top .context > .tag {
+    order: 1;
+  }
+  .aiDesk .suggestions button {
+    white-space: normal;
+    text-align: left;
+  }
+}
+@media (max-width: 440px) {
+  dialog.aiDesk {
+    padding: 16px;
+  }
+  .context .alerts {
+    order: 2;
+  }
+  .context .demo {
+    order: 3;
+  }
+  .context .themeSwitch {
+    order: 0;
+  }
+}
+@media print {
+  .aiDesk,
+  .aiReceipt,
+  .nexusLaunch {
+    display: none !important;
+  }
+}
