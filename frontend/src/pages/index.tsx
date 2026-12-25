@@ -539,6 +539,7 @@ export default function Home() {
           </span>
           <div className="context">
             <NexusAI
+              guided={demo >= 0}
               key={String(generation) + !!w}
               w={w}
               page={page}

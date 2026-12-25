@@ -15,6 +15,7 @@ type Props = {
   w?: Workspace;
   views: string[];
   page: string;
+  guided: boolean;
   busy: boolean;
   sim?: Envelope<Simulation>;
   openView: (view: string, id?: string) => void;
@@ -25,7 +26,7 @@ type Props = {
   ) => Promise<Envelope<Simulation>>;
   investigate: (signal: AbortSignal, q: string) => Promise<Run>;
 };
-const developmentReview =
+const reviewServer =
   process.env.NODE_ENV === "development" &&
   process.env.NEXT_PUBLIC_LOCAL_REVIEW === "1";
 type Phase = "idle" | "thinking" | "acting" | "done";
@@ -66,7 +67,9 @@ export function NexusAI({
   simulate,
   investigate,
   page,
+  guided,
 }: Props) {
+  const developmentReview = reviewServer && !guided;
   const dialog = useRef<HTMLDialogElement>(null),
     field = useRef<HTMLInputElement>(null),
     active = useRef<AbortController | null>(null);

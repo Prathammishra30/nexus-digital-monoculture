@@ -109,6 +109,10 @@ test("Nexus AI resolves tools, refuses secrets, validates evidence and exports",
   }
   await p.keyboard.press("Control+k");
   await expect(field).toBeFocused();
+  await expect(btn(p, "Propose fix")).toHaveCount(0);
+  await request("propose_fix");
+  await expect(desk).toContainText("don't know");
+  await expect(btn(p, "Approve")).toHaveCount(0);
   await request("what does this project do");
   await expect(desk).toContainText("README.md:");
   await request("explain the graph");

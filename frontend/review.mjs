@@ -154,7 +154,11 @@ if (
   process.argv[1] &&
   resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 ) {
-  if (process.env.NODE_ENV === "production") throw Error("Development only");
+  if (
+    process.env.NODE_ENV === "production" ||
+    process.env.EXECUTION_MODE === "PUBLIC_DEMO"
+  )
+    throw Error("Development only");
   process.env.NODE_ENV = "development";
   process.env.NEXT_PUBLIC_LOCAL_REVIEW = "1";
   const code = randomUUID();
