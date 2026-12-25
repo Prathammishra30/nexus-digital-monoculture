@@ -565,7 +565,7 @@ strong {
   font-size: var(--body);
 }
 .evidence .meter {
-  background: #94682f;
+  background: light-dark(#e8c592, #94682f);
 }
 .evidence .meter i {
   background: var(--green);

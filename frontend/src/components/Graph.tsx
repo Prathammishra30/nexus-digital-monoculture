@@ -284,7 +284,38 @@ function graphStyle(): StylesheetJson {
       selector: "edge",
       style: { "line-color": "#406886", "target-arrow-color": "#355670" },
     },
+    {
+      selector: 'edge[kind="NOT_A_DEPENDENCY"]',
+      style: { "line-color": "#4a4194" },
+    },
+    {
+      selector: 'edge[kind="UNKNOWN"]',
+      style: { "line-color": "#874400" },
+    },
+    {
+      selector: 'edge[kind="ALTERNATIVE"]',
+      style: { "line-color": "#4b3d8f" },
+    },
+    {
+      selector:
+        'edge[kind="OBSERVES"], edge[kind="OBSERVED_PROVIDER"], edge[kind="INVOKES"], edge[kind="VERIFIES"], edge[kind="STORES"], edge[kind="EXPERIMENTAL"]',
+      style: { "line-color": "#51487a" },
+    },
     { selector: "edge.focus", style: { "line-color": "#005581" } },
+    {
+      selector: "edge.adjacent",
+      style: {
+        "line-color": "#006556",
+        "target-arrow-color": "#006556",
+      },
+    },
+    {
+      selector: "node.unknown",
+      style: {
+        "background-color": "#a85500",
+        "outline-color": "#a85500",
+      },
+    },
     {
       selector: "edge.failed",
       style: { "line-color": "#ba1737", "target-arrow-color": "#ba1737" },
@@ -293,7 +324,20 @@ function graphStyle(): StylesheetJson {
       selector: "edge.restored",
       style: { "line-color": "#00633d", "target-arrow-color": "#00633d" },
     },
-    { selector: "node.picked", style: { "outline-color": "#005581" } },
+    {
+      selector: "node.restored",
+      style: {
+        "background-color": "#00633d",
+        "outline-color": "#00633d",
+      },
+    },
+    {
+      selector: "node.picked",
+      style: {
+        "outline-color": "#005581",
+        "border-color": "#005581",
+      },
+    },
   ];
 }
 export default function GraphView({

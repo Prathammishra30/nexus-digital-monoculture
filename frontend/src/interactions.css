@@ -175,7 +175,7 @@ button:disabled {
   min-width: 40px;
 }
 .queueRow button:enabled:hover {
-  background: #23323c;
+  background: light-dark(#e5edf3, #23323c);
 }
 .queueName {
   text-align: left;
@@ -188,7 +188,7 @@ button:disabled {
   color: var(--muted);
 }
 .queueRow[data-dragging] {
-  background: #153632;
+  background: light-dark(#dcf4ef, #153632);
   outline: 2px solid var(--cyan);
   position: relative;
   z-index: 1;
@@ -227,7 +227,7 @@ button:disabled {
   line-height: 1.6;
 }
 .inventory tr:hover {
-  background: #18242d;
+  background: light-dark(#e5edf3, #18242d);
 }
 .inventory td:not(:first-child) {
   padding-top: 20px;
@@ -274,8 +274,8 @@ button:disabled {
   margin: 16px 0;
 }
 button.primary:disabled {
-  color: #b7c7d0;
-  background: #22323b;
+  color: light-dark(#405769, #b7c7d0);
+  background: light-dark(#dce5ec, #22323b);
   border-color: var(--edge);
   opacity: 1;
 }
