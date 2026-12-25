@@ -1,14 +1,17 @@
-# Hardened multi-stage image for NEXUS API (non-root, minimal runtime)
-FROM python:3.14-slim AS builder
+# Hardened multi-stage image for NEXUS API (non-root, minimal Alpine runtime)
+FROM python:3.14-alpine AS builder
 WORKDIR /build
 COPY requirements-phase4a.lock .
-RUN python -m pip install --no-cache-dir --prefix=/install -r requirements-phase4a.lock
+RUN python -m pip install --no-cache-dir --only-binary=:all: --prefix=/install -r requirements-phase4a.lock
 
-FROM python:3.14-slim AS runtime
+FROM python:3.14-alpine AS runtime
 LABEL org.opencontainers.image.title="nexus-backend" \
       org.opencontainers.image.description="NEXUS for Co-operative Banks API (synthetic default)" \
       org.opencontainers.image.licenses="MIT"
-RUN groupadd -g 10001 nexus && useradd -u 10001 -g nexus -s /usr/sbin/nologin -M nexus
+RUN apk upgrade --no-cache && \
+    rm -rf /usr/local/lib/python*/ensurepip /usr/local/lib/python*/site-packages/setuptools* && \
+    addgroup -g 10001 -S nexus && \
+    adduser -u 10001 -G nexus -S -H -D -s /sbin/nologin nexus
 WORKDIR /app
 COPY --from=builder /install /usr/local
 COPY --chown=nexus:nexus backend backend
