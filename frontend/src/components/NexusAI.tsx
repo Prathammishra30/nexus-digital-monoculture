@@ -75,6 +75,10 @@ export function NexusAI({
     [trace, setTrace] = useState(""),
     [input, setInput] = useState("");
   const [receipt, showReceipt] = useState("");
+  useEffect(() => {
+    if (receipt && (receipt !== page || (receipt === "Kill Switch" && !sim)))
+      showReceipt("");
+  }, [page, receipt, sim]);
   const [ticket, setTicket] = useState("");
   const [approving, setApproving] = useState(false);
   async function approve() {
@@ -137,8 +141,11 @@ export function NexusAI({
         open("Nexus, ");
       }
     }
+    const close = () => dialog.current?.close();
+    window.addEventListener("popstate", close);
     document.addEventListener("keydown", key);
     return () => {
+      window.removeEventListener("popstate", close);
       document.removeEventListener("keydown", key);
       active.current?.abort();
     };
@@ -242,7 +249,8 @@ export function NexusAI({
               f.unavailable_service_instance_ids.length +
               " services unavailable. " +
               f.indeterminate_service_instance_ids.length +
-              " uncertain. See Source evidence.",
+              " uncertain. Evidence · " +
+              r.snapshot_hash.slice(0, 8),
             "Kill Switch",
             intent.id,
           );
@@ -306,7 +314,13 @@ export function NexusAI({
         aria-label="Nexus AI"
         data-state={phase}
         onClose={cancel}
-        onKeyDown={(e) => e.stopPropagation()}
+        onKeyDown={(e) => {
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+            e.preventDefault();
+            dialog.current?.close();
+          }
+          e.stopPropagation();
+        }}
       >
         <div className="aiHeader">
           <Mark />

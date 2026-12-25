@@ -673,7 +673,7 @@
   },
   {
     "path": "frontend/src/components/NexusAI.tsx",
-    "line": 29,
+    "line": 32,
     "purpose": "Defines Mark, NexusAI.",
     "links": "Imports react, lucide-react, ../services/commands, ../services/api"
   },
