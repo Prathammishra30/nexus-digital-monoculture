@@ -13,7 +13,7 @@ RUN apk upgrade --no-cache && \
     adduser -u 10001 -G nexus -S -H -D -s /sbin/nologin nexus
 WORKDIR /app
 COPY --from=builder /install /usr/local
-RUN find / -xdev \( -name 'setuptools' -o -name 'setuptools-*' -o -name 'pkg_resources' -o -name '_distutils_hack' -o -name 'ensurepip' \) -print -exec rm -rf {} +
+RUN find / -xdev \( -name 'pip' -o -name 'pip-*' -o -name 'setuptools' -o -name 'setuptools-*' -o -name 'pkg_resources' -o -name '_distutils_hack' -o -name 'ensurepip' \) -exec rm -rf {} +
 COPY --chown=nexus:nexus backend backend
 COPY --chown=nexus:nexus nexus_domain nexus_domain
 COPY --chown=nexus:nexus discovery_engine discovery_engine
