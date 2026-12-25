@@ -16,6 +16,14 @@ python scripts/demo.py
 
 Alternatively run `make demo` after installation. Open [the local observatory](http://127.0.0.1:3000) and choose **Demo Mode**. Use fictional records only. The default workflow runs locally without Docker, Gemini credentials, PyTorch or a database.
 
+For the screening, follow the [two-minute recording script and judge questions](docs/SUBMISSION.md). On Overview choose a bank, select a service and click **Trace dependency**. **Demo Mode** is a separate guided route. The backup comparison always uses a separate synthetic example.
+
+### Nexus AI
+
+Click **Nexus AI**, press Ctrl+K or Cmd+K, or type `Nexus,` outside an input. Try `explain the graph`, `what is broken`, `highlight Shared TSP C`, `fail the biggest vendor`, then `generate a report`. The biggest vendor is ranked by distinct institutions losing critical services among qualifying providers. An exact tie is resolved by identifier. Unless specified, the simulation duration is 12 hours. A generated report uses the active register outage. Use Reports for the separate mitigation fixture.
+
+Offline commands use an indexed project guide, session-scoped graph reads and exact tools. The health check checks current graph references and verification flags only. Prefix a fictional question with `investigate` to use the existing Cortex provider policy. The recording launcher forces offline execution. Rebuild citations after changing source using `python scripts/build_project_guide.py`. The static index contains reviewed explanations and symbol/import summaries, never unrestricted file contents. The theme follows system preferences until you toggle it. Only that explicit preference is remembered in local storage.
+
 For a production-build rehearsal run `python scripts/demo.py --recording`. See the [recording guide](docs/RECORDING_GUIDE.md) and [150-second script](docs/DEMO_SCRIPT.md). Local development forwards an unset API base to port 8000. Production needs a same-origin gateway or `NEXT_PUBLIC_API_URL` set before building.
 
 [Browser verification and screenshots](docs/PHASE_5B4_VERIFICATION.md) · [Interface architecture](docs/FRONTEND_ARCHITECTURE.md) · [Security boundaries](docs/FRONTEND_SECURITY.md)
