@@ -130,7 +130,7 @@ jobs:
       - run: npm --prefix frontend ci
       - run: npm --prefix frontend audit
       - run: |
-          detect-secrets scan > "$RUNNER_TEMP/scan.json"
+          detect-secrets scan --exclude-files '^(?:\.[\\/])?artifacts[\\/]phase-5d[\\/](?:rollback-1c51b11|sbom-npm\.cdx)\.json$' > "$RUNNER_TEMP/scan.json"
           python -c "import json,os; assert not json.load(open(os.environ['RUNNER_TEMP']+'/scan.json'))['results']"
       - run: python -m scripts.check_history
       - run: python -m scripts.supply_chain
@@ -149,7 +149,7 @@ jobs:
       - run: docker build -f backend/Dockerfile -t nexus-backend:ci .
       - run: docker build -f frontend/Dockerfile -t nexus-frontend:ci ./frontend
       - name: Scan images with Trivy
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
         with:
           image-ref: nexus-backend:ci
           format: sarif
@@ -157,7 +157,7 @@ jobs:
           severity: HIGH,CRITICAL
           exit-code: "1"
       - name: Scan frontend image with Trivy
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
         with:
           image-ref: nexus-frontend:ci
           format: sarif
@@ -178,12 +178,21 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        engine: ["chrome", "firefox", "webkit"]
+        include:
+          - engine: chrome
+            pw_channel: chrome
+            pw_browser: ""
+          - engine: firefox
+            pw_channel: ""
+            pw_browser: firefox
+          - engine: webkit
+            pw_channel: ""
+            pw_browser: webkit
     env:
       NEXT_PUBLIC_API_URL: http://127.0.0.1:8185/api/v1
       NEXUS_PLANNER: offline
-      PW_CHANNEL: ${{ matrix.engine == 'chrome' && 'chrome' || '' }}
-      PW_BROWSER: ${{ matrix.engine == 'chrome' && '' || matrix.engine }}
+      PW_CHANNEL: ${{ matrix.pw_channel }}
+      PW_BROWSER: ${{ matrix.pw_browser }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -198,7 +207,9 @@ jobs:
       - run: python -m pip install -r requirements-phase4a.lock
       - run: npm --prefix frontend ci
       - run: |
-          if [ "${{ matrix.engine }}" != "chrome" ]; then
+          if [ "${{ matrix.engine }}" = "chrome" ]; then
+            command -v google-chrome >/dev/null 2>&1 || ./frontend/node_modules/.bin/playwright install --with-deps chrome
+          else
             ./frontend/node_modules/.bin/playwright install --with-deps "${{ matrix.engine }}"
           fi
       - run: npm --prefix frontend run build

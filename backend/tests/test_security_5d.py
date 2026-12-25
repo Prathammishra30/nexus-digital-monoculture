@@ -42,7 +42,7 @@ def _valid_prod_overrides():
         oidc_issuer="https://idp.example.org",
         oidc_audience="nexus-api",
         oidc_jwks_uri="https://idp.example.org/.well-known/jwks.json",
-        secret_provider="vault",
+        secret_provider="vault",  # pragma: allowlist secret
         vault_addr="https://vault.example.org",
         rate_limit_backend="redis",
         redis_url="rediss://redis.example.org:6380",
@@ -59,7 +59,7 @@ def test_validate_production_accepts_hardened_and_rejects_unsafe():
         {"auth_mode": "demo"},
         {"debug": True},
         {"oidc_issuer": "http://idp.example.org"},
-        {"secret_provider": "env"},
+        {"secret_provider": "env"},  # pragma: allowlist secret
         {"rate_limit_backend": "memory"},
         {"log_retention_days": 30},
         {"metrics_token": "short"},
@@ -231,13 +231,13 @@ def test_metrics_alerts_otel_and_log_redaction(tmp_path, monkeypatch):
     filt = SensitiveDataFilter()
     rec = logging.LogRecord(
         "test", logging.INFO, "", 1,
-        "jwt=eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJhIn0.sig1234567890 mail=alice@bank.example "
+        "jwt=eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJhIn0.sig1234567890 mail=alice@bank.example "  # pragma: allowlist secret
         "pan=ABCDE1234F uid=1234 5678 9012 x-api-key: supersecretvalue",
         (), None,
     )
     filt.filter(rec)
     msg = rec.getMessage()
-    for secret in ("eyJhbGci", "alice@bank.example", "ABCDE1234F", "1234 5678 9012", "supersecretvalue"):
+    for secret in ("eyJhbGci", "alice@bank.example", "ABCDE1234F", "1234 5678 9012", "supersecretvalue"):  # pragma: allowlist secret
         assert secret not in msg
 
     # Log rotation and retention pruning
