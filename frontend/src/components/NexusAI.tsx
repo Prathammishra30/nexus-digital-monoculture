@@ -12,6 +12,9 @@ import {
 } from "../services/api";
 
 type Props = {
+  selected: string;
+  backup:(signal:AbortSignal)=>Promise<void>;
+  trial:(signal:AbortSignal)=>Promise<void>;
   w?: Workspace;
   views: string[];
   page: string;

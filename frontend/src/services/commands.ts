@@ -1,7 +1,7 @@
 import type { Workspace } from "./api";
 import { nameOf } from "./api";
 
-type Command =
+export type Command =
   | { tool: "answer"; text: string }
   | { tool: "guide"; query: string }
   | { tool: "open"; view: string }

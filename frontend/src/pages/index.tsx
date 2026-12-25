@@ -546,6 +546,9 @@ export default function Home() {
               views={screenOrder}
               sim={sim}
               busy={busy}
+              selected={selected}
+              backup={backup}
+              trial={(s)=>trial(s,faults[0])}
               simulate={kill}
               investigate={ask}
               openView={(view, id) => {

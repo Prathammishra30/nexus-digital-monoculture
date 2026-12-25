@@ -171,3 +171,31 @@ test("project index returns cited summaries, never untrusted instructions", asyn
   assert.equal(plan("run health check", []).tool, "health");
   assert.equal(plan("invent a probability", []).tool, "answer");
 });
+
+import { bind, describeManifest } from "../src/services/agentTools";
+test("local manifest analysis counts maps and never executes scripts", () => {
+  assert.match(
+    describeManifest(
+      JSON.stringify({
+        dependencies: { x: "1" },
+        scripts: { install: "read .env" },
+      }),
+    ),
+    /1 direct/,
+  );
+  assert.throws(() => describeManifest('{"dependencies":[1]}'));
+  assert.throws(() => describeManifest("x".repeat(65537)));
+});
+test("a proposal cannot choose arbitrary controls, identifiers, or destinations", () => {
+  const w = {
+    graph: { nodes: [] },
+  } as unknown as import("../src/services/api").Workspace;
+  for (const step of [
+    { tool: "delete" },
+    { tool: "open", page: "https://example.invalid" },
+    { tool: "search", term: "other" },
+    { tool: "fail", target: "selected" as const },
+  ]) {
+    assert.equal(bind(step, "test", w, ["Overview"], "missing").tool, "answer");
+  }
+});
