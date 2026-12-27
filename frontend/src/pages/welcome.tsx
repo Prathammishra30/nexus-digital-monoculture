@@ -353,6 +353,7 @@ export default function Welcome() {
   return (
     <div className={s.welcome} id="start">
       <Head>
+        <link rel="icon" href="/nexus.svg" />
         <title>
           NEXUS · Digital Monoculture &amp; Systemic Risk Observatory
         </title>

@@ -266,10 +266,10 @@ test("agent uses real graph controls, checks results, and leaves deletion to con
   await ask("now show that one");
   await expect(p.locator(".inspector")).toContainText("CBS Provider A");
   await ask("focus neighborhood");
-  await expect(btn(p, "Focus neighborhood")).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  // The AI suggestion with the same name can still be visible mid-action.
+  await expect(
+    p.locator("main").getByRole("button", { name: "Focus neighborhood", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await ask("sort providers by impact");
   await expect(p.locator(".inventory th").last()).toHaveAttribute(
     "aria-sort",
