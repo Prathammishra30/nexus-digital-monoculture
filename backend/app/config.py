@@ -171,6 +171,10 @@ def validate_production(settings: Settings) -> Settings:
 
 
 def validate_demo(settings: Settings) -> Settings:
+    if settings.auth_mode not in {"demo", "oidc"} or settings.rate_limit_backend not in {"memory", "redis"}:
+        raise ValueError("Unknown identity or rate limit mode")
+    if settings.auth_mode == "oidc" and not all((settings.oidc_issuer, settings.oidc_jwks_uri, settings.oidc_audience)):
+        raise ValueError("OIDC requires issuer, key endpoint and audience")
     if settings.app_env not in {"development", "test", "demo"}:
         raise ValueError("Only demonstration environments are supported")
     if settings.execution_mode not in {"LOCAL_DEMO", "PUBLIC_DEMO"}:

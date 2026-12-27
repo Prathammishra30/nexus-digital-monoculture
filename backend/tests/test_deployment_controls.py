@@ -119,3 +119,57 @@ def test_public_session_creation_and_identity_abuse(tmp_path, monkeypatch):
         assert client.get("/ready").status_code == 200
     finally:
         service.state.gateway.ledger.close()
+
+
+def test_deployed_identity_and_quota_contract(tmp_path):
+    """No external provider. Exercise the production app with local issuer and counter doubles."""
+    import subprocess
+    import sys
+
+    key = tmp_path / "synthetic.key"
+    key.write_bytes(os.urandom(32))
+    env = dict(
+        os.environ, APP_ENV="production", EXECUTION_MODE="PUBLIC_DEMO",
+        NEXUS_PLANNER="offline", GRAPH_BACKEND="memory", AUTH_MODE="oidc",
+        DEBUG="false", TLS_ENABLED="true", NEXUS_STATE_DIR=str(tmp_path),
+        SECRET_PROVIDER="file", SECRETS_DIR=str(tmp_path), NEXUS_DATA_KEY_FILE=str(key),
+        OIDC_ISSUER="https://issuer.invalid", OIDC_AUDIENCE="synthetic-test",
+        OIDC_JWKS_URI="https://issuer.invalid/keys", METRICS_TOKEN=os.urandom(24).hex(),
+        RATE_LIMIT_BACKEND="redis", REDIS_URL="rediss://quota.invalid",
+        CORS_ORIGINS='["https://test.invalid"]', GEMINI_API_KEY="", ANTHROPIC_API_KEY="",
+    )
+    script = """
+from backend.app.main import app
+from backend.security.local_idp import LocalOIDCHarness
+from fastapi.testclient import TestClient
+
+issuer = LocalOIDCHarness(issuer="https://issuer.invalid", audience="synthetic-test")
+app.state.oidc_verifier._fetcher = lambda uri: issuer.jwks()
+seen = []
+def count(key, limit):
+    seen.append(key.split(':')[0])
+    return True
+app.state.shared_quota._increment = count
+with TestClient(app, base_url="https://testserver") as client:
+    me = "/api/v1/institutional/me"
+    ai = "/api/v1/intelligence/models/status"
+    assert client.get(me).status_code == 401
+    assert client.get(ai).status_code == 401
+    assert client.get("/docs").status_code == 404
+    token = issuer.mint(roles=["analyst"])
+    auth = {"Authorization": "Bearer " + token}
+    assert client.get(me, headers=auth).status_code == 200
+    assert {"peer", "tenant", "principal"} <= set(seen)
+    assert client.get(ai, headers={"X-Nexus-Identity": token}).status_code == 200
+    assert client.get(ai, headers={"X-Nexus-Identity": issuer.mint(roles=["viewer"])}).status_code == 403
+    assert client.get(ai, headers={"X-Nexus-Identity": issuer.mint(ttl=-120)}).status_code == 401
+    assert client.post("/api/v1/institutional/logout", headers=auth).status_code == 204
+    assert client.get(ai, headers={"X-Nexus-Identity": token}).status_code == 401
+    app.state.shared_quota._increment = lambda key, limit: not key.startswith("principal:")
+    assert client.get(me, headers={"Authorization": "Bearer " + issuer.mint()}).status_code == 429
+    def unavailable(key, limit):
+        raise ConnectionError()
+    app.state.shared_quota._increment = unavailable
+    assert client.post("/api/v1/sessions").status_code == 429
+"""
+    subprocess.run([sys.executable, "-c", script], env=env, check=True, timeout=45)

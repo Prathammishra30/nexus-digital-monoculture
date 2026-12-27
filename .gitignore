@@ -234,3 +234,6 @@ __marimo__/
 *.p12
 *.pfx
 *.sqlite3.enc
+
+# Private owner-only launch audit
+/AUDIT.md

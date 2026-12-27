@@ -203,7 +203,9 @@ def install(app, mode):
                            "/observatory/simulate-provider-failure", "/report")
              if path.endswith(op)), ""
         )
-        identity = "/institutional/" in path or "x-nexus-identity" in request.headers
+        identity = "/institutional/" in path or "x-nexus-identity" in request.headers or (
+            mode == "PUBLIC_DEMO" and any(part in path for part in ("/intelligence/", "/mirror/", "/oracle/"))
+        )
         if mode == "PUBLIC_DEMO" and operation == "/sessions":
             operation = "public-session"
         if getattr(request.app.state, "tls_enabled", False) and request.url.scheme != "https":
@@ -211,7 +213,12 @@ def install(app, mode):
             response = error(request, 403)
         elif admission.enter(peer, operation, identity=identity):
             try:
-                if any(len(request.headers.getlist(key)) > 1 for key in (
+                shared = getattr(request.app.state, "shared_quota", None)
+                if shared is not None and not await run_in_threadpool(
+                    shared.consume, peer=peer, operation=operation
+                ):
+                    response = error(request, 429)
+                elif any(len(request.headers.getlist(key)) > 1 for key in (
                     "authorization", "x-nexus-identity", "content-type", "content-length"
                 )):
                     response = error(request, 400)

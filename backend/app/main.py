@@ -28,6 +28,7 @@ from backend.app.dependencies import close_graph_store, init_graph_store
 from backend.app.logging import setup_logging
 from backend.observability import TelemetryRegistry
 from backend.security.identity import JWKSVerifier, OIDCConfig
+from backend.security.ratelimit import create_rate_limiter
 
 settings = get_settings()
 setup_logging(log_level=settings.log_level, app_env=settings.app_env, log_dir=settings.log_dir)
@@ -95,6 +96,11 @@ if settings.cors_origins:
     )
 
 app.state.telemetry = TelemetryRegistry()
+app.state.identity_quota = create_rate_limiter(
+    settings.rate_limit_backend, redis_url=settings.redis_url, fail_closed=True
+)
+if settings.rate_limit_backend == "redis":
+    app.state.shared_quota = app.state.identity_quota
 app.state.metrics_token = settings.metrics_token
 app.state.tls_enabled = settings.tls_enabled
 if settings.auth_mode == "oidc" and settings.oidc_issuer and settings.oidc_jwks_uri:
@@ -108,7 +114,8 @@ if settings.auth_mode == "oidc" and settings.oidc_issuer and settings.oidc_jwks_
     )
 
 # Register aggregated API routes under configured prefix (default: /api/v1)
-app.include_router(institutional_router, prefix=settings.api_prefix, responses=RESPONSES)
+if settings.execution_mode == "LOCAL_DEMO" or settings.auth_mode == "oidc":
+    app.include_router(institutional_router, prefix=settings.api_prefix, responses=RESPONSES)
 
 
 def ai_login(request: Request):
@@ -117,7 +124,7 @@ def ai_login(request: Request):
     from backend.api.institutional import current_principal
     from backend.security.identity import AuthError, authorize
     token = request.headers.get("X-Nexus-Identity")
-    if not token:
+    if not token or getattr(request.app.state, "oidc_verifier", None) is None:
         raise HTTPException(401)
     principal = current_principal(request, HTTPAuthorizationCredentials(scheme="Bearer", credentials=token))
     try:

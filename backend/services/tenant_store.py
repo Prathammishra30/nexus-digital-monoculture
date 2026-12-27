@@ -296,20 +296,23 @@ class TenantStore:
                 "expires_at": row["expires_at"],
             }
 
-    def list_records(self, tenant_id: str, *, kind: str | None = None, metadata_only: bool = False) -> list[dict[str, Any]]:
+    def list_records(self, tenant_id: str, *, kind: str | None = None, metadata_only: bool = False,
+                     limit: int = 100, offset: int = 0) -> list[dict[str, Any]]:
         now = time.time()
         with self.transaction() as db:
+            if not 1 <= limit <= 100 or offset < 0:
+                raise ValueError("Invalid record page")
             if kind is None:
                 rows = db.execute(
                     """SELECT record_id, kind, snapshot_hash, data_json, created_at, expires_at
-                       FROM tenant_records WHERE tenant_id=? AND expires_at>? ORDER BY created_at DESC""",
-                    (tenant_id, now),
+                       FROM tenant_records WHERE tenant_id=? AND expires_at>? ORDER BY created_at DESC, record_id LIMIT ? OFFSET ?""",
+                    (tenant_id, now, limit, offset),
                 ).fetchall()
             else:
                 rows = db.execute(
                     """SELECT record_id, kind, snapshot_hash, data_json, created_at, expires_at
-                       FROM tenant_records WHERE tenant_id=? AND kind=? AND expires_at>? ORDER BY created_at DESC""",
-                    (tenant_id, kind, now),
+                       FROM tenant_records WHERE tenant_id=? AND kind=? AND expires_at>? ORDER BY created_at DESC, record_id LIMIT ? OFFSET ?""",
+                    (tenant_id, kind, now, limit, offset),
                 ).fetchall()
             return [
                 {

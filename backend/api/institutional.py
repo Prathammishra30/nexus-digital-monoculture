@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Annotated, Any
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -75,6 +75,11 @@ def current_principal(
         principal = verifier.verify(creds.credentials if creds else None)
     except AuthError as exc:
         raise HTTPException(exc.status_code, exc.detail) from None
+    quota = getattr(request.app.state, "identity_quota", None)
+    if quota is not None and not quota.consume(
+        tenant_id=principal.tenant_id, principal_id=principal.actor_hash
+    ):
+        raise HTTPException(429, "Identity budget exhausted")
     if store.is_jti_revoked(principal.jti):
         raise HTTPException(401, "Token revoked")
     if store.tenant_disabled(principal.tenant_id):
@@ -162,10 +167,15 @@ def create_record(request: Request, payload: RecordPayload, principal: Principal
 
 
 @router.get("/records")
-def list_records(request: Request, principal: Principal, kind: str | None = None) -> dict[str, Any]:
+def list_records(
+    request: Request, principal: Principal,
+    kind: str | None = Query(None, pattern=r"^(simulation|investigation|report|export_log)$"),
+    limit: int = Query(100, ge=1, le=100), offset: int = Query(0, ge=0, le=100000),
+) -> dict[str, Any]:
     store = _store(request)
     _require(store, request, principal, "dataset:read", action="record:list", resource_type="record")
-    return {"tenant_id": principal.tenant_id, "records": store.list_records(principal.tenant_id, kind=kind, metadata_only=True)}
+    records = store.list_records(principal.tenant_id, kind=kind, metadata_only=True, limit=limit, offset=offset)
+    return {"tenant_id": principal.tenant_id, "records": records}
 
 
 @router.get("/records/{record_id}")

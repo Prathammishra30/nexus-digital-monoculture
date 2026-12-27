@@ -1,6 +1,7 @@
 **/.git
 **/.env*
 **/.nexus
+/AUDIT.md
 **/.venv*
 **/.next
 **/node_modules

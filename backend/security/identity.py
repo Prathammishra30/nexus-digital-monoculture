@@ -154,6 +154,8 @@ class OIDCConfig(BaseModel):
     def validate_endpoints(self) -> None:
         for url in (self.issuer, self.jwks_uri):
             parsed = urlparse(url)
+            if parsed.username is not None or parsed.password is not None or parsed.fragment or parsed.query:
+                raise ValueError("Use credential-free identity endpoints")
             if parsed.scheme == "https" and parsed.hostname:
                 continue
             if (
@@ -255,10 +257,17 @@ class JWKSVerifier:
         self._last_refresh = 0.0
 
     def _http_fetch(self, uri: str) -> Mapping[str, Any]:
-        with httpx.Client(timeout=3.0, follow_redirects=False) as client:
-            response = client.get(uri, headers={"Accept": "application/json"})
-            response.raise_for_status()
-            payload = response.json()
+        with httpx.Client(timeout=3.0, follow_redirects=False, trust_env=False) as client:
+            with client.stream("GET", uri, headers={"Accept": "application/json", "Accept-Encoding": "identity"}) as response:
+                response.raise_for_status()
+                if response.headers.get("content-encoding", "identity").lower() != "identity":
+                    raise AuthError(503, "Unexpected identity response encoding")
+                body = bytearray()
+                for chunk in response.iter_raw(chunk_size=8192):
+                    if len(body) + len(chunk) > 262144:
+                        raise AuthError(503, "Identity key set too large")
+                    body.extend(chunk)
+            payload = json.loads(body)
             if not isinstance(payload, dict) or not isinstance(payload.get("keys"), list):
                 raise AuthError(503, "Invalid JWKS payload")
             return payload
@@ -277,6 +286,8 @@ class JWKSVerifier:
         except Exception as exc:
             raise AuthError(503, "Identity key set unavailable") from exc
         parsed: dict[str, tuple[Any, set[str]]] = {}
+        if len(jwks.get("keys", [])) > 128:
+            raise AuthError(503, "Too many identity keys")
         for jwk in jwks.get("keys", []):
             if not isinstance(jwk, dict) or jwk.get("use", "sig") != "sig":
                 continue
@@ -317,7 +328,7 @@ class JWKSVerifier:
         if not isinstance(header, dict) or not isinstance(claims, dict):
             raise AuthError(401, "Malformed JWT object")
         alg = header.get("alg")
-        if alg not in ALLOWED_ALGS:
+        if not isinstance(alg, str) or alg not in ALLOWED_ALGS:
             raise AuthError(401, "Unsupported or disallowed JWT algorithm")
         kid = header.get("kid")
         if not isinstance(kid, str) or not kid:

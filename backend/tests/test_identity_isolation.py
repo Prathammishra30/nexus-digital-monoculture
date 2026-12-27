@@ -180,6 +180,10 @@ def test_institutional_api_rbac_mfa_revocation_and_tenant_isolation(tmp_path):
         records = client.get("/api/v1/institutional/records", headers=viewer)
         assert records.status_code == 200
         assert "data" not in records.json()["records"][0]
+        assert client.get(records_url, headers=viewer, params={"limit": 101}).status_code == 422
+        assert client.get(records_url, headers=viewer, params={"offset": -1}).status_code == 422
+        page = client.get(records_url, headers=viewer, params={"kind": "simulation", "limit": 1, "offset": 1})
+        assert page.status_code == 200 and page.json()["records"] == []
         assert [row["record_id"] for row in records.json()["records"]] == ["sim-secret-a"]
         detail = client.get("/api/v1/institutional/records/sim-secret-a", headers=viewer)
         assert detail.status_code == 200 and detail.json()["record_id"] == "sim-secret-a"
