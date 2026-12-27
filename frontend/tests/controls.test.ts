@@ -55,7 +55,9 @@ test("overview, concentration, vendor and network paths", async ({
     await sort.click();
   }
   await btn(p, "Load synthetic sample").click();
-  await expect(p.locator("main").getByText(/Synthetic sample loaded/)).toBeVisible();
+  await expect(
+    p.locator("main").getByText(/Synthetic sample loaded/),
+  ).toBeVisible();
   await go(p, "Risk Analysis");
   await btn(p, "Explore failure pairs").click();
   await expect(p).toHaveTitle(/Oracle/);
@@ -173,7 +175,9 @@ test("drop fictional CSV, policy links and reject a formula without replacing th
     return (await response).status();
   }
   expect(await drop("=1+1")).toBe(422);
-  await expect(p.locator("main").getByRole("alert")).toContainText("Invalid input");
+  await expect(p.locator("main").getByRole("alert")).toContainText(
+    "Invalid input",
+  );
   await expect(p.locator(".inventory .fold")).toHaveCount(12);
   expect(await drop("SYNTHETIC Switch")).toBe(200);
   await expect(p.locator(".inventory .fold")).toHaveCount(1);
@@ -186,4 +190,125 @@ test("drop fictional CSV, policy links and reject a formula without replacing th
   p.once("dialog", (d) => d.dismiss());
   await btn(p, "End session").click();
   await expect(btn(p, "End session")).toBeVisible();
+});
+
+test("overview traces exact register links, copies version and simulates the selected service", async ({
+  page: p,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const click = (name: string) => btn(p, name).click();
+  for (const [button, title] of [
+    ["Co-operative banks", "Active register"],
+    ["SYNTHETIC", "Data origin"],
+    ["5b99e390", "Dataset version"],
+  ]) {
+    await click(button);
+    await expect(p.getByRole("dialog", { name: title })).toBeVisible();
+    if (title === "Dataset version") {
+      await click("Copy ID");
+      await expect(p.getByRole("dialog")).toContainText("Snapshot ID copied.");
+      expect(await p.evaluate(() => navigator.clipboard.readText())).toEqual(
+        await p.locator(".registerInfo code").last().textContent(),
+      );
+    }
+    await click("Close dataset details");
+  }
+  await click("Co-operative banks");
+  await p
+    .getByRole("dialog")
+    .getByRole("button", { name: "Data Sources" })
+    .click();
+  await expect(p).toHaveTitle(/Data Sources/);
+  await click("SYNTHETIC");
+  await click("Backup example · complete-v2");
+  await expect(p).toHaveTitle(/Mitigation/);
+  await go(p, "Overview");
+  await p.getByLabel("Choose bank").selectOption({ label: "Bank 02" });
+  await p
+    .getByLabel("Service → vendor")
+    .selectOption({ label: "CBS → CBS Provider A" });
+  await click("Trace dependency");
+  await expect(p.locator(".pathReadout")).toHaveText(
+    "Bank 02 → CBS → CBS Provider A",
+  );
+  await expect(p.locator(".canvas")).toHaveAttribute(
+    "data-trace",
+    /^edge:[^,]+,edge:[^,]+$/,
+  );
+  await expect(p.locator(".affectedList li")).toHaveCount(13);
+  await expect(p.locator(".canvas")).toBeInViewport();
+  await p.locator(".nodeCard summary").click();
+  await p.locator(".nodeCard details button").first().click();
+  await click("Clear selection");
+  await click("Trace dependency");
+  await click("Simulate failure");
+  await expect(p.locator(".impact strong").first()).toHaveText("13");
+});
+test("overview network keyboard, search, table, reset, labels and fullscreen", async ({
+  page: p,
+}) => {
+  const click = (name: string) => btn(p, name).click();
+  const search = p.getByLabel("Search network");
+  await search.fill("no such vendor");
+  await expect(p.locator(".graphPanel")).toContainText("No matching");
+  await click("Reset");
+  const filter = p.getByLabel("Filter node type");
+  for (const option of await filter.locator("option").all())
+    await filter.selectOption((await option.getAttribute("value")) || "");
+  await filter.selectOption("institution");
+  await expect(
+    p.getByLabel("Inspect network node").locator("option"),
+  ).toHaveCount(26);
+  await click("Reset");
+  await click("View as table");
+  await expect(p.locator(".netTable tbody tr")).toHaveCount(90);
+  await p.locator(".netTable th button").first().click();
+  await expect(p.locator(".nodeCard")).toBeVisible();
+  await click("View as graph");
+  await click("Reset");
+  const graph = p.locator(".canvas");
+  await expect(graph).toHaveAttribute("data-count", "90");
+  await graph.focus();
+  await graph.press("ArrowRight");
+  await graph.press("+");
+  await graph.press("-");
+  await graph.press("Home");
+  await search.fill("shared tsp");
+  await p
+    .getByLabel("Inspect network node")
+    .selectOption({ label: "Shared TSP C" });
+  await graph.press("Shift+ArrowDown");
+  await click("Reset");
+  await click("Fullscreen");
+  await expect
+    .poll(() => p.evaluate(() => !!document.fullscreenElement))
+    .toBe(true);
+  await click("Zoom in");
+  await click("Zoom out");
+  await click("Fit graph");
+  await click("Fullscreen");
+  await expect
+    .poll(() => p.evaluate(() => !!document.fullscreenElement))
+    .toBe(false);
+  await expect(p.locator(".nodeLabels span").first()).toBeVisible();
+  expect(
+    await p
+      .locator(".nodeLabels span")
+      .evaluateAll((nodes) =>
+        nodes
+          .map((n) => n.getBoundingClientRect())
+          .every((r, i, all) =>
+            all.every(
+              (b, j) =>
+                i === j ||
+                b.left >= r.right ||
+                b.top >= r.bottom ||
+                b.bottom <= r.top ||
+                b.right <= r.left,
+            ),
+          ),
+      ),
+  ).toBe(true);
+  await audit(p, "overview controls");
 });

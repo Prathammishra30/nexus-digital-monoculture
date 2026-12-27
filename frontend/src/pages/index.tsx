@@ -1,3 +1,4 @@
+import { RegisterInfo } from "../components/RegisterInfo";
 import { NexusAI } from "../components/NexusAI";
 import { useNavigationMotion } from "../components/Motion";
 import type { ReviewState } from "../components/Review";
@@ -27,8 +28,6 @@ import {
   ArrowRight,
   ArrowLeft,
   LoaderCircle,
-  Fingerprint,
-  Building2,
   GitCompare,
 } from "lucide-react";
 import {
@@ -607,29 +606,15 @@ export default function Home() {
                 )}
               </section>
             </details>
-            <button
-              className="plain dataset"
-              onClick={() => go("Data Sources")}
-            >
-              <Building2 />
-              {w?.dataset === "register-v1"
-                ? "Co-operative banks"
-                : w
-                  ? "Uploaded register"
-                  : "No dataset"}
-            </button>
-            {w && (
-              <>
-                <Tag tone="purple">
-                  {w.classification === "SYNTHETIC"
-                    ? "SYNTHETIC"
-                    : "UNVERIFIED"}
-                </Tag>
-                <span className="hash" title={w.graph.snapshot_hash}>
-                  <Fingerprint />
-                  {w.graph.snapshot_hash.slice(0, 8)}
-                </span>
-              </>
+            {w ? (
+              <RegisterInfo key={generation} w={w} go={go} />
+            ) : (
+              <button
+                className="plain dataset"
+                onClick={() => go("Data Sources")}
+              >
+                No dataset
+              </button>
             )}
             {demo < 0 && (
               <button
@@ -741,6 +726,13 @@ export default function Home() {
             >
               {page === "Overview" && (
                 <Overview
+                  simulate={(id) => {
+                    pick(id);
+                    start(async (signal) => {
+                      await kill(signal, 12, id);
+                      if (!signal.aborted) navigate("Kill Switch");
+                    });
+                  }}
                   guided={demo >= 0}
                   review={review}
                   saveReview={saveReview}

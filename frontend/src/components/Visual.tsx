@@ -1,3 +1,4 @@
+import { NodeDetails, NodeTable, NetworkKey, kind } from "./NetworkDetails";
 import { Review, type ReviewState } from "./Review";
 import { MagneticLabel } from "./Motion";
 import dynamic from "next/dynamic";
@@ -109,6 +110,7 @@ export function EvidenceList({ items }: { items: Evidence[] }) {
 }
 export type Go = (page: string) => void;
 export function Overview({
+  simulate,
   guided,
   w,
   go,
@@ -117,6 +119,7 @@ export function Overview({
   review,
   saveReview,
 }: {
+  simulate: (id: string) => void;
   guided?: boolean;
   review?: ReviewState;
   saveReview: (x: ReviewState) => void;
@@ -188,27 +191,80 @@ export function Overview({
     .slice(0, 5);
   const [selected, inspect] = useState("");
   const [pulse, replay] = useState(0);
+  const [query, search] = useState(""),
+    [type, filter] = useState(""),
+    [table, showTable] = useState(false),
+    [hover, preview] = useState(""),
+    [trail, trace] = useState<string[]>([]),
+    [reset, rebuild] = useState(0);
+  const matches = useMemo(
+    () =>
+      g.nodes.filter(
+        (n) =>
+          (!type || n.entity_type === type) &&
+          nameOf(g, n.node_id)
+            .toLowerCase()
+            .includes(query.trim().toLowerCase()),
+      ),
+    [g, type, query],
+  );
+  const visible = useMemo(() => matches.map((n) => n.node_id), [matches]);
+  const active = hover || selected;
+  function clear() {
+    preview("");
+    trace([]);
+    inspect("");
+  }
+  function resetView() {
+    clear();
+    search("");
+    filter("");
+    rebuild((i) => i + 1);
+  }
+  function showPath() {
+    if (!path) return;
+    resetView();
+    showTable(false);
+    activate(path.target_id);
+    trace([bank, path.source_id, path.target_id]);
+    requestAnimationFrame(() => {
+      const section = document.getElementById("overview-network");
+      section?.focus({ preventScroll: true });
+      section?.scrollIntoView({ block: "start", behavior: "instant" });
+    });
+  }
   const banks = g.nodes.filter((n) => n.entity_type === "institution");
   const [bank, chooseBank] = useState(banks[0]?.node_id || "");
   const [route, chooseRoute] = useState("");
-  const services = g.edges.filter(
-    (e) => e.source_id === bank && e.relationship_type === "OFFERS_SERVICE",
-  );
-  const paths = services.flatMap((service) =>
-    g.edges.filter(
-      (e) =>
-        e.source_id === service.target_id &&
-        g.nodes.some(
-          (n) => n.node_id === e.target_id && n.entity_type === "vendor",
+  function routesFor(bankId: string) {
+    return g.edges
+      .filter(
+        (e) =>
+          e.source_id === bankId && e.relationship_type === "OFFERS_SERVICE",
+      )
+      .flatMap((service) =>
+        g.edges.filter(
+          (edge) =>
+            edge.source_id === service.target_id &&
+            g.nodes.some(
+              (n) => n.node_id === edge.target_id && n.entity_type === "vendor",
+            ),
         ),
-    ),
-  );
+      );
+  }
+  const paths = routesFor(bank);
   const path =
     paths.find((e) => e.edge_id === route) ||
     paths.find((e) => e.target_id === w.target) ||
     paths[0];
   const lead = s.spofs.find((item) => item.dependency_id === path?.target_id);
   function activate(id: string) {
+    clear();
+    if (!id) return;
+    if (!visible.includes(id)) {
+      search("");
+      filter("");
+    }
     inspect(id);
     pick(id);
     replay((i) => i + 1);
@@ -255,24 +311,12 @@ export function Overview({
                     value={bank}
                     onChange={(e) => {
                       const nextBank = e.target.value;
-                      const options = g.edges.filter(
-                        (edge) =>
-                          g.edges.some(
-                            (link) =>
-                              link.source_id === nextBank &&
-                              link.target_id === edge.source_id &&
-                              link.relationship_type === "OFFERS_SERVICE",
-                          ) &&
-                          g.nodes.some(
-                            (n) =>
-                              n.node_id === edge.target_id &&
-                              n.entity_type === "vendor",
-                          ),
-                      );
+                      const options = routesFor(nextBank);
                       const chosen =
                         options.find((x) => x.target_id === w.target) ||
                         options[0];
                       if (chosen) pick(chosen.target_id);
+                      clear();
                       chooseBank(nextBank);
                       chooseRoute("");
                     }}
@@ -294,6 +338,7 @@ export function Overview({
                         (x) => x.edge_id === e.target.value,
                       );
                       if (route) pick(route.target_id);
+                      clear();
                       chooseRoute(e.target.value);
                     }}
                   >
@@ -306,14 +351,7 @@ export function Overview({
                   </select>
                 </label>
               </div>
-              <button
-                className="primary"
-                disabled={!path}
-                onClick={() => {
-                  pick(path.target_id);
-                  go("Synapse");
-                }}
-              >
+              <button className="primary" disabled={!path} onClick={showPath}>
                 <MagneticLabel>
                   <Unplug />
                   Trace dependency
@@ -343,31 +381,112 @@ export function Overview({
         ))}
       </div>
       <div className="overview">
-        <section className="graphPanel">
+        <section
+          className="graphPanel"
+          id="overview-network"
+          aria-label="Dependency network"
+          tabIndex={-1}
+        >
           <div className="panelHead">
             <h2>
               <Network />
               Dependency network
             </h2>
+            <button className="link" onClick={() => showTable(!table)}>
+              {table ? "View as graph" : "View as table"}
+            </button>
             <button className="link" onClick={() => go("Synapse")}>
               Explore graph
               <ArrowUpRight />
             </button>
           </div>
-          <GraphView
-            graph={g}
-            selected={selected}
-            replay={pulse}
-            onSelect={activate}
-          />
-          <div className="foot">
-            <Legend />
-            <small>
-              {g.nodes.length} nodes · {g.edges.length} links
-            </small>
+          <div className="netTools">
+            <input
+              type="search"
+              aria-label="Search network"
+              placeholder="Search network…"
+              value={query}
+              onChange={(e) => {
+                clear();
+                search(e.target.value);
+              }}
+            />
+            <select
+              aria-label="Filter node type"
+              value={type}
+              onChange={(e) => {
+                clear();
+                filter(e.target.value);
+              }}
+            >
+              <option value="">All types</option>
+              {[...new Set(g.nodes.map((n) => n.entity_type))].map((t) => (
+                <option key={t} value={t}>
+                  {kind(t)}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Inspect network node"
+              value={selected}
+              onChange={(e) => activate(e.target.value)}
+            >
+              <option value="">{matches.length} nodes</option>
+              {matches.map((n) => (
+                <option key={n.node_id} value={n.node_id}>
+                  {nameOf(g, n.node_id)}
+                </option>
+              ))}
+            </select>
+            <button onClick={resetView}>
+              <RotateCcw />
+              Reset
+            </button>
           </div>
+          {!matches.length ? (
+            <p className="empty" role="status">
+              No matching nodes. Try a different name or reset the filters.
+            </p>
+          ) : table ? (
+            <NodeTable w={w} nodes={matches} choose={activate} />
+          ) : (
+            <GraphView
+              key={reset}
+              graph={g}
+              selected={selected}
+              replay={pulse}
+              onSelect={activate}
+              explorer={{ visible, trail, hover, preview }}
+            />
+          )}
+          {selected && (
+            <button
+              className="jumpNode"
+              onClick={() => document.getElementById("node-details")?.focus()}
+            >
+              Inspect {nameOf(g, selected)} →
+            </button>
+          )}
+          <NetworkKey graph={g} />
+          <small className="netHint">
+            {g.nodes.length} nodes · {g.edges.length} links · Drag to move ·
+            Scroll to zoom · Arrow keys to pan
+          </small>
         </section>
         <div className="rail">
+          {active && (
+            <NodeDetails
+              id={active}
+              w={w}
+              trace={active === selected ? trail : []}
+              choose={activate}
+              simulate={simulate}
+              configure={(id) => {
+                pick(id);
+                go("Kill Switch");
+              }}
+            />
+          )}
           <section className="grow">
             <div className="panelHead">
               <h2>Top dependencies</h2>
