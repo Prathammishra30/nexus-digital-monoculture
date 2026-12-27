@@ -7,7 +7,7 @@ if (process.env.CAPTURE_WELCOME === "1") {
     test("capture synthetic workspace " + scheme, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
       await page.setViewportSize({ width: 1536, height: 1080 });
-      await page.goto("/");
+      await page.goto("/dashboard");
       await expect(page.locator(".canvas")).toHaveAttribute("data-count", "90");
       await expect(page.locator(".nodeLabels span").first()).toBeVisible();
       await page.evaluate(() => document.fonts.ready.then(() => true));
@@ -38,7 +38,7 @@ for (const mode of ["light", "dark"] as const) {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.emulateMedia({ colorScheme: mode, reducedMotion: "reduce" });
-    await page.goto("/welcome");
+    await page.goto("/");
     await page.evaluate(() => document.fonts.ready.then(() => true));
     for (const width of [1440, 375, 320, 768, 821, 1024, 1280]) {
       await page.setViewportSize({ width, height: width === 375 ? 812 : 960 });
@@ -123,7 +123,7 @@ test("welcome keyboard navigation, pipeline, FAQ, and local manifest", async ({
   page: p,
 }) => {
   await p.setViewportSize({ width: 375, height: 812 });
-  await p.goto("/welcome");
+  await p.goto("/");
   await p.getByRole("button", { name: "Open menu" }).click();
   await p.keyboard.press("Escape");
   await expect(p.getByRole("button", { name: "Open menu" })).toBeFocused();
@@ -193,4 +193,25 @@ test("welcome links, theme, and pointer preview", async ({ page }) => {
     .getByRole("link", { name: "Open dashboard" })
     .click();
   await expect(page.locator(".canvas")).toHaveAttribute("data-count", "90");
+});
+
+test("home introduces NEXUS before starting a dashboard session", async ({
+  page,
+}) => {
+  const apiRequests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/api/v1/")) apiRequests.push(request.url());
+  });
+  await page.goto("/");
+  await expect(page.locator("h1")).toContainText("Find the weak point");
+  await expect(page.locator(".canvas")).toHaveCount(0);
+  expect(apiRequests).toEqual([]);
+  await page
+    .locator("header")
+    .getByRole("link", { name: "Open dashboard" })
+    .click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.locator(".canvas")).toHaveAttribute("data-count", "90");
+  await page.goBack();
+  await expect(page.locator("h1")).toContainText("Find the weak point");
 });

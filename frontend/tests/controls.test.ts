@@ -4,7 +4,7 @@ import { btn, audit } from "./rehearse";
 test.beforeEach(async ({ page: p }) => {
   test.setTimeout(95000);
   p.setDefaultTimeout(7000);
-  await p.goto("/");
+  await p.goto("/dashboard");
   await expect(p.locator(".canvas")).toHaveAttribute("data-count", "90");
 });
 const go = async (p: Page, name: string) => {

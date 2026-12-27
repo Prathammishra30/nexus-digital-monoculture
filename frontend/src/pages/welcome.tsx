@@ -167,7 +167,7 @@ function Inspect() {
           />
         </label>
         <p role="status">{result}</p>
-        <a href="/">
+        <a href="/dashboard">
           Explore the synthetic bank demo <ArrowRight />
         </a>
       </dialog>
@@ -211,11 +211,11 @@ function Navigation() {
         ))}
       </nav>
       <div>
-        <a className={s.ai} aria-label="Nexus AI" href="/?assistant=open">
+        <a className={s.ai} aria-label="Nexus AI" href="/dashboard?assistant=open">
           <Sparkles /> <span>Nexus AI</span>
         </a>
         <ThemeSwitch />
-        <a className={s.open} href="/">
+        <a className={s.open} href="/dashboard">
           Open dashboard <ArrowUpRight />
         </a>
       </div>
@@ -237,7 +237,7 @@ function Preview({ graph }: { graph: boolean }) {
             ? "Pick a bank and a service. Follow the links to see which other institutions share the same upstream provider."
             : "Compare primary vendor shares for each service. Expand a row to see which allocations went into its concentration score."}
         </p>
-        <a href={graph ? "/" : "/#Risk%20Analysis"}>
+        <a href={graph ? "/dashboard" : "/dashboard#Risk%20Analysis"}>
           {graph ? "Explore the graph" : "Compare services"} <ArrowRight />
         </a>
       </div>
@@ -299,7 +299,7 @@ function Uses() {
         />
         <div className={s.bento}>
           {uses.map(([Icon, title, line, view], i) => (
-            <a key={title} href={"/#" + encodeURIComponent(view)}>
+            <a key={title} href={"/dashboard#" + encodeURIComponent(view)}>
               <div aria-hidden="true" className={s.diagram}>
                 {i === 0 ? (
                   <>
@@ -444,7 +444,7 @@ export default function Welcome() {
             <div>
               <h2>Which single vendor can switch off your bank?</h2>
               <p>Find out in the synthetic banking demo.</p>
-              <a href="/" className={s.action}>
+              <a href="/dashboard" className={s.action}>
                 Open dashboard <ArrowRight />
               </a>
             </div>
@@ -469,10 +469,10 @@ export default function Welcome() {
           </div>
           <div>
             <strong>Workspace</strong>
-            <a href="/">Overview</a>
-            <a href="/#Synapse">Synapse</a>
-            <a href="/#Reports">Reports</a>
-            <a href="/#Data%20Sources">Data Sources</a>
+            <a href="/dashboard">Overview</a>
+            <a href="/dashboard#Synapse">Synapse</a>
+            <a href="/dashboard#Reports">Reports</a>
+            <a href="/dashboard#Data%20Sources">Data Sources</a>
           </div>
           <div>
             <strong>Policies</strong>

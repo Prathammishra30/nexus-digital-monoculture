@@ -38,7 +38,7 @@ test("rankings, review order, undo, vendor details and session alerts", async ({
         durationThreshold: 16,
       } as PerformanceObserverInit);
   });
-  await p.goto("/");
+  await p.goto("/dashboard");
   await expect(p.locator(".canvas")).toBeVisible();
   const alert = p.locator(".alerts summary");
   await alert.focus();
@@ -178,7 +178,7 @@ test("double root size, mobile reflow and no hidden actions", async ({
   page: p,
 }) => {
   test.setTimeout(100000);
-  await p.goto("/");
+  await p.goto("/dashboard");
   await expect(p.locator(".canvas")).toBeVisible();
   const screens = await p.locator("nav a").allTextContents();
   await p.evaluate(() => (document.documentElement.style.fontSize = "200%"));
@@ -209,7 +209,7 @@ test("double root size, mobile reflow and no hidden actions", async ({
 test.describe("touch controls", () => {
   test.use({ hasTouch: true, viewport: { width: 844, height: 390 } });
   test("landscape review without precision dragging", async ({ page: p }) => {
-    await p.goto("/");
+    await p.goto("/dashboard");
     await p.getByRole("tab", { name: "Review list" }).tap();
     const queue = p.locator(".queueName");
     const names = await queue.allTextContents();

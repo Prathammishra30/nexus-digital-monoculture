@@ -19,7 +19,7 @@ if (process.env.SCREENING === "1") {
       p.waitForTimeout(Math.max(0, start + seconds * 1000 - Date.now()));
     const nav = (name: string) =>
       p.locator("nav").getByRole("link", { name, exact: true }).click();
-    await p.goto("/");
+    await p.goto("/dashboard");
     await expect(p.locator(".canvas")).toHaveAttribute("data-count", "90");
     await at(6);
     await p.locator(".rank").first().click();

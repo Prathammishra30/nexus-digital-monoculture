@@ -41,7 +41,7 @@ test("navigation, routes, custom 404 and history", async ({ page: p }) => {
 });
 test("width matrix, keyboard and accessibility", async ({ page: p }) => {
   test.setTimeout(150000);
-  await p.goto("/");
+  await p.goto("/dashboard");
   await expect(p.locator(".canvas")).toBeVisible();
   for (const name of pages) {
     await p.setViewportSize({ width: 1440, height: 900 });

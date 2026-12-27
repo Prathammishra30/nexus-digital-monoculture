@@ -1,5 +1,5 @@
 // Each workflow group starts its own server with the real request limits.
-// Keep the landing page's dashboard visits out of the recovery tests' quota.
+// Give recovery tests a fresh session quota after navigation and expiry checks.
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -22,8 +22,9 @@ const groups =
     ? [args]
     : [
         files.filter(
-          (f) => !["submission.spec.ts", "welcome.spec.ts"].includes(f),
+          (f) => !["workflow.spec.ts", "submission.spec.ts", "welcome.spec.ts"].includes(f),
         ),
+        ["workflow.spec.ts"],
         ["submission.spec.ts"],
         ["welcome.spec.ts"],
       ];

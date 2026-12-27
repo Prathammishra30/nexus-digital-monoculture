@@ -66,7 +66,7 @@
     "links": "Workspace → Synapse → Kill Switch"
   },
   {
-    "path": "frontend/src/pages/index.tsx",
+    "path": "frontend/src/pages/dashboard.tsx",
     "line": 108,
     "purpose": "Home owns navigation, active sessions and cancellation of stale operations.",
     "links": "api.ts → Home → view components"
@@ -760,6 +760,12 @@
     "line": 2,
     "purpose": "Defines Document.",
     "links": "Imports next/document"
+  },
+  {
+    "path": "frontend/src/pages/index.tsx",
+    "line": 4,
+    "purpose": "Defines Start.",
+    "links": "Imports react, Welcome"
   },
   {
     "path": "frontend/src/pages/welcome.tsx",

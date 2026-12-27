@@ -39,7 +39,7 @@ if (folder)
       },
       { times: 1 },
     );
-    await p.goto("/");
+    await p.goto("/dashboard");
     await expect(p.locator(".progress")).toBeVisible();
     await capture("loading", 1920);
     release();
@@ -149,7 +149,7 @@ if (folder)
       }
     }
     await p.route("**/sessions?*", (r) => r.abort());
-    await p.goto("/");
+    await p.goto("/dashboard");
     await expect(p.locator("main [role=alert]")).toBeVisible();
     await capture("failure", 390);
   });
