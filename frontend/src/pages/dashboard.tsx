@@ -412,6 +412,15 @@ export default function Home() {
       >
         <Wordmark />
       </button>
+      <a
+        className="backToHome"
+        href="/"
+        aria-label="Back to home"
+        title="Back to home"
+      >
+        <ArrowLeft aria-hidden="true" />
+        <span>Back to home</span>
+      </a>
       <nav aria-label="Workspace">
         {groups.map((g) => (
           <div key={g.name}>

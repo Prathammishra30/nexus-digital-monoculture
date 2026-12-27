@@ -2022,3 +2022,27 @@ html[data-theme="light"] .themeSwitch svg:last-child {
   min-height: 44px;
   justify-content: center;
 }
+
+.backToHome {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: var(--s12);
+  margin: 0 var(--s12);
+  padding: 0 var(--s12);
+  min-height: 44px;
+  border-radius: var(--radius);
+  color: var(--accent);
+  font-size: var(--body);
+  font-weight: 600;
+  text-decoration: none;
+}
+.backToHome:hover,
+.backToHome:focus-visible {
+  background: var(--accent-soft);
+  text-decoration: underline;
+}
+.compact .backToHome {
+  justify-content: center;
+  padding: 0;
+}

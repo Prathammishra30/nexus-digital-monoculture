@@ -215,3 +215,21 @@ test("home introduces NEXUS before starting a dashboard session", async ({
   await page.goBack();
   await expect(page.locator("h1")).toContainText("Find the weak point");
 });
+
+for (const width of [1440, 375]) {
+  test("return to the landing page from the workspace at " + width, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 812 });
+    await page.goto("/dashboard#Reports");
+    await expect(page).toHaveTitle(/Reports/);
+    if (width === 375)
+      await page.getByRole("button", { name: "Open navigation" }).click();
+    const home = page.getByRole("link", { name: "Back to home" });
+    await expect(home).toBeVisible();
+    await home.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(new URL("/", page.url()).href);
+    await expect(page.locator("h1")).toContainText("Find the weak point");
+  });
+}
