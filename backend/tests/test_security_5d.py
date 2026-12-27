@@ -37,6 +37,8 @@ from scripts.backup_manager import (
 def _valid_prod_overrides():
     return dict(
         app_env="production",
+        execution_mode="PUBLIC_DEMO",
+        tls_enabled=True,
         auth_mode="oidc",
         debug=False,
         oidc_issuer="https://idp.example.org",
@@ -57,6 +59,9 @@ def test_validate_production_accepts_hardened_and_rejects_unsafe():
     assert validate_production(base).auth_mode == "oidc"
     for bad in [
         {"auth_mode": "demo"},
+        {"tls_enabled": False},
+        {"execution_mode": "LOCAL_DEMO"},
+        {"redis_url": "redis://cache.example.org"},
         {"debug": True},
         {"oidc_issuer": "http://idp.example.org"},
         {"secret_provider": "env"},  # pragma: allowlist secret

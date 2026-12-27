@@ -177,19 +177,31 @@ function Inspect() {
 function Navigation() {
   const [menu, set] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
+  const header = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    // WebKit may blur the button before dispatching a tap on a menu link.
+    function outside(event: Event) {
+      if (event.target instanceof Node && !header.current?.contains(event.target))
+        set(false);
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        set(false);
+        toggle.current?.focus();
+      }
+    }
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [menu]);
   return (
-    <header
-      className={s.bar}
-      onKeyDown={(e) => {
-        if (menu && e.key === "Escape") {
-          set(false);
-          toggle.current?.focus();
-        }
-      }}
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) set(false);
-      }}
-    >
+    <header ref={header} className={s.bar}>
       <a href="#start" aria-label="NEXUS home" className={s.logo}>
         <Wordmark />
       </a>
@@ -199,7 +211,11 @@ function Navigation() {
         aria-controls="links"
         aria-expanded={menu}
         className={s.menu}
-        onClick={() => set(!menu)}
+        onClick={(event) => {
+          // WebKit can leave focus on the document after a pointer click.
+          event.currentTarget.focus({ preventScroll: true });
+          set(!menu);
+        }}
       >
         {menu ? <X /> : <Menu />}
       </button>

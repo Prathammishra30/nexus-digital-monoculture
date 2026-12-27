@@ -119,6 +119,7 @@ class Admission:
 
     def __init__(self):
         self.recent = deque()
+        self.auth_failures = deque(maxlen=240)
         self.active = 0
         self.lock = Lock()
 
@@ -126,11 +127,19 @@ class Admission:
         if not 1 <= self.per_peer <= 240:
             raise ValueError("Invalid request limit")
 
-    def enter(self, peer=None, operation=""):
+    def failed_auth(self, peer):
+        with self.lock:
+            self.auth_failures.append((time.monotonic(), peer))
+
+    def enter(self, peer=None, operation="", *, identity=False):
         with self.lock:
             now = time.monotonic()
             while self.recent and self.recent[0][0] < now - 60:
                 self.recent.popleft()
+            while self.auth_failures and self.auth_failures[0][0] < now - 60:
+                self.auth_failures.popleft()
+            if identity and sum(host == peer for _, host in self.auth_failures) >= 10:
+                return False
             if self.active >= 4 or len(self.recent) >= 240:
                 return False
             # The process window also bounds memory and lookup cost.
@@ -138,7 +147,7 @@ class Admission:
                 calls = [op for _, host, op in self.recent if host == peer]
                 if len(calls) >= self.per_peer:
                     return False
-                if operation and calls.count(operation) >= 30:
+                if operation and calls.count(operation) >= (8 if operation == "public-session" else 30):
                     return False
             self.recent.append((now, peer, operation))
             self.active += 1
@@ -194,9 +203,31 @@ def install(app, mode):
                            "/observatory/simulate-provider-failure", "/report")
              if path.endswith(op)), ""
         )
-        if admission.enter(peer, operation):
+        identity = "/institutional/" in path or "x-nexus-identity" in request.headers or (
+            mode == "PUBLIC_DEMO" and any(part in path for part in ("/intelligence/", "/mirror/", "/oracle/"))
+        )
+        if mode == "PUBLIC_DEMO" and operation == "/sessions":
+            operation = "public-session"
+        if getattr(request.app.state, "tls_enabled", False) and request.url.scheme != "https":
+            # Only trust the ASGI server's scheme, never raw forwarding headers.
+            response = error(request, 403)
+        elif admission.enter(peer, operation, identity=identity):
             try:
-                response = await bounded(request, call_next)
+                shared = getattr(request.app.state, "shared_quota", None)
+                if shared is not None and not await run_in_threadpool(
+                    shared.consume, peer=peer, operation=operation
+                ):
+                    response = error(request, 429)
+                elif any(len(request.headers.getlist(key)) > 1 for key in (
+                    "authorization", "x-nexus-identity", "content-type", "content-length"
+                )):
+                    response = error(request, 400)
+                elif request.headers.get("content-encoding", "identity").lower() != "identity":
+                    response = error(request, 415)
+                else:
+                    response = await bounded(request, call_next)
+                if identity and response.status_code == 401:
+                    admission.failed_auth(peer)
             finally:
                 admission.leave()
         else:
@@ -210,8 +241,15 @@ def install(app, mode):
             "X-Content-Type-Options": "nosniff",
             "X-Request-ID": request.state.id,
             "X-Frame-Options": "DENY",
+            "Referrer-Policy": "no-referrer",
+            "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
         }
-        if getattr(request.app.state, "tls_enabled", False):
+        if not (mode == "LOCAL_DEMO" and path in {"/docs", "/docs/oauth2-redirect", "/redoc"}):
+            response.headers.setdefault(
+                "Content-Security-Policy",
+                "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+            )
+        if getattr(request.app.state, "tls_enabled", False) and request.url.scheme == "https":
             headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         response.headers.update(headers)
         if response.status_code == 429:

@@ -9,6 +9,16 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: "3.14.3"
+      - key: APP_ENV
+        value: demo
+      - key: AUTH_MODE
+        value: demo
+      - key: DEBUG
+        value: "false"
+      - key: GRAPH_BACKEND
+        value: memory
+      - key: NEXUS_PLANNER
+        value: offline
       - key: EXECUTION_MODE
         value: PUBLIC_DEMO
       - key: CORS_ORIGINS

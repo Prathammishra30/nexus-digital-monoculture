@@ -103,7 +103,7 @@
   },
   {
     "path": "backend/api/gateway.py",
-    "line": 428,
+    "line": 466,
     "purpose": "The report endpoint checks snapshot consistency and escapes embedded evidence in HTML.",
     "links": "simulation → concentration → HTML or JSON"
   },
@@ -217,7 +217,7 @@
   },
   {
     "path": "backend/app/main.py",
-    "line": 36,
+    "line": 37,
     "purpose": "Defines expire_sessions, lifespan, ai_login, root, health_check.",
     "links": "Imports asyncio, os, pathlib, logging"
   },
@@ -265,7 +265,7 @@
   },
   {
     "path": "backend/security/identity.py",
-    "line": 108,
+    "line": 111,
     "purpose": "Defines AuthError, IdentityPrincipal, OIDCConfig, _b64url_decode, _b64url_int.",
     "links": "Imports __future__, base64, hashlib, hmac"
   },
@@ -274,6 +274,12 @@
     "line": 20,
     "purpose": "Defines _b64url, _int_b64, LocalOIDCHarness.",
     "links": "Imports __future__, base64, json, threading"
+  },
+  {
+    "path": "backend/security/payloads.py",
+    "line": 7,
+    "purpose": "Defines load_data_key, Payloads.",
+    "links": "Imports json, os, pathlib"
   },
   {
     "path": "backend/security/ratelimit.py",
@@ -325,7 +331,7 @@
   },
   {
     "path": "backend/services/tenant_store.py",
-    "line": 75,
+    "line": 77,
     "purpose": "Defines _audit_digest, TenantStore.",
     "links": "Imports __future__, hashlib, json, sqlite3"
   },

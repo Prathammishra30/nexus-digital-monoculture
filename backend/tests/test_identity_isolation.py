@@ -6,6 +6,7 @@ import base64
 import hashlib
 import hmac
 import json
+import os
 import sqlite3
 import struct
 import time
@@ -112,7 +113,7 @@ def test_oidc_jwks_rs256_eddsa_rotation_and_attacks():
 def test_institutional_api_rbac_mfa_revocation_and_tenant_isolation(tmp_path):
     idp = LocalOIDCHarness(audience="nexus-api")
     issuer, jwks_uri = idp.start_http()
-    store = TenantStore(tmp_path / "institutional.sqlite3")
+    store = TenantStore(tmp_path / "institutional.sqlite3", key=os.urandom(32))
     app = FastAPI()
     app.state.oidc_verifier = JWKSVerifier(
         OIDCConfig(issuer=issuer, audience="nexus-api", jwks_uri=jwks_uri, allow_loopback_http=True),
@@ -163,6 +164,14 @@ def test_institutional_api_rbac_mfa_revocation_and_tenant_isolation(tmp_path):
             json={"record_id": "sim-secret-a", "kind": "simulation", "snapshot_hash": "hash-a1", "data": {"impact": 60}},
         )
         assert rec.status_code == 201
+        records_url = "/api/v1/institutional/records"
+        payload = {"record_id": "sim-secret-a", "kind": "report", "snapshot_hash": "hash-a1", "data": {}}
+        analyst = {"Authorization": f"Bearer {bank_a_analyst}"}
+        viewer_headers = {"Authorization": f"Bearer {bank_a_viewer}"}
+        assert client.post(records_url, headers=viewer_headers, json=payload).status_code == 403
+        assert client.post(records_url, headers=analyst, json=payload).status_code == 409
+        for field in ("tenant_id", "owner_sub", "expires_at", "roles"):
+            assert client.post(records_url, headers=analyst, json={**payload, field: "x"}).status_code == 422
 
         # Confirm that the owning tenant can read the same record.
         viewer = {"Authorization": f"Bearer {bank_a_viewer}"}
@@ -170,9 +179,24 @@ def test_institutional_api_rbac_mfa_revocation_and_tenant_isolation(tmp_path):
         assert identity.status_code == 200 and identity.json()["tenant_id"] == "bank-alpha"
         records = client.get("/api/v1/institutional/records", headers=viewer)
         assert records.status_code == 200
+        assert "data" not in records.json()["records"][0]
+        assert client.get(records_url, headers=viewer, params={"limit": 101}).status_code == 422
+        assert client.get(records_url, headers=viewer, params={"offset": -1}).status_code == 422
+        page = client.get(records_url, headers=viewer, params={"kind": "simulation", "limit": 1, "offset": 1})
+        assert page.status_code == 200 and page.json()["records"] == []
         assert [row["record_id"] for row in records.json()["records"]] == ["sim-secret-a"]
         detail = client.get("/api/v1/institutional/records/sim-secret-a", headers=viewer)
         assert detail.status_code == 200 and detail.json()["record_id"] == "sim-secret-a"
+
+        assert "owner_sub" not in detail.json()
+        assert detail.json()["data"] == {"impact": 60}
+
+        with store.transaction() as db:
+            db.execute("UPDATE tenants SET status='suspended' WHERE tenant_id=?", ("bank-alpha",))
+        assert client.get(records_url, headers=viewer).status_code == 403
+        assert client.get(records_url + "/sim-secret-a", headers=viewer).status_code == 403
+        with store.transaction() as db:
+            db.execute("UPDATE tenants SET status='active' WHERE tenant_id=?", ("bank-alpha",))
 
         # Bank B cannot read Bank A's record (404 without existence leak)
         assert client.get(

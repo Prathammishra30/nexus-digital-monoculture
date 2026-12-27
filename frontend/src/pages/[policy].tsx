@@ -18,7 +18,7 @@ const policies: Record<string, [string, ...[string, string][]]> = {
     ],
     [
       "AI, processors and sharing",
-      "The default planner runs locally. If explicitly enabled, Gemini may receive the question for classification through Google. Registers are not sent automatically. Processing locations, international transfers, provider retention and hosting arrangements need review before external use. No analytics or tracking cookies are enabled.",
+      "The public demo uses offline planning. In a local demo with cloud AI enabled, Google Gemini or Anthropic Claude may receive your question and limited workspace context such as the page and recent actions. Keep personal information and credentials out of questions. Registers are not sent automatically. Processing locations, international transfers, provider retention and hosting arrangements need review before external use. No analytics or tracking cookies are enabled.",
     ],
     [
       "Rights and safeguards",

@@ -109,7 +109,7 @@ def main() -> int:
     npm_exe = "npm.cmd" if os.name == "nt" else "npm"
     npm_sbom_raw = subprocess.check_output(
         [npm_exe, "--prefix", str(ROOT / "frontend"), "sbom", "--sbom-format=cyclonedx"],
-        text=True,
+        encoding="utf-8",
     )
     (OUT / "sbom-npm.cdx.json").write_text(npm_sbom_raw, encoding="utf-8")
     npm_bom = json.loads(npm_sbom_raw)

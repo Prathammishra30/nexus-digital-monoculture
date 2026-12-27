@@ -33,6 +33,13 @@ class RateLimiterBackend(ABC):
     ) -> RateLimitDecision:
         """Attempt to admit a request."""
 
+    def consume(self, **scope) -> bool:
+        """Charge one request. The gateway separately holds its concurrency slot."""
+        decision = self.enter(**scope)
+        if decision.allowed:
+            self.leave()
+        return decision.allowed
+
     @abstractmethod
     def leave(self) -> None:
         """Release an in-flight concurrency slot."""

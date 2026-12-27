@@ -16,6 +16,8 @@ from pathlib import Path
 from threading import Lock
 from typing import Any
 
+from backend.security.payloads import Payloads
+
 VERSION = 1
 DEFAULT_RETENTION_DAYS = 180
 GENESIS_HASH = "0" * 64
@@ -95,13 +97,23 @@ def _audit_digest(prev_hash: str, row: dict[str, Any]) -> str:
 class TenantStore:
     """Multi-tenant persistence with mandatory tenant scoping and tamper-evident audit chain."""
 
-    def __init__(self, path: str | Path) -> None:
+    def __init__(self, path: str | Path, *, key: bytes | None = None) -> None:
+        self.payloads = Payloads(key)
         self.path = Path(path)
         self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         self._lock = Lock()
         self._db: sqlite3.Connection | None = None
         try:
             self.migrate()
+            # Detect wrong keys or storage mode before accepting any new writes.
+            with self.transaction() as db:
+                for query in (
+                    "SELECT graph_json, tenant_id, snapshot_hash FROM tenant_snapshots LIMIT 1",
+                    "SELECT data_json, tenant_id, snapshot_hash, record_id, kind FROM tenant_records LIMIT 1",
+                ):
+                    row = db.execute(query).fetchone()
+                    if row:
+                        self.payloads.open(*row)
         except Exception:
             self.close()
             raise
@@ -160,6 +172,12 @@ class TenantStore:
         except sqlite3.Error:
             return False
 
+    def tenant_disabled(self, tenant_id: str) -> bool:
+        """Unknown tenants have no rows yet and can be provisioned by an authorized admin."""
+        with self.transaction() as db:
+            row = db.execute("SELECT status FROM tenants WHERE tenant_id=?", (tenant_id,)).fetchone()
+            return row is not None and row["status"] != "active"
+
     def register_tenant(
         self,
         tenant_id: str,
@@ -194,13 +212,14 @@ class TenantStore:
             row = db.execute("SELECT 1 FROM revoked_tokens WHERE jti=?", (jti,)).fetchone()
             return row is not None
 
-    def put_snapshot(self, tenant_id: str, snapshot_hash: str, graph_json: str) -> None:
+    def put_snapshot(self, tenant_id: str, snapshot_hash: str, graph_json: str) -> bool:
         with self.transaction() as db:
-            db.execute(
-                """INSERT OR IGNORE INTO tenant_snapshots(tenant_id, snapshot_hash, graph_json, created_at)
-                   VALUES (?, ?, ?, ?)""",
-                (tenant_id, snapshot_hash, graph_json, time.time()),
+            inserted = db.execute(
+                """INSERT INTO tenant_snapshots(tenant_id, snapshot_hash, graph_json, created_at)
+                   VALUES (?, ?, ?, ?) ON CONFLICT(tenant_id, snapshot_hash) DO NOTHING""",
+                (tenant_id, snapshot_hash, self.payloads.seal(graph_json, tenant_id, snapshot_hash), time.time()),
             )
+            return inserted.rowcount == 1
 
     def get_snapshot(self, tenant_id: str, snapshot_hash: str) -> str | None:
         with self.transaction() as db:
@@ -208,7 +227,7 @@ class TenantStore:
                 "SELECT graph_json FROM tenant_snapshots WHERE tenant_id=? AND snapshot_hash=?",
                 (tenant_id, snapshot_hash),
             ).fetchone()
-            return row["graph_json"] if row else None
+            return self.payloads.open(row["graph_json"], tenant_id, snapshot_hash) if row else None
 
     def put_record(
         self,
@@ -220,7 +239,7 @@ class TenantStore:
         data: dict[str, Any],
         *,
         ttl_days: int | None = None,
-    ) -> None:
+    ) -> bool:
         now = time.time()
         with self.transaction() as db:
             t_row = db.execute(
@@ -231,21 +250,30 @@ class TenantStore:
                 raise KeyError("Tenant not active")
             days = ttl_days if ttl_days is not None else int(t_row["retention_days"])
             expires_at = now + max(1, days) * 86400
-            db.execute(
-                """INSERT OR REPLACE INTO tenant_records(
+            inserted = db.execute(
+                """INSERT INTO tenant_records(
                        tenant_id, record_id, owner_sub, kind, snapshot_hash, data_json, created_at, expires_at
-                   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(tenant_id, record_id) DO NOTHING""",
                 (
                     tenant_id,
                     record_id,
                     owner_sub,
                     kind,
                     snapshot_hash,
-                    json.dumps(data, separators=(",", ":"), allow_nan=False),
+                    self.payloads.seal(
+                        json.dumps(data, separators=(",", ":"), allow_nan=False),
+                        tenant_id, snapshot_hash, record_id, kind,
+                    ),
                     now,
                     expires_at,
                 ),
             )
+            return inserted.rowcount == 1
+
+    def _data(self, tenant_id, row):
+        return json.loads(self.payloads.open(
+            row["data_json"], tenant_id, row["snapshot_hash"], row["record_id"], row["kind"]
+        ))
 
     def get_record(self, tenant_id: str, record_id: str) -> dict[str, Any] | None:
         with self.transaction() as db:
@@ -263,32 +291,35 @@ class TenantStore:
                 "owner_sub": row["owner_sub"],
                 "kind": row["kind"],
                 "snapshot_hash": row["snapshot_hash"],
-                "data": json.loads(row["data_json"]),
+                "data": self._data(tenant_id, row),
                 "created_at": row["created_at"],
                 "expires_at": row["expires_at"],
             }
 
-    def list_records(self, tenant_id: str, *, kind: str | None = None) -> list[dict[str, Any]]:
+    def list_records(self, tenant_id: str, *, kind: str | None = None, metadata_only: bool = False,
+                     limit: int = 100, offset: int = 0) -> list[dict[str, Any]]:
         now = time.time()
         with self.transaction() as db:
+            if not 1 <= limit <= 100 or offset < 0:
+                raise ValueError("Invalid record page")
             if kind is None:
                 rows = db.execute(
                     """SELECT record_id, kind, snapshot_hash, data_json, created_at, expires_at
-                       FROM tenant_records WHERE tenant_id=? AND expires_at>? ORDER BY created_at DESC""",
-                    (tenant_id, now),
+                       FROM tenant_records WHERE tenant_id=? AND expires_at>? ORDER BY created_at DESC, record_id LIMIT ? OFFSET ?""",
+                    (tenant_id, now, limit, offset),
                 ).fetchall()
             else:
                 rows = db.execute(
                     """SELECT record_id, kind, snapshot_hash, data_json, created_at, expires_at
-                       FROM tenant_records WHERE tenant_id=? AND kind=? AND expires_at>? ORDER BY created_at DESC""",
-                    (tenant_id, kind, now),
+                       FROM tenant_records WHERE tenant_id=? AND kind=? AND expires_at>? ORDER BY created_at DESC, record_id LIMIT ? OFFSET ?""",
+                    (tenant_id, kind, now, limit, offset),
                 ).fetchall()
             return [
                 {
                     "record_id": r["record_id"],
                     "kind": r["kind"],
                     "snapshot_hash": r["snapshot_hash"],
-                    "data": json.loads(r["data_json"]),
+                    **({} if metadata_only else {"data": self._data(tenant_id, r)}),
                     "created_at": r["created_at"],
                     "expires_at": r["expires_at"],
                 }
@@ -309,8 +340,8 @@ class TenantStore:
                 (tenant_id,),
             ).fetchall()
             recs = db.execute(
-                "SELECT record_id, kind, snapshot_hash, data_json, created_at, expires_at FROM tenant_records WHERE tenant_id=?",
-                (tenant_id,),
+                "SELECT record_id, kind, snapshot_hash, data_json, created_at, expires_at FROM tenant_records WHERE tenant_id=? AND expires_at>?",
+                (tenant_id, time.time()),
             ).fetchall()
             audits = db.execute(
                 """SELECT seq, timestamp, correlation_id, actor_hash, roles_json, mfa_verified,
@@ -324,7 +355,7 @@ class TenantStore:
                 "snapshots": [
                     {
                         "snapshot_hash": s["snapshot_hash"],
-                        "graph": json.loads(s["graph_json"]),
+                        "graph": json.loads(self.payloads.open(s["graph_json"], tenant_id, s["snapshot_hash"])),
                         "created_at": s["created_at"],
                     }
                     for s in snaps
@@ -334,7 +365,7 @@ class TenantStore:
                         "record_id": r["record_id"],
                         "kind": r["kind"],
                         "snapshot_hash": r["snapshot_hash"],
-                        "data": json.loads(r["data_json"]),
+                        "data": self._data(tenant_id, r),
                         "created_at": r["created_at"],
                         "expires_at": r["expires_at"],
                     }

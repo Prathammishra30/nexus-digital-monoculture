@@ -34,6 +34,7 @@ test("production policy links, storage, network and revocation", async ({
   expect(r?.headers()["content-security-policy"]).toContain(
     "script-src 'self'",
   );
+  expect(r?.headers()["strict-transport-security"]).toContain("max-age=31536000");
   await expect(p.locator(".canvas")).toBeVisible();
   await check();
   await p.getByText(/Network relationships/).click();
