@@ -18,7 +18,7 @@ GUIDE = {
     "frontend/src/components/Graph.tsx": ("function GraphView", "Synapse draws the register with Cytoscape. A bank links to services, then vendors and declared upstream dependencies. Select a node to inspect the path.", "api.ts → GraphView → ripple.ts"),
     "frontend/src/components/ripple.ts": ("function signals", "Ripple follows graph edges for selection and animates reported failure paths without changing the simulation.", "Graph.tsx → signals → animate"),
     "frontend/src/components/Visual.tsx": ("function Overview", "Overview lists modeled exposure and lets you trace a bank to a recorded provider.", "Workspace → Synapse → Kill Switch"),
-    "frontend/src/pages/index.tsx": ("function Home", "Home owns navigation, active sessions and cancellation of stale operations.", "api.ts → Home → view components"),
+    "frontend/src/pages/dashboard.tsx": ("function Home", "Home owns navigation, active sessions and cancellation of stale operations.", "api.ts → Home → view components"),
     "frontend/src/services/api.ts": ("class Client", "Client scopes requests to a session and checks the graph snapshot on responses.", "workspace → Client → FastAPI"),
     "frontend/src/components/Governance.tsx": ("function Reports", "Reports export a selected simulation or a separate backup comparison.", "Reports → gateway.py → local download"),
     "risk_engine/counterfactual/engine.py": ("def simulate(", "The exact simulator evaluates failed dependencies and separates unavailable services from uncertain ones.", "GraphSnapshot → simulate → dependency paths"),

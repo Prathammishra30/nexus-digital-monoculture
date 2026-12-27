@@ -3,7 +3,7 @@ import { btn, audit } from "./rehearse";
 
 test.use({ hasTouch: true });
 test("bank to dependency to evidence and mitigation", async ({ page: p }) => {
-  await p.goto("/");
+  await p.goto("/dashboard");
   const bank = p.getByLabel("Choose bank");
   await expect(bank.locator("option")).toHaveCount(25);
   await bank.selectOption({ label: "Bank 02" });
@@ -28,7 +28,7 @@ for (const mode of ["dark", "light"] as const) {
       test.setTimeout(60000);
       p.setDefaultTimeout(5000);
       await p.emulateMedia({ colorScheme: mode });
-      await p.goto("/");
+      await p.goto("/dashboard");
       await expect(p.locator("html")).toHaveAttribute("data-theme", mode);
       await expect(p.locator(".canvas")).toHaveAttribute("data-count", "90");
       await btn(p, "Toggle navigation").click();
@@ -98,7 +98,7 @@ test("Nexus AI resolves tools, refuses secrets, validates evidence and exports",
   p.setDefaultTimeout(8000);
   const errors: string[] = [];
   p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto("/");
+  await p.goto("/dashboard");
   await expect(p.locator(".canvas")).toHaveAttribute("data-count", "90");
   const desk = p.getByRole("dialog", { name: "Nexus AI" });
   const field = p.getByLabel("Nexus command");
@@ -151,7 +151,7 @@ test("Nexus AI resolves tools, refuses secrets, validates evidence and exports",
 test("agent carries selection through tools, verifies evidence and follows up offline", async ({
   page: p,
 }) => {
-  await p.goto("/");
+  await p.goto("/dashboard");
   await expect(p.locator(".canvas")).toHaveAttribute("data-count", "90");
   const ask = async (q: string) => {
     await btn(p, "Nexus AI").click();
@@ -182,7 +182,7 @@ test("agent carries selection through tools, verifies evidence and follows up of
 test("stop cancels work, retry replans with checked evidence, session memory stays local", async ({
   page: p,
 }) => {
-  await p.goto("/");
+  await p.goto("/dashboard");
   await expect(p.locator(".canvas")).toHaveAttribute("data-count", "90");
   let n = 0;
   await p.route("**/intelligence/chat", async (route) => {
@@ -227,7 +227,7 @@ test("stop cancels work, retry replans with checked evidence, session memory sta
 test("bank tools, approvals, safe findings and offline planning", async ({
   page: p,
 }) => {
-  await p.goto("/");
+  await p.goto("/dashboard");
   await expect(p.locator(".canvas")).toHaveAttribute("data-count", "90");
   const ask = async (q: string) => {
     const box = p.getByLabel("Nexus command");
@@ -253,7 +253,7 @@ test("bank tools, approvals, safe findings and offline planning", async ({
 test("agent uses real graph controls, checks results, and leaves deletion to confirmation", async ({
   page: p,
 }) => {
-  await p.goto("/");
+  await p.goto("/dashboard");
   await expect(p.locator(".canvas")).toHaveAttribute("data-count", "90");
   const ask = async (q: string) => {
     await btn(p, "Nexus AI").click();
@@ -266,10 +266,10 @@ test("agent uses real graph controls, checks results, and leaves deletion to con
   await ask("now show that one");
   await expect(p.locator(".inspector")).toContainText("CBS Provider A");
   await ask("focus neighborhood");
-  await expect(btn(p, "Focus neighborhood")).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  // The AI suggestion with the same name can still be visible mid-action.
+  await expect(
+    p.locator("main").getByRole("button", { name: "Focus neighborhood", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await ask("sort providers by impact");
   await expect(p.locator(".inventory th").last()).toHaveAttribute(
     "aria-sort",

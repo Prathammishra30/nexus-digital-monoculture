@@ -212,8 +212,8 @@ export function useNavigationMotion(index: number, step: number) {
     if (!node) return;
     const animation = node.animate(
       [
-        { translate: (delta > 0 ? "16px" : "-16px") + " 0", opacity: 0.86 },
-        { translate: "0 0", opacity: 1 },
+        { translate: (delta > 0 ? "16px" : "-16px") + " 0" },
+        { translate: "0 0" },
       ],
       { duration: 200, easing: "ease-out" },
     );

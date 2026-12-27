@@ -98,7 +98,7 @@ export default function Policy({ slug }: { slug: string }) {
         Skip navigation
       </a>
       <main id="policy" className="policy">
-        <a href="/#Overview">NEXUS · Return to Overview</a>
+        <a href="/dashboard#Overview">NEXUS · Return to Overview</a>
         <p className="orange">Synthetic demo · Draft 1 · 19 December 2026</p>
         <h1>{title}</h1>
         <p>Effective date pending owner and legal approval.</p>

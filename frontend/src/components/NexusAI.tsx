@@ -150,6 +150,14 @@ export function NexusAI({
     if (!prefix) field.current?.select();
   }
   useEffect(() => {
+    if (w && new URLSearchParams(location.search).get("assistant") === "open") {
+      const url = new URL(location.href);
+      url.searchParams.delete("assistant");
+      window.history.replaceState(window.history.state, "", url);
+      open();
+    }
+  }, [w]);
+  useEffect(() => {
     let prefix = "";
     function key(e: KeyboardEvent) {
       if (e.isComposing || e.defaultPrevented || e.altKey) return;

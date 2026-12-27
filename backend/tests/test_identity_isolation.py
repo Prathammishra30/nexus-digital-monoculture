@@ -164,6 +164,16 @@ def test_institutional_api_rbac_mfa_revocation_and_tenant_isolation(tmp_path):
         )
         assert rec.status_code == 201
 
+        # Confirm that the owning tenant can read the same record.
+        viewer = {"Authorization": f"Bearer {bank_a_viewer}"}
+        identity = client.get("/api/v1/institutional/me", headers=viewer)
+        assert identity.status_code == 200 and identity.json()["tenant_id"] == "bank-alpha"
+        records = client.get("/api/v1/institutional/records", headers=viewer)
+        assert records.status_code == 200
+        assert [row["record_id"] for row in records.json()["records"]] == ["sim-secret-a"]
+        detail = client.get("/api/v1/institutional/records/sim-secret-a", headers=viewer)
+        assert detail.status_code == 200 and detail.json()["record_id"] == "sim-secret-a"
+
         # Bank B cannot read Bank A's record (404 without existence leak)
         assert client.get(
             "/api/v1/institutional/records/sim-secret-a",

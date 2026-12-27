@@ -288,7 +288,7 @@ export async function perform(a: Action, r: Runtime): Promise<Outcome> {
       s.throwIfAborted();
       el.click();
       if (a.control === "trace_dependency")
-        return { view: "Synapse", text: "Traced the dashboard dependency." };
+        return { view: "Overview", text: "Traced the dashboard dependency." };
       return { view, text: label + " requested." };
     }
     case "theme":

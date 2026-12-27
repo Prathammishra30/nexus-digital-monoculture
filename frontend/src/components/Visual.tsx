@@ -1,8 +1,14 @@
+import { NodeDetails, NodeTable, NetworkKey, kind } from "./NetworkDetails";
+import { Horizon } from "./NetworkArt";
 import { Review, type ReviewState } from "./Review";
 import { MagneticLabel } from "./Motion";
 import dynamic from "next/dynamic";
 import { useState, useEffect, useMemo } from "react";
 import {
+  GitFork,
+  ArrowRight,
+  MapPin,
+  Server,
   Landmark,
   Layers,
   Box,
@@ -62,16 +68,19 @@ export function Legend({ impact = false }: { impact?: boolean }) {
 }
 export function Title({
   text,
+  label,
   info,
   children,
 }: {
   text: string;
+  label?: string;
   info: string;
   children?: React.ReactNode;
 }) {
   return (
-    <header>
+    <header className={label ? "obsTitle" : undefined}>
       <div>
+        {label && <div className="obsLabel">{label}</div>}
         <h1>{text}</h1>
         <p>{info}</p>
       </div>
@@ -109,6 +118,7 @@ export function EvidenceList({ items }: { items: Evidence[] }) {
 }
 export type Go = (page: string) => void;
 export function Overview({
+  simulate,
   guided,
   w,
   go,
@@ -117,6 +127,7 @@ export function Overview({
   review,
   saveReview,
 }: {
+  simulate: (id: string) => void;
   guided?: boolean;
   review?: ReviewState;
   saveReview: (x: ReviewState) => void;
@@ -188,27 +199,80 @@ export function Overview({
     .slice(0, 5);
   const [selected, inspect] = useState("");
   const [pulse, replay] = useState(0);
+  const [query, search] = useState(""),
+    [type, filter] = useState(""),
+    [table, showTable] = useState(false),
+    [hover, preview] = useState(""),
+    [trail, trace] = useState<string[]>([]),
+    [reset, rebuild] = useState(0);
+  const matches = useMemo(
+    () =>
+      g.nodes.filter(
+        (n) =>
+          (!type || n.entity_type === type) &&
+          nameOf(g, n.node_id)
+            .toLowerCase()
+            .includes(query.trim().toLowerCase()),
+      ),
+    [g, type, query],
+  );
+  const visible = useMemo(() => matches.map((n) => n.node_id), [matches]);
+  const active = hover || selected;
+  function clear() {
+    preview("");
+    trace([]);
+    inspect("");
+  }
+  function resetView() {
+    clear();
+    search("");
+    filter("");
+    rebuild((i) => i + 1);
+  }
+  function showPath() {
+    if (!path) return;
+    resetView();
+    showTable(false);
+    activate(path.target_id);
+    trace([bank, path.source_id, path.target_id]);
+    requestAnimationFrame(() => {
+      const section = document.getElementById("overview-network");
+      section?.focus({ preventScroll: true });
+      section?.scrollIntoView({ block: "start", behavior: "instant" });
+    });
+  }
   const banks = g.nodes.filter((n) => n.entity_type === "institution");
   const [bank, chooseBank] = useState(banks[0]?.node_id || "");
   const [route, chooseRoute] = useState("");
-  const services = g.edges.filter(
-    (e) => e.source_id === bank && e.relationship_type === "OFFERS_SERVICE",
-  );
-  const paths = services.flatMap((service) =>
-    g.edges.filter(
-      (e) =>
-        e.source_id === service.target_id &&
-        g.nodes.some(
-          (n) => n.node_id === e.target_id && n.entity_type === "vendor",
+  function routesFor(bankId: string) {
+    return g.edges
+      .filter(
+        (e) =>
+          e.source_id === bankId && e.relationship_type === "OFFERS_SERVICE",
+      )
+      .flatMap((service) =>
+        g.edges.filter(
+          (edge) =>
+            edge.source_id === service.target_id &&
+            g.nodes.some(
+              (n) => n.node_id === edge.target_id && n.entity_type === "vendor",
+            ),
         ),
-    ),
-  );
+      );
+  }
+  const paths = routesFor(bank);
   const path =
     paths.find((e) => e.edge_id === route) ||
     paths.find((e) => e.target_id === w.target) ||
     paths[0];
   const lead = s.spofs.find((item) => item.dependency_id === path?.target_id);
   function activate(id: string) {
+    clear();
+    if (!id) return;
+    if (!visible.includes(id)) {
+      search("");
+      filter("");
+    }
     inspect(id);
     pick(id);
     replay((i) => i + 1);
@@ -216,6 +280,10 @@ export function Overview({
   return (
     <>
       <div className="mission">
+        <div className="missionSky" aria-hidden="true">
+          <Horizon />
+        </div>
+        <div className="obsLabel">Overview</div>
         {guided && top.length ? (
           <>
             <h1>
@@ -230,6 +298,11 @@ export function Overview({
         ) : (
           <>
             <h1>Which single vendor can switch off your bank?</h1>
+            <p>
+              {path
+                ? "Choose a bank and service to trace their shared dependencies."
+                : "No direct vendor recorded for this bank."}
+            </p>
             <header className="lead">
               <div className="exposure" aria-live="polite">
                 <div className="eyeline">
@@ -255,24 +328,12 @@ export function Overview({
                     value={bank}
                     onChange={(e) => {
                       const nextBank = e.target.value;
-                      const options = g.edges.filter(
-                        (edge) =>
-                          g.edges.some(
-                            (link) =>
-                              link.source_id === nextBank &&
-                              link.target_id === edge.source_id &&
-                              link.relationship_type === "OFFERS_SERVICE",
-                          ) &&
-                          g.nodes.some(
-                            (n) =>
-                              n.node_id === edge.target_id &&
-                              n.entity_type === "vendor",
-                          ),
-                      );
+                      const options = routesFor(nextBank);
                       const chosen =
                         options.find((x) => x.target_id === w.target) ||
                         options[0];
                       if (chosen) pick(chosen.target_id);
+                      clear();
                       chooseBank(nextBank);
                       chooseRoute("");
                     }}
@@ -294,6 +355,7 @@ export function Overview({
                         (x) => x.edge_id === e.target.value,
                       );
                       if (route) pick(route.target_id);
+                      clear();
                       chooseRoute(e.target.value);
                     }}
                   >
@@ -306,29 +368,17 @@ export function Overview({
                   </select>
                 </label>
               </div>
-              <button
-                className="primary"
-                disabled={!path}
-                onClick={() => {
-                  pick(path.target_id);
-                  go("Synapse");
-                }}
-              >
+              <button className="primary" disabled={!path} onClick={showPath}>
                 <MagneticLabel>
                   <Unplug />
                   Trace dependency
                 </MagneticLabel>
               </button>
             </header>
-            <p>
-              {path
-                ? "Trace the provider, simulate its failure and inspect the evidence. Compare backups in a separate example."
-                : "No direct vendor recorded for this bank."}
-            </p>
           </>
         )}
       </div>
-      <div className="stats">
+      <div className="stats" role="group" aria-label="Register totals">
         {stats.map(({ title, value, icon: Icon, tone, sub }) => (
           <section key={title}>
             <div className={"icon " + tone}>
@@ -343,31 +393,112 @@ export function Overview({
         ))}
       </div>
       <div className="overview">
-        <section className="graphPanel">
+        <section
+          className="graphPanel"
+          id="overview-network"
+          aria-label="Dependency network"
+          tabIndex={-1}
+        >
           <div className="panelHead">
             <h2>
               <Network />
               Dependency network
             </h2>
+            <button className="link" onClick={() => showTable(!table)}>
+              {table ? "View as graph" : "View as table"}
+            </button>
             <button className="link" onClick={() => go("Synapse")}>
               Explore graph
               <ArrowUpRight />
             </button>
           </div>
-          <GraphView
-            graph={g}
-            selected={selected}
-            replay={pulse}
-            onSelect={activate}
-          />
-          <div className="foot">
-            <Legend />
-            <small>
-              {g.nodes.length} nodes · {g.edges.length} links
-            </small>
+          <div className="netTools">
+            <input
+              type="search"
+              aria-label="Search network"
+              placeholder="Search network…"
+              value={query}
+              onChange={(e) => {
+                clear();
+                search(e.target.value);
+              }}
+            />
+            <select
+              aria-label="Filter node type"
+              value={type}
+              onChange={(e) => {
+                clear();
+                filter(e.target.value);
+              }}
+            >
+              <option value="">All types</option>
+              {[...new Set(g.nodes.map((n) => n.entity_type))].map((t) => (
+                <option key={t} value={t}>
+                  {kind(t)}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Inspect network node"
+              value={selected}
+              onChange={(e) => activate(e.target.value)}
+            >
+              <option value="">{matches.length} nodes</option>
+              {matches.map((n) => (
+                <option key={n.node_id} value={n.node_id}>
+                  {nameOf(g, n.node_id)}
+                </option>
+              ))}
+            </select>
+            <button onClick={resetView}>
+              <RotateCcw />
+              Reset
+            </button>
           </div>
+          {!matches.length ? (
+            <p className="empty" role="status">
+              No matching nodes. Try a different name or reset the filters.
+            </p>
+          ) : table ? (
+            <NodeTable w={w} nodes={matches} choose={activate} />
+          ) : (
+            <GraphView
+              key={reset}
+              graph={g}
+              selected={selected}
+              replay={pulse}
+              onSelect={activate}
+              explorer={{ visible, trail, hover, preview }}
+            />
+          )}
+          {selected && (
+            <button
+              className="jumpNode"
+              onClick={() => document.getElementById("node-details")?.focus()}
+            >
+              Inspect {nameOf(g, selected)} →
+            </button>
+          )}
+          <NetworkKey graph={g} />
+          <small className="netHint">
+            {g.nodes.length} nodes · {g.edges.length} links · Drag to move ·
+            Scroll to zoom · Arrow keys to pan
+          </small>
         </section>
         <div className="rail">
+          {active && (
+            <NodeDetails
+              id={active}
+              w={w}
+              trace={active === selected ? trail : []}
+              choose={activate}
+              simulate={simulate}
+              configure={(id) => {
+                pick(id);
+                go("Kill Switch");
+              }}
+            />
+          )}
           <section className="grow">
             <div className="panelHead">
               <h2>Top dependencies</h2>
@@ -576,8 +707,9 @@ export function Synapse({
   return (
     <>
       <Title
-        text="Synapse · Dependency graph"
-        info="Trace a service to its providers. Select a node to see direct links in bold and longer paths in thin lines."
+        label="Synapse"
+        text="Explore the dependency graph"
+        info="Select a node to highlight its direct connections and trace longer paths."
       >
         <button
           className="primary"
@@ -636,7 +768,7 @@ export function Synapse({
             bump((n) => n + 1);
           }}
         >
-          Reset view
+          <RotateCcw /> Reset view
         </button>
         {!targets(g).some((n) => n.node_id === id) && (
           <small>Select a vendor or region to simulate.</small>
@@ -645,10 +777,15 @@ export function Synapse({
       <div className="split">
         <section className="graphPanel large">
           <div className="panelHead">
+            <h2>
+              <Network />
+              Network
+            </h2>
             <Legend />
           </div>
           <GraphView
             key={version}
+            adaptiveLabels
             graph={g}
             selected={id}
             filter={filter}
@@ -764,8 +901,9 @@ export function Kill({
   return (
     <>
       <Title
-        text="Kill Switch · Outage simulation"
-        info="Hypothetical outage · the active register stays unchanged."
+        label="Kill Switch"
+        text="Simulate an outage"
+        info="Choose a vendor or region to see which banks and services would be affected."
       />
       <div className="tools">
         <label>
@@ -811,29 +949,6 @@ export function Kill({
           <Unplug />
           Run simulation
         </button>
-        {r && (
-          <>
-            <button disabled={step >= end} onClick={() => pause(!paused)}>
-              {paused ? <Play /> : <Pause />}
-              {paused ? "Resume" : "Pause"}
-            </button>
-            <button
-              onClick={() => {
-                again((k) => k + 1);
-                setStep(
-                  window.matchMedia("(prefers-reduced-motion: reduce)").matches
-                    ? end
-                    : 0,
-                );
-                pause(false);
-              }}
-            >
-              <RotateCcw />
-              Replay
-            </button>
-            <button onClick={reset}>Reset</button>
-          </>
-        )}
       </div>
       {r && <Impact data={r} />}
       <div className="split">
@@ -846,10 +961,35 @@ export function Kill({
                 {step === end ? "Complete" : paused ? "Paused" : "Replaying"}
               </small>
             )}
-            <Legend impact={!!r} />
+            {!r && <Legend />}
+            {r && (
+              <div className="playback">
+                <button disabled={step >= end} onClick={() => pause(!paused)}>
+                  {paused ? <Play /> : <Pause />}
+                  {paused ? "Resume" : "Pause"}
+                </button>
+                <button
+                  onClick={() => {
+                    again((k) => k + 1);
+                    setStep(
+                      window.matchMedia("(prefers-reduced-motion: reduce)")
+                        .matches
+                        ? end
+                        : 0,
+                    );
+                    pause(false);
+                  }}
+                >
+                  <RotateCcw />
+                  Replay
+                </button>
+                <button onClick={reset}>Reset</button>
+              </div>
+            )}
           </div>
           <GraphView
             graph={g}
+            adaptiveLabels
             selected={id}
             result={r}
             step={step}
@@ -866,6 +1006,7 @@ export function Kill({
             }
           />
           <div className="foot">
+            {r && <Legend impact />}
             <small>
               {r
                 ? "Illustrative propagation · " +
@@ -1002,27 +1143,38 @@ export function Backup({
   return (
     <>
       <Title
-        text="Mitigation comparison"
-        info="Separate synthetic UPI fixture · complete-v2. Compare a shared region with an independent backup."
+        label="Mitigation"
+        text="Compare backup providers"
+        info="Test whether a backup can keep UPI running when a shared region fails."
       >
         <button className="primary" disabled={busy} onClick={run}>
-          Test independent backup
+          <GitFork /> Test independent backup
         </button>
       </Title>
-      <div className="notice">
+      <div className="notice fixtureNote">
         <Info />
-        This controlled comparison uses a separate snapshot. It does not change
-        or predict outcomes for your register.
+        <div>
+          <b>Separate synthetic UPI example · complete-v2</b>
+          <span>
+            This comparison does not change or predict outcomes for your
+            register.
+          </span>
+        </div>
       </div>
       {pair && m ? (
         <>
-          <div className="split equal">
+          <div className="split equal backupResults">
             <section>
               <Tag tone="red">Correlated backup</Tag>
               <h2>Both providers share a region</h2>
               {[m.common.primary_path, m.common.backup_path].map((path) => (
                 <p className="path" key={path.node_ids.join()}>
-                  {path.node_ids.map((id) => nameOf(m.graph, id)).join(" → ")}
+                  {path.node_ids.map((id, i) => (
+                    <span key={id}>
+                      {i === 0 ? <Server /> : <ArrowRight />}
+                      {nameOf(m.graph, id)}
+                    </span>
+                  ))}
                 </p>
               ))}
               <p>
@@ -1046,10 +1198,13 @@ export function Backup({
                     : "No verified improvement"}
               </Tag>
               <h2>Hypothetical independent provider</h2>
-              <h2 className="green">
-                Weighted impact {pair.baseline.criticality_weighted_impact} →{" "}
-                {pair.modified.criticality_weighted_impact}
-              </h2>
+              <div className="impactChange">
+                Weighted impact{" "}
+                <b>
+                  {pair.baseline.criticality_weighted_impact} &rarr;{" "}
+                  {pair.modified.criticality_weighted_impact}
+                </b>
+              </div>
               <p>
                 {pair.impact_reduction} points removed ·{" "}
                 {pair.restored_service_ids.length}{" "}
@@ -1077,6 +1232,7 @@ export function Backup({
                 <h2>Before · common failure</h2>
               </div>
               <GraphView
+                adaptiveLabels
                 graph={m.graph}
                 result={pair.baseline}
                 selected={m.common.shared_upstream_dependency_id}
@@ -1100,6 +1256,7 @@ export function Backup({
                   </button>
                 </div>
                 <GraphView
+                  adaptiveLabels
                   graph={modified}
                   selected={service}
                   recovery="vendor:independent"
@@ -1125,6 +1282,7 @@ export function Backup({
                 <Tag>complete-v2</Tag>
               </div>
               <GraphView
+                adaptiveLabels
                 graph={m.graph}
                 selected={inspected}
                 onSelect={inspect}
@@ -1164,12 +1322,41 @@ export function Backup({
           </div>
         </>
       ) : (
-        <section>
-          <h2>Would a second provider keep UPI running?</h2>
-          <p>
-            Test two ready providers hosted in one region against a hypothetical
-            third provider outside it.
-          </p>
+        <section className="backupIntro">
+          <div>
+            <div className="obsLabel">Scenario setup</div>
+            <h2>Two providers, one shared region</h2>
+            <p>
+              Both ready providers depend on the same region. Test a third
+              provider hosted elsewhere and compare the modeled impact.
+            </p>
+          </div>
+          <div
+            className="backupMap"
+            aria-label="Example hosting arrangements"
+            role="group"
+          >
+            <span>
+              <Server />
+              Primary
+            </span>
+            <span>
+              <Server />
+              Backup
+            </span>
+            <span>
+              <MapPin />
+              Shared region
+            </span>
+            <span>
+              <Server />
+              Proposed
+            </span>
+            <span>
+              <MapPin />
+              Other region
+            </span>
+          </div>
         </section>
       )}
     </>

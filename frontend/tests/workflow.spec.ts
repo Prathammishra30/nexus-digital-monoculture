@@ -57,7 +57,7 @@ test("register, actual propagation, mitigation and report", async ({
   p.on("request", (r) => {
     if (r.url().endsWith("/simulate/kill")) calls++;
   });
-  await p.goto("/");
+  await p.goto("/dashboard");
   await expect(graph(p)).toBeVisible();
   console.log(
     "Navigation load ms, graph visible ms, JS heap bytes",
@@ -178,7 +178,7 @@ test("register, actual propagation, mitigation and report", async ({
 test("Cortex and Aegis, recorded Mirror experiment, Oracle research", async ({
   page: p,
 }) => {
-  await p.goto("/");
+  await p.goto("/dashboard");
   await expect(graph(p)).toBeVisible();
   await nav(p, "Cortex");
   await btn(p, "Shared TSP outage").click();
@@ -224,7 +224,7 @@ test("guided transitions, reduced motion, reset and laptop width", async ({
 }) => {
   await p.setViewportSize({ width: 1366, height: 768 });
   await p.emulateMedia({ reducedMotion: "reduce" });
-  await p.goto("/");
+  await p.goto("/dashboard");
   await expect(graph(p)).toBeVisible();
   await btn(p, "Demo Mode").click();
   await expect(p.locator(".guide")).toBeVisible();
@@ -319,7 +319,7 @@ test("upload limits, untrusted text and per-session isolation", async ({
   await expect(p.getByText(vendor, { exact: true })).toBeVisible();
   expect(await p.locator("main script").count()).toBe(0);
   const other = await context.newPage();
-  await other.goto("/");
+  await other.goto("/dashboard");
   await expect(graph(other)).toBeVisible();
   await nav(other, "Data Sources");
   await expect(other.locator("main")).not.toContainText(vendor);
@@ -374,7 +374,7 @@ test("disconnect, malformed payload, missing benchmark and recovery", async ({
     (r) => new URL(r.url()).pathname === "/api/v1/sessions",
   );
   await p.route("**/sessions?*", (r) => r.abort(), { times: 1 });
-  await p.goto("/");
+  await p.goto("/dashboard");
   await expect(p.locator("main")).toContainText("Backend unavailable");
   expect((await failed).failure()?.errorText).toBeTruthy();
   const engine = test.info().project.use.browserName;

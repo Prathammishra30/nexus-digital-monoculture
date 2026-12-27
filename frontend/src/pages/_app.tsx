@@ -1,9 +1,12 @@
 import type { AppProps } from "next/app";
 import { Component, ReactNode } from "react";
 import "@fontsource-variable/inter/index.css";
+import "../tokens.css";
 import "../styles.css";
 import "../interactions.css";
 import "../submission.css";
+import "../overview.css";
+import "../observatory.css";
 class Boundary extends Component<{ children: ReactNode }> {
   state = { failed: false };
   static getDerivedStateFromError() {

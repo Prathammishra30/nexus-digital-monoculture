@@ -1,0 +1,61 @@
+:root {
+  --body: 1rem;
+  --section: 1.25rem;
+  --headline: clamp(1.875rem, 2.55vw, 2.5rem);
+  --s4: 4px;
+  --s8: 8px;
+  --s12: 12px;
+  --s16: 16px;
+  --s20: 20px;
+  --s24: 24px;
+  --s28: 28px;
+  --s32: 32px;
+  --s40: 40px;
+  --s48: 48px;
+  --s56: 56px;
+  --s64: 64px;
+  --s80: 80px;
+  --s96: 96px;
+  color-scheme: dark;
+  /* Bright brand artwork and accessible text / action colours are separate. */
+  --brand: #0a8cff;
+  --accent: light-dark(#005ebb, #87c6ff);
+  --accent-soft: light-dark(#eaf4ff, #203e5b);
+  --action: light-dark(#0462c5, #82c4ff);
+  --action-hover: light-dark(#005bb9, #a8d7ff);
+  --on-action: light-dark(#fff, #101e2d);
+  --bg: light-dark(#fff, #1f252d);
+  --panel: light-dark(#fff, #2d353f);
+  --chrome: light-dark(#f8fafd, #222a33);
+  --field: light-dark(#fff, #252d37);
+  --hover: light-dark(#eff5fb, #374453);
+  --edge: light-dark(#dce3eb, #44505e);
+  --input-edge: light-dark(#8391a1, #8594a5);
+  --muted: light-dark(#536171, #becad8);
+  --fg: light-dark(#151c26, #f6f9fc);
+  --cyan: var(--accent);
+  --purple: light-dark(#515483, #cacafa);
+  --green: light-dark(#087042, #66e0ae);
+  --red: light-dark(#ac2036, #ff93a0);
+  --orange: light-dark(#924900, #ffc16b);
+  --blue: var(--accent);
+  --radius: 10px;
+  --shadow: 0 2px 5px rgb(15 40 73 / 4%), 0 8px 28px rgb(15 40 73 / 5%);
+  --motion: 160ms;
+  --gap: var(--s24);
+  --pad: var(--s24);
+}
+
+@media screen {
+  html[data-theme="light"] {
+    color-scheme: light;
+  }
+  html[data-theme="dark"] {
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    html:not([data-theme]) {
+      color-scheme: light;
+    }
+  }
+}

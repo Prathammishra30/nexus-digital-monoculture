@@ -1,0 +1,462 @@
+/* Overview explorer and active register controls */
+.top .context {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px 10px;
+  min-width: 0;
+}
+.top .context .hash,
+.top .context .dataset,
+.top .context .originBadge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  order: 0;
+}
+.top .context .hash {
+  font-size: 0.875rem;
+  padding: 6px 9px;
+  color: var(--fg);
+}
+.top .context .dataset {
+  padding: 6px;
+}
+.top .context .originBadge {
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.registerInfo {
+  margin: auto;
+  width: min(520px, 94vw);
+  max-height: 88dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  color: var(--fg);
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  padding: 22px;
+  text-align: left;
+}
+.registerInfo h3 {
+  margin: 18px 0 6px;
+}
+.registerInfo p,
+.nodeCard p {
+  margin: 8px 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.registerInfo code {
+  display: block;
+  white-space: normal;
+  word-break: break-all;
+  user-select: all;
+  margin: 10px 0;
+}
+.registerInfo button,
+.overview button,
+.overview select,
+.overview input,
+.nodeCard summary {
+  min-height: 44px;
+}
+.registerInfo [role="status"] {
+  display: block;
+  color: var(--cyan);
+}
+.overview {
+  align-items: start;
+  grid-template-columns: minmax(0, 2.25fr) minmax(328px, 1fr);
+}
+.overview:fullscreen {
+  background: var(--bg);
+  padding: 16px;
+  overflow: auto;
+  height: 100dvh;
+  align-content: start;
+}
+#overview-network {
+  scroll-margin-top: 0;
+  min-width: 0;
+  container-type: inline-size;
+}
+#overview-network:focus-visible,
+.overview :focus-visible,
+.registerInfo :focus-visible {
+  outline: 3px solid var(--cyan);
+  outline-offset: -3px;
+}
+#overview-network .panelHead {
+  padding: 6px 16px;
+  gap: 4px 12px;
+}
+#overview-network h2 {
+  margin-right: auto;
+}
+.netTools {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.1fr) minmax(0, 0.92fr) minmax(0, 1.35fr)
+    auto;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--edge);
+}
+.netTools > * {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+.netTools input,
+.netTools select {
+  color: var(--fg);
+  background: var(--bg);
+  padding: 6px 10px;
+}
+.overview .graph {
+  height: clamp(440px, 63cqw, 740px);
+  flex: none;
+  min-height: 0;
+}
+.overview:fullscreen .graph {
+  height: max(410px, calc(100dvh - 302px));
+}
+.overview .canvas,
+.overview .ripple,
+.nodeLabels {
+  inset: 0 0 60px;
+  height: calc(100% - 60px);
+}
+.nodeLabels {
+  position: absolute;
+  pointer-events: none;
+  overflow: hidden;
+}
+.nodeLabels span {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  background: var(--chrome);
+  color: var(--fg);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 1px 4px;
+  line-height: 16px;
+  border-radius: 4px;
+}
+.nodeLabels .quiet {
+  color: var(--muted);
+}
+.overview .canvas {
+  cursor: grab;
+}
+.overview .canvas:active {
+  cursor: grabbing;
+}
+.overview .controls {
+  bottom: 8px;
+  gap: 5px;
+  right: 12px;
+}
+.overview .controls button {
+  min-width: 44px;
+  justify-content: center;
+}
+.fitText {
+  font-size: 14px;
+}
+.netKey {
+  padding: 12px 16px 6px;
+  display: flex;
+  gap: 8px 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--edge);
+  font-size: 0.84rem;
+}
+.netKey span {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.netKey i {
+  width: 13px;
+  height: 13px;
+  background: #36d9ef;
+  border: 1px solid #20415b;
+  border-radius: 50%;
+}
+.netKey .institution {
+  background: #af98ff;
+  border-radius: 3px;
+}
+.netKey .service {
+  background: #579bff;
+  width: 10px;
+  height: 10px;
+}
+.netKey .vendor {
+  outline: 1px solid light-dark(#0a6479, #36d9ef);
+  outline-offset: 1px;
+}
+.netKey .sub_vendor {
+  background: #f5b963;
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+  border-radius: 0;
+}
+.netKey .region {
+  transform: rotate(45deg);
+  background: #42d2a4;
+  border-radius: 0;
+  width: 11px;
+  height: 11px;
+}
+.netKey :is(.offers, .required, .uncertain, .alternative, .direct, .traced) {
+  height: 0;
+  width: 22px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  border-top: 2px solid light-dark(#406886, #609fba);
+}
+.netKey .offers {
+  border-color: light-dark(#4a4194, #938cdd);
+}
+.netKey .uncertain {
+  border-top: 2px dashed light-dark(#874400, #e4b566);
+}
+.netKey .alternative {
+  border-top: 3px dotted light-dark(#4b3d8f, #a78bfa);
+}
+.netKey .direct {
+  border-top: 4px solid var(--accent);
+}
+.netKey .traced {
+  border-top: 6px solid light-dark(#994800, #ffca65);
+}
+.netHint {
+  padding: 6px 16px 14px;
+  color: var(--muted);
+}
+.nodeCard {
+  width: 100%;
+  min-width: 0;
+}
+.nodeCard .row {
+  justify-content: space-between;
+}
+.nodeCard .plain {
+  min-width: 44px;
+  justify-content: center;
+}
+.nodeCard .pathReadout {
+  border-left: 3px solid var(--cyan);
+  padding-left: 10px;
+  color: var(--fg);
+}
+.affectedList {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(78px, 1fr));
+  gap: 6px;
+  padding: 0;
+  margin: 12px 0;
+  max-height: 200px;
+  overflow: auto;
+}
+.affectedList li {
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  padding: 5px;
+  text-align: center;
+  font-size: 0.875rem;
+}
+.runChoices {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+.runChoices button {
+  justify-content: center;
+  white-space: normal;
+}
+.nodeCard details button {
+  display: flex;
+  white-space: normal;
+  text-align: left;
+}
+.netTable {
+  overflow: auto;
+  max-height: 62vh;
+}
+.netTable :is(th, td, button) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.netTable small {
+  display: block;
+}
+.netTable table {
+  width: 100%;
+  table-layout: fixed;
+}
+.netTable :is(th, td) {
+  padding: 8px;
+}
+@container (max-width:620px) {
+  .netTools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .overview .graph {
+    height: 390px;
+  }
+  .fitText {
+    display: none;
+  }
+}
+@container (max-width:370px) {
+  #overview-network .panelHead h2 {
+    width: 100%;
+  }
+  .overview .controls {
+    left: 4px;
+    right: 4px;
+    justify-content: center;
+    gap: 2px;
+  }
+  .overview .controls button {
+    min-width: 36px;
+    min-height: 40px;
+    padding: 5px;
+  }
+  .netTools {
+    padding: 8px;
+  }
+  .netTable :is(th, td) {
+    padding: 4px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 1120px) {
+  .overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 750px) {
+  .top .context .hash,
+  .top .context .dataset,
+  .top .context .originBadge {
+    font-size: 0.78rem;
+    padding: 4px 6px;
+  }
+  .top .context {
+    gap: 4px;
+    justify-content: flex-start;
+  }
+  .top .context .dataset svg,
+  .top .context .hash svg {
+    display: none;
+  }
+  .top .context .originBadge {
+    order: 0;
+  }
+
+  .overview:fullscreen {
+    padding: 6px;
+  }
+}
+
+.netKey .service {
+  border-radius: 0;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  background: light-dark(#215cbd, #579bff);
+  width: 14px;
+  height: 14px;
+}
+@media (max-width: 690px) {
+  .top .context .dataset,
+  .top .context .hash,
+  .top .context .originBadge {
+    order: 2;
+  }
+  .top .context .demo {
+    order: 1;
+  }
+  .top .context .alerts {
+    order: 0;
+  }
+  .top .navToggle {
+    align-self: flex-start;
+    min-width: 44px;
+  }
+  .top .context .dataset {
+    font-size: 12px;
+  }
+  .overview .controls .gesture[aria-pressed="true"] {
+    font-size: 12px;
+  }
+  .overview .graph[data-touch="true"] .canvas * {
+    touch-action: none !important;
+  }
+  .overview .rail .nodeCard {
+    scroll-margin-top: 142px;
+  }
+}
+
+@media (max-width: 690px) {
+  .top .context .demo {
+    font-size: 13px;
+    padding-inline: 7px;
+  }
+  .top .context .demo svg {
+    display: none;
+  }
+  .top .context .nexusLaunch {
+    font-size: 14px;
+  }
+  .top .context .nexusLaunch .nexusMark {
+    width: 20px;
+  }
+}
+@media (max-width: 370px) {
+  .top .context .nexusLaunch .nexusMark {
+    display: none;
+  }
+  .top .context .dataset,
+  .top .context .originBadge,
+  .top .context .hash {
+    padding-inline: 2px;
+    font-size: 11px;
+  }
+  .top .context .demo {
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+  .top .context {
+    gap: 3px;
+  }
+}
+
+.overview .jumpNode {
+  display: none;
+}
+@media (max-width: 1120px) {
+  .overview .jumpNode {
+    display: flex;
+    margin: 0 12px 10px;
+    justify-content: center;
+    color: var(--cyan);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+.overview .controls .gesture[aria-pressed="true"] svg {
+  display: block;
+}
+.overview .controls .gesture[aria-pressed="true"] {
+  border: 2px solid var(--cyan);
+}

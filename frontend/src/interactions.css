@@ -188,7 +188,7 @@ button:disabled {
   color: var(--muted);
 }
 .queueRow[data-dragging] {
-  background: light-dark(#dcf4ef, #153632);
+  background: var(--accent-soft);
   outline: 2px solid var(--cyan);
   position: relative;
   z-index: 1;

@@ -54,7 +54,7 @@ export async function tour(
     if (r.url().endsWith("simulate/kill")) calls++;
   });
   p.on("requestfailed", (r) => errors.push(new URL(r.url()).pathname));
-  await p.goto("/");
+  await p.goto("/dashboard");
   await expect(p.locator(".canvas")).toBeVisible();
   const initial = await heap(p);
   if (video) {

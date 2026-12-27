@@ -49,7 +49,7 @@
   },
   {
     "path": "frontend/src/components/Graph.tsx",
-    "line": 343,
+    "line": 380,
     "purpose": "Synapse draws the register with Cytoscape. A bank links to services, then vendors and declared upstream dependencies. Select a node to inspect the path.",
     "links": "api.ts → GraphView → ripple.ts"
   },
@@ -61,13 +61,13 @@
   },
   {
     "path": "frontend/src/components/Visual.tsx",
-    "line": 111,
+    "line": 120,
     "purpose": "Overview lists modeled exposure and lets you trace a bank to a recorded provider.",
     "links": "Workspace → Synapse → Kill Switch"
   },
   {
-    "path": "frontend/src/pages/index.tsx",
-    "line": 110,
+    "path": "frontend/src/pages/dashboard.tsx",
+    "line": 108,
     "purpose": "Home owns navigation, active sessions and cancellation of stale operations.",
     "links": "api.ts → Home → view components"
   },
@@ -696,6 +696,12 @@
     "links": "Imports typing, backend.models.provider"
   },
   {
+    "path": "frontend/src/components/Brand.tsx",
+    "line": 3,
+    "purpose": "Defines Wordmark, ThemeSwitch.",
+    "links": "Imports lucide-react"
+  },
+  {
     "path": "frontend/src/components/Intelligence.tsx",
     "line": 20,
     "purpose": "Defines Resource, Timeline, Stage, Cases, Regulation.",
@@ -708,6 +714,36 @@
     "links": "Imports react, lucide-react"
   },
   {
+    "path": "frontend/src/components/NetworkArt.tsx",
+    "line": 12,
+    "purpose": "Defines mesh, Horizon, Illustration.",
+    "links": "Imports lucide-react"
+  },
+  {
+    "path": "frontend/src/components/NetworkDetails.tsx",
+    "line": 20,
+    "purpose": "Defines NetworkKey, NodeDetails, NodeTable.",
+    "links": "Imports lucide-react, ../services/api"
+  },
+  {
+    "path": "frontend/src/components/overviewLayout.ts",
+    "line": 6,
+    "purpose": "Defines lanes, placeLabels.",
+    "links": "Imports type, type"
+  },
+  {
+    "path": "frontend/src/components/Pipeline.tsx",
+    "line": 57,
+    "purpose": "Defines Pipeline.",
+    "links": "Imports react, lucide-react, s"
+  },
+  {
+    "path": "frontend/src/components/RegisterInfo.tsx",
+    "line": 5,
+    "purpose": "Defines RegisterInfo.",
+    "links": "Imports react, lucide-react, type"
+  },
+  {
     "path": "frontend/src/pages/404.tsx",
     "line": 2,
     "purpose": "Defines Missing.",
@@ -715,7 +751,7 @@
   },
   {
     "path": "frontend/src/pages/_app.tsx",
-    "line": 7,
+    "line": 10,
     "purpose": "Defines Boundary, App.",
     "links": "Imports type, react"
   },
@@ -724,6 +760,18 @@
     "line": 2,
     "purpose": "Defines Document.",
     "links": "Imports next/document"
+  },
+  {
+    "path": "frontend/src/pages/index.tsx",
+    "line": 4,
+    "purpose": "Defines Start.",
+    "links": "Imports react, Welcome"
+  },
+  {
+    "path": "frontend/src/pages/welcome.tsx",
+    "line": 97,
+    "purpose": "Defines Heading, Inspect, Navigation, Preview, Uses.",
+    "links": "Imports Head, Image, react, lucide-react"
   },
   {
     "path": "frontend/src/services/agentTools.ts",

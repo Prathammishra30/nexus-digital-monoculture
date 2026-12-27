@@ -28,7 +28,7 @@ test("measure real pointer and touch contact, viewport alignment and cleanup", a
     }
   });
   const graph = p.waitForResponse("**/graph");
-  await p.goto("/");
+  await p.goto("/dashboard");
   const data = (await (await graph).json()).findings;
   const canvas = p.locator(".canvas"),
     ripple = p.locator(".ripple");
