@@ -16,7 +16,12 @@ export type Network = {
   nodes: { id: string; type: string; label: string }[];
   edges: { id: string; source: string; target: string; kind: string }[];
 };
-function layout(net: Network, ai: boolean, overview = false) {
+function layout(
+  net: Network,
+  ai: boolean,
+  overview: boolean,
+  adaptiveLabels: boolean,
+) {
   const grouped = overview ? lanes(net) : undefined;
   const groups = new Map<string, typeof net.nodes>();
   for (const n of net.nodes) {
@@ -99,7 +104,7 @@ function layout(net: Network, ai: boolean, overview = false) {
         ...n,
         size: overview && n.type === "service" ? 15 : size,
         shape: overview && n.type === "service" ? "triangle" : "ellipse",
-        label: overview
+        label: adaptiveLabels
           ? ""
           : label.length > 24
             ? label.slice(0, 22) + "…"
@@ -385,6 +390,7 @@ export default function GraphView({
   speed = 1,
   replay = 0,
   recovery,
+  adaptiveLabels = false,
   intent = "inspect",
 }: {
   explorer?: {
@@ -404,10 +410,12 @@ export default function GraphView({
   speed?: number;
   replay?: number;
   recovery?: string;
+  adaptiveLabels?: boolean;
   intent?: Intent;
 }) {
   const labels = useRef<HTMLDivElement>(null);
   const overview = !!explorer;
+  const overlayLabels = overview || adaptiveLabels;
   const { hover, preview, trail, visible } = explorer || {};
   const host = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
@@ -443,7 +451,7 @@ export default function GraphView({
     };
     const core = cytoscape({
       container: el,
-      elements: layout(net, !!network, overview),
+      elements: layout(net, !!network, overview, overlayLabels),
       style: graphStyle(),
       layout: { name: "preset", padding: 38 },
       minZoom: overview ? 0.02 : 0.12,
@@ -459,11 +467,11 @@ export default function GraphView({
       if (!labels.current || frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
-        if (labels.current) placeLabels(core, labels.current);
+        if (labels.current) placeLabels(core, labels.current, !overview);
         if (overview) el.dataset.zoom = String(core.zoom());
       });
     };
-    if (overview) {
+    if (overlayLabels) {
       core.on("pan zoom resize position style", redraw);
       redraw();
     }
@@ -507,7 +515,7 @@ export default function GraphView({
       cancelAnimationFrame(frame);
       cy.current = null;
     };
-  }, [graph, network, overview, preview]);
+  }, [graph, network, overview, overlayLabels, preview]);
   useEffect(() => {
     const c = cy.current;
     if (!c) return;
@@ -709,7 +717,7 @@ export default function GraphView({
               : "Register dependency network"
         }
       />
-      {overview && (
+      {overlayLabels && (
         <div className="nodeLabels" aria-hidden="true" ref={labels} />
       )}
       <canvas ref={overlay} className="ripple" aria-hidden="true" />

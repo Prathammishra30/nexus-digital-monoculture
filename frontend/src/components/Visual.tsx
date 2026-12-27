@@ -1,9 +1,14 @@
 import { NodeDetails, NodeTable, NetworkKey, kind } from "./NetworkDetails";
+import { Horizon } from "./NetworkArt";
 import { Review, type ReviewState } from "./Review";
 import { MagneticLabel } from "./Motion";
 import dynamic from "next/dynamic";
 import { useState, useEffect, useMemo } from "react";
 import {
+  GitFork,
+  ArrowRight,
+  MapPin,
+  Server,
   Landmark,
   Layers,
   Box,
@@ -63,16 +68,19 @@ export function Legend({ impact = false }: { impact?: boolean }) {
 }
 export function Title({
   text,
+  label,
   info,
   children,
 }: {
   text: string;
+  label?: string;
   info: string;
   children?: React.ReactNode;
 }) {
   return (
-    <header>
+    <header className={label ? "obsTitle" : undefined}>
       <div>
+        {label && <div className="obsLabel">{label}</div>}
         <h1>{text}</h1>
         <p>{info}</p>
       </div>
@@ -272,6 +280,10 @@ export function Overview({
   return (
     <>
       <div className="mission">
+        <div className="missionSky" aria-hidden="true">
+          <Horizon />
+        </div>
+        <div className="obsLabel">Overview</div>
         {guided && top.length ? (
           <>
             <h1>
@@ -286,6 +298,11 @@ export function Overview({
         ) : (
           <>
             <h1>Which single vendor can switch off your bank?</h1>
+            <p>
+              {path
+                ? "Choose a bank and service to trace their shared dependencies."
+                : "No direct vendor recorded for this bank."}
+            </p>
             <header className="lead">
               <div className="exposure" aria-live="polite">
                 <div className="eyeline">
@@ -358,15 +375,10 @@ export function Overview({
                 </MagneticLabel>
               </button>
             </header>
-            <p>
-              {path
-                ? "Trace the provider, simulate its failure and inspect the evidence. Compare backups in a separate example."
-                : "No direct vendor recorded for this bank."}
-            </p>
           </>
         )}
       </div>
-      <div className="stats">
+      <div className="stats" role="group" aria-label="Register totals">
         {stats.map(({ title, value, icon: Icon, tone, sub }) => (
           <section key={title}>
             <div className={"icon " + tone}>
@@ -695,8 +707,9 @@ export function Synapse({
   return (
     <>
       <Title
-        text="Synapse · Dependency graph"
-        info="Trace a service to its providers. Select a node to see direct links in bold and longer paths in thin lines."
+        label="Synapse"
+        text="Explore the dependency graph"
+        info="Select a node to highlight its direct connections and trace longer paths."
       >
         <button
           className="primary"
@@ -755,7 +768,7 @@ export function Synapse({
             bump((n) => n + 1);
           }}
         >
-          Reset view
+          <RotateCcw /> Reset view
         </button>
         {!targets(g).some((n) => n.node_id === id) && (
           <small>Select a vendor or region to simulate.</small>
@@ -764,10 +777,15 @@ export function Synapse({
       <div className="split">
         <section className="graphPanel large">
           <div className="panelHead">
+            <h2>
+              <Network />
+              Network
+            </h2>
             <Legend />
           </div>
           <GraphView
             key={version}
+            adaptiveLabels
             graph={g}
             selected={id}
             filter={filter}
@@ -883,8 +901,9 @@ export function Kill({
   return (
     <>
       <Title
-        text="Kill Switch · Outage simulation"
-        info="Hypothetical outage · the active register stays unchanged."
+        label="Kill Switch"
+        text="Simulate an outage"
+        info="Choose a vendor or region to see which banks and services would be affected."
       />
       <div className="tools">
         <label>
@@ -930,29 +949,6 @@ export function Kill({
           <Unplug />
           Run simulation
         </button>
-        {r && (
-          <>
-            <button disabled={step >= end} onClick={() => pause(!paused)}>
-              {paused ? <Play /> : <Pause />}
-              {paused ? "Resume" : "Pause"}
-            </button>
-            <button
-              onClick={() => {
-                again((k) => k + 1);
-                setStep(
-                  window.matchMedia("(prefers-reduced-motion: reduce)").matches
-                    ? end
-                    : 0,
-                );
-                pause(false);
-              }}
-            >
-              <RotateCcw />
-              Replay
-            </button>
-            <button onClick={reset}>Reset</button>
-          </>
-        )}
       </div>
       {r && <Impact data={r} />}
       <div className="split">
@@ -965,10 +961,35 @@ export function Kill({
                 {step === end ? "Complete" : paused ? "Paused" : "Replaying"}
               </small>
             )}
-            <Legend impact={!!r} />
+            {!r && <Legend />}
+            {r && (
+              <div className="playback">
+                <button disabled={step >= end} onClick={() => pause(!paused)}>
+                  {paused ? <Play /> : <Pause />}
+                  {paused ? "Resume" : "Pause"}
+                </button>
+                <button
+                  onClick={() => {
+                    again((k) => k + 1);
+                    setStep(
+                      window.matchMedia("(prefers-reduced-motion: reduce)")
+                        .matches
+                        ? end
+                        : 0,
+                    );
+                    pause(false);
+                  }}
+                >
+                  <RotateCcw />
+                  Replay
+                </button>
+                <button onClick={reset}>Reset</button>
+              </div>
+            )}
           </div>
           <GraphView
             graph={g}
+            adaptiveLabels
             selected={id}
             result={r}
             step={step}
@@ -985,6 +1006,7 @@ export function Kill({
             }
           />
           <div className="foot">
+            {r && <Legend impact />}
             <small>
               {r
                 ? "Illustrative propagation · " +
@@ -1121,27 +1143,38 @@ export function Backup({
   return (
     <>
       <Title
-        text="Mitigation comparison"
-        info="Separate synthetic UPI fixture · complete-v2. Compare a shared region with an independent backup."
+        label="Mitigation"
+        text="Compare backup providers"
+        info="Test whether a backup can keep UPI running when a shared region fails."
       >
         <button className="primary" disabled={busy} onClick={run}>
-          Test independent backup
+          <GitFork /> Test independent backup
         </button>
       </Title>
-      <div className="notice">
+      <div className="notice fixtureNote">
         <Info />
-        This controlled comparison uses a separate snapshot. It does not change
-        or predict outcomes for your register.
+        <div>
+          <b>Separate synthetic UPI example · complete-v2</b>
+          <span>
+            This comparison does not change or predict outcomes for your
+            register.
+          </span>
+        </div>
       </div>
       {pair && m ? (
         <>
-          <div className="split equal">
+          <div className="split equal backupResults">
             <section>
               <Tag tone="red">Correlated backup</Tag>
               <h2>Both providers share a region</h2>
               {[m.common.primary_path, m.common.backup_path].map((path) => (
                 <p className="path" key={path.node_ids.join()}>
-                  {path.node_ids.map((id) => nameOf(m.graph, id)).join(" → ")}
+                  {path.node_ids.map((id, i) => (
+                    <span key={id}>
+                      {i === 0 ? <Server /> : <ArrowRight />}
+                      {nameOf(m.graph, id)}
+                    </span>
+                  ))}
                 </p>
               ))}
               <p>
@@ -1165,10 +1198,13 @@ export function Backup({
                     : "No verified improvement"}
               </Tag>
               <h2>Hypothetical independent provider</h2>
-              <h2 className="green">
-                Weighted impact {pair.baseline.criticality_weighted_impact} →{" "}
-                {pair.modified.criticality_weighted_impact}
-              </h2>
+              <div className="impactChange">
+                Weighted impact{" "}
+                <b>
+                  {pair.baseline.criticality_weighted_impact} &rarr;{" "}
+                  {pair.modified.criticality_weighted_impact}
+                </b>
+              </div>
               <p>
                 {pair.impact_reduction} points removed ·{" "}
                 {pair.restored_service_ids.length}{" "}
@@ -1196,6 +1232,7 @@ export function Backup({
                 <h2>Before · common failure</h2>
               </div>
               <GraphView
+                adaptiveLabels
                 graph={m.graph}
                 result={pair.baseline}
                 selected={m.common.shared_upstream_dependency_id}
@@ -1219,6 +1256,7 @@ export function Backup({
                   </button>
                 </div>
                 <GraphView
+                  adaptiveLabels
                   graph={modified}
                   selected={service}
                   recovery="vendor:independent"
@@ -1244,6 +1282,7 @@ export function Backup({
                 <Tag>complete-v2</Tag>
               </div>
               <GraphView
+                adaptiveLabels
                 graph={m.graph}
                 selected={inspected}
                 onSelect={inspect}
@@ -1283,12 +1322,41 @@ export function Backup({
           </div>
         </>
       ) : (
-        <section>
-          <h2>Would a second provider keep UPI running?</h2>
-          <p>
-            Test two ready providers hosted in one region against a hypothetical
-            third provider outside it.
-          </p>
+        <section className="backupIntro">
+          <div>
+            <div className="obsLabel">Scenario setup</div>
+            <h2>Two providers, one shared region</h2>
+            <p>
+              Both ready providers depend on the same region. Test a third
+              provider hosted elsewhere and compare the modeled impact.
+            </p>
+          </div>
+          <div
+            className="backupMap"
+            aria-label="Example hosting arrangements"
+            role="group"
+          >
+            <span>
+              <Server />
+              Primary
+            </span>
+            <span>
+              <Server />
+              Backup
+            </span>
+            <span>
+              <MapPin />
+              Shared region
+            </span>
+            <span>
+              <Server />
+              Proposed
+            </span>
+            <span>
+              <MapPin />
+              Other region
+            </span>
+          </div>
         </section>
       )}
     </>

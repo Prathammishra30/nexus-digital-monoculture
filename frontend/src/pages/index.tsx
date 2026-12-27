@@ -702,7 +702,11 @@ export default function Home() {
           )}
           {w && (
             <div
-              className="stack"
+              className={
+                group?.name === "Observatory"
+                  ? "stack observatoryView"
+                  : "stack"
+              }
               key={generation + w.dataset + w.graph.snapshot_hash + page}
             >
               {page === "Overview" && (

@@ -1,0 +1,764 @@
+/* Shared surfaces for the four bank observatory views. */
+.observatoryView {
+  --paper: light-dark(#fff, #2d353f);
+  --rule: light-dark(#e0e7f0, #424f5c);
+  --wash: light-dark(#f6faff, #252e39);
+  --dots: radial-gradient(
+    light-dark(#85b4e880, #607a99a1) 1px,
+    transparent 1px
+  );
+}
+.observatoryView
+  :is(
+    .graphPanel,
+    .inspector,
+    .grow,
+    .evidence,
+    .backupResults section,
+    .nodeCard,
+    .backupIntro
+  ) {
+  border-color: var(--rule);
+  background-color: var(--paper);
+}
+.observatoryView .obsTitle,
+.mission {
+  position: relative;
+  isolation: isolate;
+}
+.obsLabel,
+.observatoryView .inspector > h3:first-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 710;
+  text-transform: uppercase;
+  letter-spacing: 0.105em;
+  margin: 0 0 9px;
+}
+.obsLabel:before {
+  content: "";
+  width: 22px;
+  height: 2px;
+  background: var(--brand);
+}
+.observatoryView h1 {
+  font-size: clamp(1.9rem, 2.65vw, 2.9rem);
+  letter-spacing: -0.048em;
+  line-height: 1.12;
+  font-weight: 635;
+}
+.obsTitle p {
+  margin-top: 10px;
+  text-wrap: pretty;
+}
+.obsTitle:after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  inset-block: -15px;
+  width: 34%;
+  z-index: -1;
+  background:
+    var(--dots) 0 0/14px 14px,
+    radial-gradient(ellipse at 60% 45%, #3894ff20, transparent 75%);
+  mask-image: radial-gradient(ellipse at 68% 48%, black, transparent 70%);
+}
+.observatoryView .mission {
+  overflow: hidden;
+  padding: clamp(20px, 2vw, 32px);
+  color: white;
+  border-radius: 14px;
+  background: linear-gradient(
+    109deg,
+    light-dark(#004ab5, #0a2e60),
+    light-dark(#066ad6, #0c458c) 64%,
+    light-dark(#188dfa, #0c6cbb)
+  );
+  gap: 0;
+}
+.mission .obsLabel,
+.mission > p {
+  color: #fff;
+}
+.mission .obsLabel:before {
+  background: #a7e3ff;
+}
+.mission .obsLabel {
+  color: #e1f4ff;
+}
+.mission > p {
+  margin-top: 10px;
+  max-width: 72ch;
+  text-wrap: pretty;
+}
+.missionSky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent 38%, #000 98%);
+  pointer-events: none;
+}
+.missionSky > svg {
+  position: absolute;
+  width: 112%;
+  height: 130%;
+  right: -8%;
+  bottom: 12%;
+  opacity: 0.68;
+}
+.mission .lead {
+  background: var(--paper);
+  color: var(--fg);
+  margin: 24px 0 0;
+  border-radius: var(--radius);
+  padding: 18px 22px;
+  gap: 22px;
+  box-shadow: 0 6px 22px #0029621c;
+}
+.mission .lead .exposure {
+  min-width: 0;
+  flex: 0 1 auto;
+  padding-right: 22px;
+  border-right: 1px solid var(--edge);
+}
+.mission .exposure .eyeline {
+  font-size: 0.875rem;
+  gap: 6px;
+  margin: 0;
+}
+.mission .exposure strong {
+  display: inline-block;
+  font-size: 2rem;
+  letter-spacing: -0.045em;
+  margin: 2px 2px 0 0;
+}
+.mission .exposure p {
+  font-size: 0.91rem;
+  margin: 0;
+  line-height: 1.38;
+  font-weight: 520;
+}
+.mission .bankRoute {
+  gap: 16px;
+}
+.mission .bankRoute label {
+  font-weight: 520;
+  gap: 8px;
+}
+.observatoryView :is(.bankRoute, .netTools, .tools) :is(input, select) {
+  background-color: var(--field);
+  border-color: light-dark(#8396aa, #8395aa);
+  font-weight: 520;
+  min-height: 46px;
+}
+.mission .lead .primary {
+  align-self: flex-end;
+  margin-bottom: 0;
+  min-height: 46px;
+  padding-block: 9px;
+}
+.observatoryView .stats {
+  padding: 4px 0;
+  border: none;
+}
+.observatoryView .stats section {
+  position: relative;
+  align-items: flex-start;
+}
+.observatoryView .stats section > div:last-child {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.observatoryView .stats .icon {
+  position: absolute;
+  top: 2px;
+  right: 16px;
+  background: var(--accent-soft);
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+.observatoryView .stats .icon.orange {
+  color: var(--orange);
+  background: color-mix(in srgb, var(--orange) 11%, var(--paper));
+}
+.observatoryView .stats .icon svg {
+  width: 19px;
+  height: 19px;
+}
+.observatoryView .stats strong {
+  order: -1;
+  font-size: clamp(1.8rem, 2.45vw, 2.65rem);
+  margin: 0;
+  letter-spacing: -0.045em;
+  font-weight: 630;
+}
+.observatoryView .stats span {
+  font-weight: 590;
+}
+.observatoryView .stats small {
+  font-size: 0.9rem;
+}
+.observatoryView .graphPanel .panelHead,
+.observatoryView .foot {
+  background: var(--paper);
+  border-color: var(--rule);
+}
+.observatoryView .graphPanel .panelHead,
+#overview-network .panelHead {
+  padding: 14px 18px;
+}
+.observatoryView .graphPanel .graph {
+  background:
+    radial-gradient(light-dark(#c2d5e8, #445464) 0.9px, transparent 1px)
+      center/22px 22px,
+    var(--wash);
+}
+.observatoryView .legend,
+.observatoryView .foot small,
+.observatoryView .panelHead small {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.observatoryView .legend {
+  gap: 8px 16px;
+}
+.observatoryView .graphPanel:not(.large) .panelHead button.link {
+  font-size: 0.925rem;
+}
+.observatoryView .netTools {
+  padding: 12px 16px;
+}
+.observatoryView .controls button,
+.observatoryView .tip {
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  color: var(--fg);
+}
+.observatoryView .controls button:hover {
+  color: var(--accent);
+  border-color: currentColor;
+}
+.observatoryView .controls button[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: currentColor;
+  background: var(--accent-soft);
+}
+.observatoryView .rail .grow {
+  padding: 22px;
+}
+.observatoryView .rank {
+  padding-block: 15px;
+}
+.observatoryView .meter {
+  height: 6px;
+}
+.observatoryView .rank b {
+  font-weight: 590;
+}
+.observatoryView .nodeLabels span {
+  background: var(--wash);
+}
+.observatoryView .graphPanel:not(#overview-network) .nodeLabels {
+  bottom: 52px;
+  height: calc(100% - 52px);
+}
+.observatoryView > .tools {
+  padding: 16px;
+  border: 1px solid var(--rule);
+  background: var(--wash);
+  border-radius: var(--radius);
+}
+.observatoryView > .tools label {
+  color: var(--fg);
+  font-weight: 540;
+}
+.observatoryView > .tools label:has(input[name="search"]) {
+  position: relative;
+  flex: 1 1 14rem;
+}
+.observatoryView > .tools label:has(input[name="search"]) svg {
+  position: absolute;
+  left: 14px;
+  top: calc(50% - 9px);
+  color: var(--muted);
+}
+.observatoryView > .tools input[name="search"] {
+  width: 100%;
+  padding-inline-start: 42px;
+}
+.observatoryView > .tools > select {
+  flex: 1 1 11rem;
+  min-width: 0;
+}
+.observatoryView > .tools select[aria-label="Select graph node"] {
+  flex-grow: 2;
+}
+.observatoryView > .tools label:has(select) {
+  flex: 1 1 17rem;
+}
+.observatoryView > .tools label select {
+  flex: 1;
+  max-width: none;
+}
+.observatoryView > .tools #duration-rule {
+  font-size: 0.875rem;
+}
+.observatoryView > .tools button {
+  min-height: 46px;
+  padding-block: 9px;
+}
+.observatoryView .inspector {
+  padding: 22px;
+}
+.observatoryView .inspector h2 {
+  font-size: 1.45rem;
+  letter-spacing: -0.035em;
+}
+.observatoryView .inspector .item {
+  padding-inline: 6px;
+}
+.observatoryView .inspector .item small {
+  font-size: 0.84rem;
+}
+.observatoryView summary::marker {
+  color: var(--accent);
+}
+.observatoryView details[open] > summary {
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+.observatoryView .inspector > h3:first-child {
+  margin-bottom: 12px;
+}
+.observatoryView .inspector .tag,
+.backupResults .tag {
+  font-size: 0.875rem;
+  font-weight: 640;
+  padding: 5px 10px;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+.observatoryView > .impact {
+  background: var(--panel);
+  padding-block: 16px;
+}
+.observatoryView > .impact > div {
+  padding: 0 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+}
+.observatoryView > .impact strong {
+  margin: 0;
+  font-size: clamp(1.85rem, 2.5vw, 2.65rem);
+  letter-spacing: -0.04em;
+}
+.observatoryView > .impact small {
+  font-size: 0.94rem;
+  font-weight: 510;
+}
+.observatoryView .playback {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.playback button {
+  padding: 6px 12px;
+  font-size: 0.92rem;
+  gap: 6px;
+}
+.observatoryView .large {
+  height: auto;
+}
+.observatoryView .large .graph {
+  min-height: clamp(440px, 53dvh, 670px);
+}
+.observatoryView .fixtureNote {
+  border: 1px solid var(--rule);
+  background: var(--wash);
+  gap: 12px;
+  flex-wrap: nowrap;
+}
+.fixtureNote b {
+  font-weight: 620;
+}
+.fixtureNote span {
+  display: block;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.fixtureNote svg {
+  color: var(--accent);
+}
+.backupIntro {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: 5%;
+  align-items: center;
+  padding: clamp(24px, 3.5vw, 64px);
+  background: linear-gradient(125deg, var(--panel) 38%, var(--wash));
+}
+.backupIntro h2 {
+  font-size: clamp(1.5rem, 2.1vw, 2.6rem);
+  line-height: 1.14;
+  text-wrap: balance;
+  letter-spacing: -0.045em;
+}
+.backupIntro p {
+  margin-top: 16px;
+  max-width: 43ch;
+}
+.backupMap {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px 18%;
+  position: relative;
+  padding: 38px 16px;
+  isolation: isolate;
+  background: var(--dots) center/16px 16px;
+}
+.backupMap span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  padding: 14px 4px;
+  box-shadow: var(--shadow);
+  font-weight: 540;
+}
+.backupMap svg {
+  color: var(--accent);
+}
+.backupMap span:nth-child(3) {
+  grid-area: 1/2/3;
+  align-self: center;
+  color: var(--orange);
+}
+.backupMap span:nth-child(3) svg {
+  color: currentColor;
+}
+.backupMap span:nth-child(2) {
+  grid-area: 2/1;
+}
+.backupMap span:nth-child(4),
+.backupMap span:last-child {
+  border-style: dashed;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.backupMap:before,
+.backupMap:after {
+  content: "";
+  position: absolute;
+  left: 36%;
+  right: 36%;
+  z-index: -1;
+  border: 2px solid var(--accent);
+  border-left: none;
+  top: calc(38px + (100% - 124px) / 6);
+  height: calc((100% - 124px) / 3 + 24px);
+  border-radius: 0 16px 16px 0;
+}
+.backupMap:after {
+  top: auto;
+  bottom: calc(38px + (100% - 124px) / 6);
+  height: 0;
+  border: 0;
+  border-bottom: 2px dashed var(--accent);
+}
+.backupResults h2 {
+  margin-block: 14px;
+}
+.backupResults .path {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  background: var(--wash);
+  padding: 12px 16px;
+  color: var(--fg);
+}
+.backupResults .path span {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.backupResults .path svg {
+  color: var(--muted);
+}
+.backupResults .impactChange {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.impactChange b {
+  font-size: 2rem;
+  letter-spacing: -0.035em;
+}
+.backupResults section {
+  border-top: 3px solid currentColor;
+}
+.backupResults section:first-child {
+  border-top-color: var(--red);
+}
+.backupResults section:has(.tag.green) {
+  border-top-color: var(--green);
+}
+.backupResults section:has(.tag.orange) {
+  border-top-color: var(--orange);
+}
+.observatoryView .compare .panelHead {
+  min-height: 76px;
+}
+@media (min-width: 1121px) {
+  .observatoryView .split.equal {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .observatoryView .large + .inspector {
+    max-height: clamp(582px, 72dvh, 814px);
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-gutter: stable;
+  }
+}
+@media (max-width: 1250px) {
+  .mission .lead {
+    gap: 16px;
+    padding: 16px;
+  }
+  .mission .bankRoute {
+    flex-basis: 20rem;
+    grid-template-columns: minmax(7rem, 0.75fr) minmax(11rem, 1.3fr);
+  }
+  .observatoryView > .tools label:has(select) {
+    flex-basis: 100%;
+  }
+  .observatoryView .stats section {
+    padding-inline: 12px;
+  }
+  .observatoryView > .impact > div {
+    padding-inline: 12px;
+  }
+  .backupIntro {
+    gap: 16px;
+    padding: 24px;
+  }
+}
+@media (max-width: 1120px) {
+  .observatoryView .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .observatoryView .mission .lead {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+  .mission .lead .exposure {
+    grid-column: 1/-1;
+    border: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px 10px;
+  }
+  .mission .exposure p {
+    margin: 0;
+  }
+  .mission .lead .primary {
+    margin: 0;
+  }
+  .backupIntro {
+    grid-template-columns: 1fr;
+  }
+  .backupMap {
+    width: min(100%, 540px);
+    margin: auto;
+  }
+}
+@media (max-width: 950px) {
+  .observatoryView .stats section:nth-child(odd) {
+    padding-left: 0;
+  }
+  .observatoryView > .impact {
+    gap: 14px 0;
+  }
+  .observatoryView > .impact > div:nth-child(even) {
+    border: 0;
+  }
+  .observatoryView > .impact > div:last-child {
+    grid-column: 1/-1;
+  }
+  .missionSky {
+    opacity: 0.52;
+  }
+  .missionSky > svg {
+    width: 820px;
+    height: 260px;
+    top: 0;
+    right: -85px;
+  }
+}
+@media (max-width: 700px) {
+  .observatoryView .mission {
+    padding: 22px 16px 16px;
+  }
+  .mission .lead .exposure {
+    gap: 4px;
+  }
+  .mission .lead .eyeline {
+    width: 100%;
+  }
+  .mission .exposure strong {
+    font-size: 1.6rem;
+  }
+  .mission .lead .exposure p {
+    display: inline;
+    margin: 0;
+  }
+  .observatoryView .mission .lead,
+  .mission .bankRoute {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mission .lead {
+    margin-top: 18px;
+  }
+  .mission .bankRoute {
+    gap: 12px;
+  }
+  .mission .bankRoute label {
+    gap: 4px;
+  }
+  .mission .bankRoute select {
+    padding-inline: 8px;
+  }
+  .obsTitle {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .obsTitle > div:first-child {
+    flex: auto;
+  }
+  .obsTitle:after {
+    display: none;
+  }
+  .observatoryView .stats section {
+    padding-block: 0;
+  }
+  .observatoryView .stats span {
+    font-size: 0.95rem;
+  }
+  .observatoryView > .tools {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
+    gap: 10px;
+  }
+  .observatoryView > .tools :is(input, select, button, label) {
+    width: 100%;
+  }
+  .observatoryView > .tools label {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .observatoryView > .tools label:has(input[name="search"]) {
+    flex: auto;
+    justify-content: center;
+  }
+  .observatoryView > .tools label:has(input[name="search"]) svg {
+    display: block;
+  }
+  .observatoryView > .tools label select {
+    flex: auto;
+  }
+  .observatoryView > .tools #duration-rule {
+    margin-top: -6px;
+  }
+  .observatoryView .large .graph {
+    min-height: 380px;
+  }
+  .observatoryView .inspector,
+  .observatoryView .rail .grow {
+    padding: 16px;
+  }
+  .observatoryView .netTools {
+    padding: 10px;
+  }
+  .observatoryView .playback {
+    width: 100%;
+    gap: 4px;
+  }
+  .playback button {
+    padding-inline: 6px;
+    flex: auto;
+  }
+  .observatoryView .fixtureNote {
+    align-items: flex-start;
+    padding: 14px;
+  }
+  .backupIntro {
+    padding: 16px;
+  }
+  .backupMap {
+    padding-inline: 0;
+    font-size: 0.9rem;
+    grid-template-rows: repeat(3, minmax(84px, auto));
+  }
+  .backupMap span {
+    flex-direction: column;
+    text-align: center;
+    padding: 10px 4px;
+  }
+  .backupResults .path {
+    gap: 6px;
+    padding: 10px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .observatoryView .graphPanel,
+  .observatoryView .inspector,
+  .backupResults section {
+    transition: border-color 180ms ease;
+  }
+  .observatoryView .graphPanel:focus-within,
+  .observatoryView .inspector:focus-within {
+    border-color: var(--accent);
+  }
+}
+
+.observatoryView .inspector > div > h3 {
+  margin: 18px 0 6px;
+  font-size: 0.9rem;
+  color: var(--accent);
+}
+.observatoryView .inspector select + h2 {
+  margin-top: 14px;
+}
+
+.observatoryView .backupResults section:has(.tag.green) .impactChange b {
+  color: var(--green);
+}
+@media (max-width: 700px) {
+  .mission .lead .exposure p {
+    margin-left: 3px;
+  }
+  .observatoryView > .impact small {
+    font-size: 0.875rem;
+  }
+  .observatoryView > .impact > div {
+    padding-inline: 10px;
+  }
+}

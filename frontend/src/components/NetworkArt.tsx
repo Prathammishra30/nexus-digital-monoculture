@@ -6,7 +6,6 @@ import {
   Layers,
   CodeXml,
 } from "lucide-react";
-import s from "../welcome.module.css";
 
 // A deterministic triangulated landscape. The coordinates are decorative,
 // independent of register data and identical on the server and client.
@@ -40,10 +39,10 @@ function mesh() {
   return { lines: lines.join(""), dots: dots.join(""), stars: stars.join("") };
 }
 const terrain = mesh();
-export function Horizon() {
+export function Horizon({ className }: { className?: string }) {
   return (
     <svg
-      className={s.horizon}
+      className={className}
       aria-hidden="true"
       viewBox="0 0 1440 400"
       fill="none"
@@ -107,11 +106,17 @@ export function Horizon() {
     </svg>
   );
 }
-export function Illustration({ kind }: { kind: number }) {
+export function Illustration({
+  kind,
+  className,
+}: {
+  kind: number;
+  className: string;
+}) {
   return (
     <svg
       aria-hidden="true"
-      className={s.drawing}
+      className={className}
       viewBox="0 0 300 156"
       fill="none"
       stroke="currentColor"

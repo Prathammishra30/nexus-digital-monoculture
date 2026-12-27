@@ -49,7 +49,7 @@
   },
   {
     "path": "frontend/src/components/Graph.tsx",
-    "line": 375,
+    "line": 380,
     "purpose": "Synapse draws the register with Cytoscape. A bank links to services, then vendors and declared upstream dependencies. Select a node to inspect the path.",
     "links": "api.ts → GraphView → ripple.ts"
   },
@@ -61,7 +61,7 @@
   },
   {
     "path": "frontend/src/components/Visual.tsx",
-    "line": 112,
+    "line": 120,
     "purpose": "Overview lists modeled exposure and lets you trace a bank to a recorded provider.",
     "links": "Workspace → Synapse → Kill Switch"
   },
@@ -715,9 +715,9 @@
   },
   {
     "path": "frontend/src/components/NetworkArt.tsx",
-    "line": 13,
+    "line": 12,
     "purpose": "Defines mesh, Horizon, Illustration.",
-    "links": "Imports lucide-react, s"
+    "links": "Imports lucide-react"
   },
   {
     "path": "frontend/src/components/NetworkDetails.tsx",
@@ -751,7 +751,7 @@
   },
   {
     "path": "frontend/src/pages/_app.tsx",
-    "line": 9,
+    "line": 10,
     "purpose": "Defines Boundary, App.",
     "links": "Imports type, react"
   },

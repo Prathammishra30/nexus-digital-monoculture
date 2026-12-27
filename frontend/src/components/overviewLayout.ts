@@ -78,8 +78,9 @@ export function lanes(net: Network) {
 }
 
 // Screen-space labels keep text legible and omit colliding candidates after drag or zoom.
-export function placeLabels(c: Core, layer: HTMLDivElement) {
+export function placeLabels(c: Core, layer: HTMLDivElement, detail = false) {
   const nodes = c.nodes(":visible").toArray();
+  const radial = detail && c.nodes().length > 10;
   const boxes = nodes.map((n) => {
     const { x, y } = n.renderedPosition();
     const r = n.renderedOuterWidth() / 2 + 2;
@@ -95,6 +96,19 @@ export function placeLabels(c: Core, layer: HTMLDivElement) {
   const candidates = [];
   for (const n of nodes.sort((a, b) => priority(a) - priority(b))) {
     const { x, y } = n.renderedPosition();
+    // In the radial view keep the selected chain readable at fit zoom.
+    // Preserve every node and expose its full label on hover or zoom.
+    if (radial && priority(n) !== 0 && c.zoom() < 1 && !n.hasClass("over")) {
+      if (
+        n.hasClass("dim") ||
+        (priority(n) === 2 &&
+          !(
+            (n.hasClass("failed") || n.hasClass("focus")) &&
+            n.data("type") === "institution"
+          ))
+      )
+        continue;
+    }
     const label = n.data("full") as string;
     const text =
       n.data("type") === "service" && c.zoom() < 1.2
@@ -106,6 +120,7 @@ export function placeLabels(c: Core, layer: HTMLDivElement) {
               .replace("Mobile Banking Platform", "Mobile Banking")
           : label;
     if (
+      (!detail || radial) &&
       priority(n) === 2 &&
       c.zoom() < (n.data("type") === "service" ? 0.68 : 0.55)
     )

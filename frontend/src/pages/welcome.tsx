@@ -367,7 +367,7 @@ export default function Welcome() {
       <Navigation />
       <main id="welcome-content">
         <div className={s.hero}>
-          <Horizon />
+          <Horizon className={s.horizon} />
           <div className={s.intro}>
             <h1>
               Find the weak point
@@ -394,7 +394,7 @@ export default function Welcome() {
           <div className={s.features}>
             {features.map(([title, line], i) => (
               <article key={title}>
-                <Illustration kind={i} />
+                <Illustration kind={i} className={s.drawing} />
                 <h3>{title}</h3>
                 <p>{line}</p>
               </article>

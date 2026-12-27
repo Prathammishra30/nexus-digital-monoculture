@@ -358,3 +358,62 @@ test("workspace theme follows the system until a keyboard choice is saved", asyn
     }
   }
 });
+
+test("observatory design across desktop and mobile follows the same scenario", async ({
+  page: p,
+}) => {
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  const dir = process.env.OBSERVATORY_GALLERY;
+  const capture = async (view: string) => {
+    for (const scheme of ["light", "dark"] as const) {
+      await p.emulateMedia({ colorScheme: scheme });
+      await expect(p.locator("html")).toHaveAttribute("data-theme", scheme);
+      for (const width of [1440, 375]) {
+        await p.setViewportSize({ width, height: width === 375 ? 812 : 1000 });
+        await p.evaluate(async () => {
+          await document.fonts.ready;
+          window.scrollTo(0, 0);
+        });
+        await expect(p.locator(".obsLabel").first()).toBeInViewport();
+        await expect
+          .poll(() => p.evaluate(() => document.documentElement.scrollWidth))
+          .toBe(width);
+        if (dir) {
+          const path = dir + "/" + view + "-" + scheme + "-" + width;
+          await p.waitForTimeout(350);
+          await p.screenshot({ path: path + ".png", animations: "disabled" });
+          await p.screenshot({
+            path: path + "-full.png",
+            fullPage: true,
+            animations: "disabled",
+          });
+        }
+        if (process.env.AXE) await audit(p, view + " " + scheme + " " + width);
+      }
+    }
+    await p.setViewportSize({ width: 1440, height: 1000 });
+  };
+  await capture("overview");
+  await btn(p, "Explore graph").click();
+  await p
+    .getByLabel("Select graph node")
+    .selectOption({ label: "Shared TSP C" });
+  await expect(p.locator(".nodeLabels span").first()).toBeVisible();
+  await capture("synapse");
+  await btn(p, "Simulate selection").click();
+  await btn(p, "Run simulation").click();
+  await expect(p.locator(".impact strong")).toHaveText([
+    "12",
+    "12",
+    "12",
+    "60",
+    "38",
+  ]);
+  await capture("kill-switch");
+  await btn(p, "Compare mitigation").click();
+  await capture("mitigation-setup");
+  await btn(p, "Test independent backup").click();
+  await expect(p.locator(".compare .canvas")).toHaveCount(2);
+  await expect(p.locator(".impactChange b")).toHaveText(/5.*0/);
+  await capture("mitigation");
+});
