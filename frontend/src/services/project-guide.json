@@ -714,6 +714,12 @@
     "links": "Imports react, lucide-react"
   },
   {
+    "path": "frontend/src/components/NetworkArt.tsx",
+    "line": 13,
+    "purpose": "Defines mesh, Horizon, Illustration.",
+    "links": "Imports lucide-react, s"
+  },
+  {
     "path": "frontend/src/components/NetworkDetails.tsx",
     "line": 20,
     "purpose": "Defines NetworkKey, NodeDetails, NodeTable.",
@@ -724,6 +730,12 @@
     "line": 6,
     "purpose": "Defines lanes, placeLabels.",
     "links": "Imports type, type"
+  },
+  {
+    "path": "frontend/src/components/Pipeline.tsx",
+    "line": 57,
+    "purpose": "Defines Pipeline.",
+    "links": "Imports react, lucide-react, s"
   },
   {
     "path": "frontend/src/components/RegisterInfo.tsx",
@@ -748,6 +760,12 @@
     "line": 2,
     "purpose": "Defines Document.",
     "links": "Imports next/document"
+  },
+  {
+    "path": "frontend/src/pages/welcome.tsx",
+    "line": 97,
+    "purpose": "Defines Heading, Inspect, Navigation, Preview, Uses.",
+    "links": "Imports Head, Image, react, lucide-react"
   },
   {
     "path": "frontend/src/services/agentTools.ts",
