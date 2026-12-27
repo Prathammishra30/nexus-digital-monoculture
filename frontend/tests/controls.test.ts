@@ -312,3 +312,49 @@ test("overview network keyboard, search, table, reset, labels and fullscreen", a
   ).toBe(true);
   await audit(p, "overview controls");
 });
+
+test("workspace theme follows the system until a keyboard choice is saved", async ({
+  page: p,
+}) => {
+  const root = p.locator("html");
+  const toggle = btn(p, "Switch light or dark theme");
+  await p.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await expect(root).toHaveAttribute("data-theme", "dark");
+  await p.emulateMedia({ colorScheme: "light" });
+  await expect(root).toHaveAttribute("data-theme", "light");
+  for (const scheme of ["light", "dark"] as const) {
+    await expect(root).toHaveCSS("color-scheme", scheme);
+    for (const [width, height] of [
+      [1440, 1000],
+      [375, 812],
+    ]) {
+      await p.setViewportSize({ width, height });
+      await expect(toggle).toBeInViewport();
+      await expect(btn(p, "Open navigation")).toHaveCount(
+        width === 375 ? 1 : 0,
+      );
+      await p.evaluate(() => document.fonts.ready.then(() => true));
+      await expect
+        .poll(() => p.evaluate(() => document.documentElement.scrollWidth))
+        .toBe(width);
+      await audit(p, scheme + " workspace at " + width);
+      if (process.env.THEME_GALLERY) {
+        await p.screenshot({
+          path: process.env.THEME_GALLERY + "/" + scheme + "-" + width + ".png",
+          animations: "disabled",
+        });
+      }
+    }
+    if (scheme === "light") {
+      await toggle.focus();
+      await p.keyboard.press("Shift+Tab");
+      await p.keyboard.press("Tab");
+      await expect(toggle).toBeFocused();
+      await expect(toggle).toHaveCSS("outline-style", "solid");
+      await p.keyboard.press("Enter");
+      await expect(root).toHaveAttribute("data-theme", "dark");
+      await p.reload();
+      await expect(p.locator(".canvas")).toHaveAttribute("data-count", "90");
+    }
+  }
+});

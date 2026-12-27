@@ -1,6 +1,7 @@
 import type { AppProps } from "next/app";
 import { Component, ReactNode } from "react";
 import "@fontsource-variable/inter/index.css";
+import "../tokens.css";
 import "../styles.css";
 import "../interactions.css";
 import "../submission.css";

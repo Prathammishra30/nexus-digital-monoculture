@@ -67,7 +67,7 @@
   },
   {
     "path": "frontend/src/pages/index.tsx",
-    "line": 109,
+    "line": 108,
     "purpose": "Home owns navigation, active sessions and cancellation of stale operations.",
     "links": "api.ts → Home → view components"
   },
@@ -696,6 +696,12 @@
     "links": "Imports typing, backend.models.provider"
   },
   {
+    "path": "frontend/src/components/Brand.tsx",
+    "line": 3,
+    "purpose": "Defines Wordmark, ThemeSwitch.",
+    "links": "Imports lucide-react"
+  },
+  {
     "path": "frontend/src/components/Intelligence.tsx",
     "line": 20,
     "purpose": "Defines Resource, Timeline, Stage, Cases, Regulation.",
@@ -733,7 +739,7 @@
   },
   {
     "path": "frontend/src/pages/_app.tsx",
-    "line": 8,
+    "line": 9,
     "purpose": "Defines Boundary, App.",
     "links": "Imports type, react"
   },

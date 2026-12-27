@@ -137,7 +137,7 @@
   position: absolute;
   transform: translate(-50%, -50%);
   white-space: nowrap;
-  background: light-dark(#ffffffef, #08121ff5);
+  background: var(--chrome);
   color: var(--fg);
   font-size: 12px;
   font-weight: 600;
@@ -230,7 +230,7 @@
   border-top: 3px dotted light-dark(#4b3d8f, #a78bfa);
 }
 .netKey .direct {
-  border-top: 4px solid light-dark(#006556, #5ee0c2);
+  border-top: 4px solid var(--accent);
 }
 .netKey .traced {
   border-top: 6px solid light-dark(#994800, #ffca65);
@@ -388,6 +388,10 @@
   }
   .top .context .alerts {
     order: 0;
+  }
+  .top .navToggle {
+    align-self: flex-start;
+    min-width: 44px;
   }
   .top .context .dataset {
     font-size: 12px;
