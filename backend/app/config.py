@@ -134,6 +134,10 @@ def validate_production(settings: Settings) -> Settings:
     """Strict fail-closed configuration validator for staging and production environments."""
     if settings.app_env not in {"staging", "production"}:
         raise ValueError("Expected staging or production APP_ENV")
+    if not settings.tls_enabled or settings.execution_mode != "PUBLIC_DEMO":
+        raise ValueError("Require TLS and sample-only execution in staging/production")
+    if settings.graph_backend != "memory":
+        raise ValueError("Only the in-memory deployment profile is supported")
     if settings.debug:
         raise ValueError("DEBUG must be false in staging/production")
     if settings.auth_mode != "oidc":
@@ -150,7 +154,7 @@ def validate_production(settings: Settings) -> Settings:
         raise ValueError("VAULT_ADDR must use HTTPS in staging/production")
     if settings.secret_provider == "file" and not settings.secrets_dir:  # pragma: allowlist secret
         raise ValueError("SECRETS_DIR is required when SECRET_PROVIDER=file")
-    if settings.rate_limit_backend != "redis" or not settings.redis_url.startswith(("redis://", "rediss://")):
+    if settings.rate_limit_backend != "redis" or not settings.redis_url.startswith("rediss://"):
         raise ValueError("Distributed Redis rate limiting is required in staging/production")
     if settings.log_retention_days < 180:
         raise ValueError("NEXUS_LOG_RETENTION_DAYS must be >= 180 for institutional environments")

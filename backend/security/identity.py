@@ -33,6 +33,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
         {
             "dataset:read",
             "simulation:execute",
+            "record:create",
             "mitigation:execute",
             "investigation:read",
             "evidence:read",
@@ -47,6 +48,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "dataset:read",
             "dataset:write",
             "simulation:execute",
+            "record:create",
             "mitigation:execute",
             "investigation:read",
             "evidence:read",
@@ -73,6 +75,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "dataset:read",
             "dataset:write",
             "simulation:execute",
+            "record:create",
             "mitigation:execute",
             "investigation:read",
             "evidence:read",

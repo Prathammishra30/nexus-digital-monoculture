@@ -47,9 +47,11 @@ async def lifespan(app: FastAPI):
     """Application lifespan manager to handle startup and shutdown routines."""
     app.state.graph_store = init_graph_store(settings)
     if getattr(app.state, "oidc_verifier", None) is not None:
+        from backend.security.payloads import load_data_key
         from backend.services.tenant_store import TenantStore
+
         app.state.tenant_store = TenantStore(
-            Path(os.getenv("NEXUS_STATE_DIR", ".nexus")) / "institutional.sqlite3"
+            Path(os.getenv("NEXUS_STATE_DIR", ".nexus")) / "institutional.sqlite3", key=load_data_key()
         )
     cleanup = asyncio.create_task(expire_sessions(app))
     try:
@@ -71,6 +73,7 @@ app = FastAPI(
     description="Observatory measuring digital monoculture and systemic fragility across software ecosystems.",
     version="0.1.0",
     lifespan=lifespan,
+    openapi_url="/openapi.json" if settings.execution_mode == "LOCAL_DEMO" else None,
     docs_url="/docs" if settings.execution_mode == "LOCAL_DEMO" else None,
     redoc_url="/redoc" if settings.execution_mode == "LOCAL_DEMO" else None,
 )
@@ -141,7 +144,7 @@ async def root():
         "name": settings.app_name,
         "version": "0.1.0",
         "status": "operational",
-        "docs": "/docs",
+        **({"docs": "/docs"} if settings.execution_mode == "LOCAL_DEMO" else {}),
         "api_prefix": settings.api_prefix,
     }
 
@@ -149,6 +152,8 @@ async def root():
 @app.get("/health", tags=["Health"])
 def health_check():
     """Health check endpoint for container probes."""
+    if settings.execution_mode != "LOCAL_DEMO":
+        return {"status": "healthy"}
     store = getattr(app.state, "graph_store", None) or init_graph_store(settings)
     return {
         "status": "healthy",

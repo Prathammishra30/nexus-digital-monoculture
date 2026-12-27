@@ -77,6 +77,8 @@ def current_principal(
         raise HTTPException(exc.status_code, exc.detail) from None
     if store.is_jti_revoked(principal.jti):
         raise HTTPException(401, "Token revoked")
+    if store.tenant_disabled(principal.tenant_id):
+        raise HTTPException(403, "Tenant is not active")
     return principal
 
 
@@ -132,7 +134,8 @@ def create_snapshot(request: Request, payload: SnapshotPayload, principal: Princ
     except PermissionError:
         _audit(store, request, principal, "snapshot:write", "snapshot", "denied")
         raise HTTPException(403, "Tenant is not active") from None
-    store.put_snapshot(principal.tenant_id, payload.snapshot_hash, json.dumps(payload.graph))
+    if not store.put_snapshot(principal.tenant_id, payload.snapshot_hash, json.dumps(payload.graph)):
+        raise HTTPException(409, "Snapshot already exists")
     _audit(store, request, principal, "snapshot:write", "snapshot", "accepted")
     return {"tenant_id": principal.tenant_id, "snapshot_hash": payload.snapshot_hash}
 
@@ -140,19 +143,20 @@ def create_snapshot(request: Request, payload: SnapshotPayload, principal: Princ
 @router.post("/records", status_code=201)
 def create_record(request: Request, payload: RecordPayload, principal: Principal) -> dict[str, Any]:
     store = _store(request)
-    perm = "report:read" if payload.kind == "report" else "simulation:execute"
-    _require(store, request, principal, perm, action=f"record:write:{payload.kind}", resource_type="record")
+    _require(store, request, principal, "record:create", action=f"record:write:{payload.kind}", resource_type="record")
     if store.get_snapshot(principal.tenant_id, payload.snapshot_hash) is None:
         raise HTTPException(404, "Snapshot unavailable in tenant")
     record_id = payload.record_id or uuid4().hex
-    store.put_record(
+    created = store.put_record(
         principal.tenant_id,
         record_id,
-        principal.sub,
+        principal.actor_hash,
         payload.kind,
         payload.snapshot_hash,
         payload.data,
     )
+    if not created:
+        raise HTTPException(409, "Record already exists")
     _audit(store, request, principal, f"record:write:{payload.kind}", "record", "accepted")
     return {"tenant_id": principal.tenant_id, "record_id": record_id, "kind": payload.kind}
 
@@ -161,7 +165,7 @@ def create_record(request: Request, payload: RecordPayload, principal: Principal
 def list_records(request: Request, principal: Principal, kind: str | None = None) -> dict[str, Any]:
     store = _store(request)
     _require(store, request, principal, "dataset:read", action="record:list", resource_type="record")
-    return {"tenant_id": principal.tenant_id, "records": store.list_records(principal.tenant_id, kind=kind)}
+    return {"tenant_id": principal.tenant_id, "records": store.list_records(principal.tenant_id, kind=kind, metadata_only=True)}
 
 
 @router.get("/records/{record_id}")
@@ -171,7 +175,7 @@ def get_record(request: Request, record_id: str, principal: Principal) -> dict[s
     row = store.get_record(principal.tenant_id, record_id)
     if row is None:
         raise HTTPException(404, "Record unavailable")
-    return row
+    return {key: value for key, value in row.items() if key != "owner_sub"}
 
 
 @router.get("/export")
