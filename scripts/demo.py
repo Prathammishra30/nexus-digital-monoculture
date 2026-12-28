@@ -71,6 +71,7 @@ def main() -> int:
         help="Verify both services start and respond 200, then shut down cleanly.",
     )
     parser.add_argument("--recording", action="store_true", help="Build and start an offline production frontend.")
+    parser.add_argument("--accounts", action="store_true", help="Preview account access with a local, fictional inbox.")
     args = parser.parse_args()
 
     if not (FRONTEND_DIR / "node_modules").exists():
@@ -82,7 +83,13 @@ def main() -> int:
     env.setdefault("CORS_ORIGINS", json.dumps([f"http://{host}:{args.frontend_port}" for host in ("localhost", "127.0.0.1")]))
     env.setdefault("NEXT_PUBLIC_API_URL", f"http://127.0.0.1:{args.backend_port}/api/v1")
 
-    frontend_env = {k: v for k, v in env.items() if k not in {"GEMINI_API_KEY", "ANTHROPIC_API_KEY", "GOOGLE_API_KEY", "GITHUB_TOKEN", "NEO4J_PASSWORD"}}
+    if args.accounts:
+        env.update(NEXUS_ACCOUNT_MODE="optional", NEXT_PUBLIC_ACCOUNT_MODE="optional", NEXUS_OTP_PROVIDER="local",
+                   NEXT_PUBLIC_API_URL=f"http://127.0.0.1:{args.backend_port}/api/v1")
+        print("[NEXUS] Local test codes only. See local-accounts/local-inbox.txt in the state directory.")
+    frontend_env = {k: v for k, v in env.items() if k not in {
+        "GEMINI_API_KEY", "ANTHROPIC_API_KEY", "GOOGLE_API_KEY", "GITHUB_TOKEN", "NEO4J_PASSWORD",
+        "NEXUS_ACCOUNT_SECRET", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_URL", "API_KEY_21ST", "VAULT_TOKEN"}}
     if args.recording:
         env["ANTHROPIC_API_KEY"] = ""
         env["NEXUS_PLANNER"] = "offline"

@@ -50,6 +50,8 @@ import {
   faults,
 } from "../components/Intelligence";
 import { Risk, Reports, Sources } from "../components/Governance";
+import { accountsEnabled } from "../services/api";
+import { AccountAction, AccountGate } from "../components/AccountGate";
 const groups = [
   {
     name: "Observatory",
@@ -106,6 +108,15 @@ const guide = [
 const available = (page: string) =>
   groups.find((g) => g.items.some(([n]) => n === page));
 export default function Home() {
+  if (!accountsEnabled) return <Workspace account={null} />;
+  return (
+    <AccountGate>
+      {(account) => <Workspace key={account ?? "guest"} account={account} />}
+    </AccountGate>
+  );
+}
+
+function Workspace({ account }: { account: string | null }) {
   const [page, show] = useState("Overview"),
     [compact, toggle] = useState(false);
   const [w, put] = useState<Workspace>(),
@@ -422,6 +433,7 @@ export default function Home() {
         <ArrowLeft aria-hidden="true" />
         <span>Back to home</span>
       </a>
+      {accountsEnabled && <AccountAction account={account} />}
       <nav aria-label="Workspace">
         {groups.map((g) => (
           <div key={g.name}>

@@ -1219,6 +1219,29 @@
   }
 }
 
+.welcome .bar .signIn {
+  min-height: 44px;
+  padding: 0 10px;
+  color: #fff;
+  white-space: nowrap;
+}
+@media (max-width: 1080px) {
+  .welcome .bar > div:has(.signIn) .ai span {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .welcome .bar > div:has(.signIn) .open {
+    display: none;
+  }
+  .welcome .bar .signIn {
+    border: 1px solid #ffffff65;
+    border-radius: 10px;
+    padding: 0 14px;
+    background: #ffffff14;
+  }
+}
+
 .welcome strong {
   font-size: 1rem;
   line-height: 1.5;

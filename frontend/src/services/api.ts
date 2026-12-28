@@ -1,7 +1,24 @@
-export const BASE = (process.env.NEXT_PUBLIC_API_URL || "/api/v1").replace(
-  /\/$/,
-  "",
-);
+export const accountMode = process.env.NEXT_PUBLIC_ACCOUNT_MODE;
+export const accountsEnabled =
+  accountMode === "optional" || accountMode === "required";
+const apiUrl = process.env.NEXT_PUBLIC_API_URL || "/api/v1";
+export function guestDemo() {
+  return (
+    accountMode === "optional" &&
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("demo") === "1"
+  );
+}
+export const BASE = (
+  accountsEnabled &&
+  typeof window !== "undefined" &&
+  ["localhost", "127.0.0.1"].includes(window.location.hostname)
+    ? apiUrl.replace(
+        /^http:\/\/(localhost|127\.0\.0\.1)(?=:)/,
+        "http://" + window.location.hostname,
+      )
+    : apiUrl
+).replace(/\/$/, "");
 export type Vertex = {
   node_id: string;
   entity_type: string;
@@ -275,7 +292,7 @@ export class Client {
       res = await fetch(BASE + path, {
         signal: AbortSignal.any([signal, timeout]),
         cache: "no-store",
-        credentials: "omit",
+        credentials: accountsEnabled && !guestDemo() ? "include" : "omit",
         redirect: "error",
         method: body ? "POST" : "GET",
         headers: {
@@ -326,7 +343,7 @@ export class Client {
     if (!this.bearer) return;
     const response = await fetch(BASE + "/sessions/current", {
       method: "DELETE",
-      credentials: "omit",
+      credentials: accountsEnabled && !guestDemo() ? "include" : "omit",
       redirect: "error",
       cache: "no-store",
       signal: AbortSignal.timeout(6000),

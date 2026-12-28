@@ -1,0 +1,213 @@
+"""No messages are sent. Tests use a local inbox or a stubbed Supabase response."""
+from concurrent.futures import ThreadPoolExecutor
+from types import SimpleNamespace
+import time
+from uuid import uuid4
+
+import httpx
+import pytest
+from fastapi import FastAPI, HTTPException
+from fastapi.testclient import TestClient
+
+from backend.api import accounts, gateway
+from backend.security.accounts import configure, normalize, Supabase
+
+P = "/api/v1"
+A = P + "/account"
+ORIGIN = "http://localhost:3000"
+MAIL = {"channel": "email", "destination": "nexus@example.test"}
+PHONE = {"channel": "sms", "destination": "+12025550118"}
+
+
+@pytest.fixture
+def site(tmp_path, monkeypatch):
+    monkeypatch.setenv("NEXUS_ACCOUNT_MODE", "optional")
+    monkeypatch.setenv("NEXUS_OTP_PROVIDER", "local")
+    monkeypatch.setenv("NEXUS_STATE_DIR", str(tmp_path))
+    settings = SimpleNamespace(app_env="test", execution_mode="LOCAL_DEMO", cors_origins=[ORIGIN])
+    app = FastAPI()
+    gateway.install(app, "LOCAL_DEMO")
+    app.state.accounts = configure(settings)
+    app.state.account_prefix = P
+    app.include_router(accounts.router, prefix=P)
+    app.include_router(gateway.router, prefix=P)
+    return SimpleNamespace(client=lambda: TestClient(app, headers={"origin": ORIGIN}),
+                           store=app.state.accounts, settings=settings,
+                           inbox=tmp_path / "local-accounts" / "local-inbox.txt")
+
+
+def request_code(site, client, data=MAIL):
+    result = client.post(A + "/send", json=data).raise_for_status().json()
+    assert result["expires_in"] == 600 and result["resend_in"] == 60
+    assert set(result) == {"challenge", "expires_in", "resend_in"}
+    return dict(data, challenge=result["challenge"], code=site.inbox.read_text())
+
+
+def login(site, client, data=MAIL):
+    check = request_code(site, client, data)
+    result = client.post(A + "/verify", json=check).raise_for_status()
+    assert result.json() == {"verified": True}
+    assert "HttpOnly" in result.headers["set-cookie"] and "SameSite=strict" in result.headers["set-cookie"]
+    assert client.post(A + "/verify", json=check).status_code == 401
+    return client.get(A + "/status").json()["account"]
+
+
+def bearer(client):
+    data = client.post(P + "/sessions").raise_for_status().json()
+    return {"Authorization": "Bearer " + data["access_token"]}
+
+
+def test_guest_and_personal_isolation(site):
+    a, b, guest = site.client(), site.client(), site.client()
+    assert login(site, a) != login(site, b, PHONE)
+    owner = bearer(a)
+    assert a.get(P + "/graph", headers=owner).status_code == 200
+    for other in (b, guest):
+        assert other.get(P + "/graph", headers=owner).status_code == 401
+    demo = bearer(guest)
+    assert guest.get(P + "/graph", headers=demo).status_code == 200
+    assert not guest.get(P + "/system/capabilities").json()["uploads"]
+    assert guest.post(P + "/register/upload", headers=demo, json=[]).status_code == 403
+    assert a.get(P + "/graph", headers=demo).status_code == 401
+    token = a.cookies[site.store.cookie]
+    assert a.post(A + "/logout").status_code == 204
+    assert site.store.identify(token) is None
+    assert a.get(P + "/graph", headers=owner).status_code == 401
+
+
+def test_wrong_contact_cooldown_and_attempts(site):
+    c = site.client()
+    check = request_code(site, c)
+    assert c.post(A + "/send", json=MAIL).status_code == 429
+    assert c.post(A + "/verify", json={**check, **PHONE}).status_code == 401
+    wrong = dict(check, code=str((int(check["code"])+1) % 1000000).zfill(6))
+    for _ in range(5):
+        assert c.post(A + "/verify", json=wrong).status_code == 401
+    assert c.post(A + "/verify", json=check).status_code == 429
+    assert c.get(A + "/status").json()["account"] is None
+
+
+def test_expiry_and_account_continuity(site, monkeypatch):
+    now = time.time()
+    c = site.client()
+    check = request_code(site, c)
+    monkeypatch.setattr(time, "time", lambda: now + 601)
+    assert c.post(A + "/verify", json=check).status_code == 401
+    account = login(site, c)
+    monkeypatch.setattr(time, "time", lambda: now + 4203)
+    assert not c.get(A + "/status").json()["account"]
+    assert login(site, c) == account
+
+
+def test_server_gate_and_local_restrictions(site):
+    c = site.client()
+    site.store.mode = "required"
+    assert c.post(P + "/sessions").status_code == 401
+    assert c.post(A + "/send", json=MAIL, headers={"origin": "https://example.invalid"}).status_code == 403
+    assert c.post(A + "/send", json=dict(MAIL, role="admin")).status_code == 422
+    assert c.post(A + "/send", json=dict(MAIL, destination="test@example.org")).status_code == 422
+    site.settings.app_env = "production"
+    with pytest.raises(RuntimeError):
+        configure(site.settings)
+
+
+def test_simultaneous_sends(site):
+    def attempt(_):
+        try:
+            site.store.send("email", MAIL["destination"], "test")
+            return 200
+        except HTTPException as err:
+            return err.status_code
+    with ThreadPoolExecutor(4) as pool:
+        assert sorted(pool.map(attempt, range(4))) == [200, 429, 429, 429]
+
+
+@pytest.mark.parametrize("data", [MAIL, PHONE])
+def test_supabase_contract(monkeypatch, data):
+    monkeypatch.setenv("SUPABASE_URL", "https://unit.supabase.co")
+    monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test")
+    provider = Supabase()
+    field = "phone" if data["channel"] == "sms" else "email"
+    destination = data["destination"]
+    identity = str(uuid4())
+    payload = {"access_token": "test", "user": {"id": identity, field: destination.lstrip("+"),
+                                               field + "_confirmed_at": "confirmed"}}
+    def mock(url, json, **kwargs):
+        assert not kwargs["follow_redirects"] and not kwargs["trust_env"]
+        assert json[field] == destination
+        if url.endswith("/otp"):
+            assert json["create_user"]
+            body = {}
+        else:
+            assert url.endswith("/verify") and json["type"] == data["channel"]
+            body = payload
+        return httpx.Response(200, json=body, request=httpx.Request("POST", url))
+    monkeypatch.setattr(httpx, "post", mock)
+    ref = provider.send(data["channel"], destination)
+    assert provider.approve(ref, "123456", destination).endswith(identity)
+    payload["user"].pop(field + "_confirmed_at")
+    with pytest.raises(HTTPException):
+        provider.approve(ref, "123456", destination)
+
+
+def test_international_input():
+    assert normalize("Test@例え.テスト", "email") == "test@xn--r8jz45g.xn--zckzah"
+    assert normalize("+919000000000", "sms").startswith("+91")
+    for value in ("bad@", "a@.invalid", "a@@example.test", "a\nb@example.test"):
+        with pytest.raises(HTTPException):
+            normalize(value, "email")
+
+
+def test_https_cookie_and_provider_failure(site, monkeypatch):
+    origin = "https://app.example.test"
+    settings = SimpleNamespace(secret_provider="env", secrets_dir="", vault_addr="",
+                               vault_mount="secret", cors_origins=[origin])
+    monkeypatch.setenv("NEXUS_OTP_PROVIDER", "supabase")
+    monkeypatch.setenv("NEXUS_ACCOUNT_SECRET", uuid4().hex + uuid4().hex)
+    monkeypatch.setenv("SUPABASE_URL", "https://unit.supabase.co")
+    monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test")
+    app = site.client().app
+    app.state.accounts = configure(settings)
+    assert site.client().get(A + "/status").status_code == 403
+    client = TestClient(app, base_url="https://api.example.test", headers={"origin": origin})
+    uid = str(uuid4())
+
+    def response(operation, data):
+        if operation == "otp":
+            return {}
+        return {"access_token": "test", "user": {
+            "id": uid, "email_confirmed_at": "confirmed", "email": MAIL["destination"]}}
+
+    monkeypatch.setattr(app.state.accounts.delivery, "call", response)
+    challenge = client.post(A + "/send", json=MAIL).json()["challenge"]
+    result = client.post(A + "/verify", json=dict(MAIL, challenge=challenge, code="123456"))
+    cookie = result.headers["set-cookie"]
+    assert cookie.startswith("__Host-nexus=") and "Secure" in cookie and "Domain=" not in cookie
+    assert "HttpOnly" in cookie and "SameSite=strict" in cookie and "Path=/" in cookie
+    assert client.get(A + "/status").json()["account"]
+
+
+def test_provider_unavailable(monkeypatch):
+    monkeypatch.setenv("SUPABASE_URL", "https://unit.supabase.co")
+    monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test")
+    provider = Supabase()
+
+    def unavailable(*args, **kwargs):
+        raise httpx.TimeoutException("unreachable")
+
+    monkeypatch.setattr(httpx, "post", unavailable)
+    with pytest.raises(HTTPException) as error:
+        provider.send("email", MAIL["destination"])
+    assert error.value.status_code == 503
+
+
+def test_per_client_and_global_limits(site):
+    for i in range(100):
+        if i == 15:
+            with pytest.raises(HTTPException) as per_client:
+                site.store.send("email", "new@example.test", "one")
+            assert per_client.value.status_code == 429
+        site.store.send("email", f"test{i}@example.test", "one" if i < 15 else str(i))
+    with pytest.raises(HTTPException) as global_limit:
+        site.store.send("email", "new@example.test", "another")
+    assert global_limit.value.status_code == 429
