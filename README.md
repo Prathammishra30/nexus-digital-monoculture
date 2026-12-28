@@ -16,6 +16,8 @@ python scripts/demo.py
 
 Alternatively run `make demo` after installation. Open [the local observatory](http://127.0.0.1:3000) and choose **Demo Mode**. Use fictional records only. The default workflow runs locally without Docker, Gemini credentials, PyTorch or a database.
 
+For the [account preview](docs/ACCOUNT_ACCESS.md), run `python scripts/demo.py --accounts`. Choose **Sign in** for a personal session or **Try the bank demo** for a separate synthetic guest workspace. The local inbox accepts fictional contacts only.
+
 For the screening, follow the [two-minute recording script and judge questions](docs/SUBMISSION.md). On Overview choose a bank, select a service and click **Trace dependency**. **Demo Mode** is a separate guided route. The backup comparison always uses a separate synthetic example.
 
 ### Nexus AI

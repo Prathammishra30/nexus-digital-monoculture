@@ -22,6 +22,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from backend.services.fixtures import RBI, SCENARIOS
+from backend.api.accounts import guard as account_guard
 from backend.services.gateway import (
     LIMIT,
     Backup,
@@ -225,7 +226,11 @@ def install(app, mode):
                 elif request.headers.get("content-encoding", "identity").lower() != "identity":
                     response = error(request, 415)
                 else:
-                    response = await bounded(request, call_next)
+                    accounts = getattr(request.app.state, "accounts", None)
+                    denied = None
+                    if accounts and path not in ("/health", "/ready", "/"):
+                        denied = await account_guard(request, accounts, request.app.state.account_prefix)
+                    response = error(request, denied) if denied else await bounded(request, call_next)
                 if identity and response.status_code == 401:
                     admission.failed_auth(peer)
             finally:
@@ -303,7 +308,7 @@ def capabilities(request: Request):
         oracle={"pair_budget": 4, "neural_enabled": False},
         mirror={"controlled": True, "live_stream": False},
         intelligence={"supervisor": "LangGraph", "offline": True, "events": "ordered"},
-        uploads=g.mode == "LOCAL_DEMO",
+        uploads=g.mode == "LOCAL_DEMO" and getattr(request.state, "workspace_owner", None) != "guest",
         datasets=list(g.samples),
         limits=LIMIT,
     )
@@ -327,7 +332,11 @@ def session(
     request: Request, dataset_id: str = "register-v1", payload: Input | None = None
 ):
     g = request.app.state.gateway
-    return dict(access_token=g.issue(dataset_id), expires_in=900, dataset_id=dataset_id)
+    token = g.issue(dataset_id)
+    accounts = getattr(request.app.state, "accounts", None)
+    if accounts:
+        accounts.bind(token, request.state.workspace_owner)
+    return dict(access_token=token, expires_in=900, dataset_id=dataset_id)
 
 
 @router.delete("/sessions/current", status_code=204)

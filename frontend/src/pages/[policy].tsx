@@ -6,7 +6,7 @@ const policies: Record<string, [string, ...[string, string][]]> = {
     "Privacy Policy",
     [
       "Purpose and information",
-      "NEXUS for Co-operative Banks models fictional dependency failures. Only use synthetic data. Local uploads can include institution, service, vendor, category, criticality, region and upstream vendor. Questions and scenario choices support investigations, simulations and reports. Never supply personal, financial or confidential information.",
+      "NEXUS for Co-operative Banks models fictional dependency failures. Only use synthetic data. Local uploads can include institution, service, vendor, category, criticality, region and upstream vendor. Questions and scenario choices support investigations, simulations and reports. Keep personal, financial and confidential information out of the workspace. Where accounts are enabled, your sign-in contact and code are processed by the API and Supabase Auth. Email and SMS delivery partners receive delivery details. Supabase keeps your login identity. NEXUS retains a pseudonymous account reference, session records and short-lived abuse limits. Contact the operator to request deletion. Local test mode uses fictional contacts and a local test inbox only.",
     ],
     [
       "Automatic processing",
@@ -33,7 +33,7 @@ const policies: Record<string, [string, ...[string, string][]]> = {
     ],
     [
       "Responsibilities",
-      "Protect the session and end it when finished. There are no accounts. Use only fictional inputs you have permission to process. Do not disclose confidential data, access other sessions, interfere with service or act on real systems.",
+      "Protect the session and end it when finished. Where accounts are enabled, sign out when you finish. Use only fictional inputs you have permission to process. Do not disclose confidential data, access other sessions, interfere with service or act on real systems.",
     ],
     [
       "Ownership",
@@ -52,7 +52,7 @@ const policies: Record<string, [string, ...[string, string][]]> = {
     "Cookie Policy",
     [
       "Inventory",
-      "The tested production demo sets no first-party or third-party cookies. There are no cookie names, categories, providers or lifetimes to list. Switching themes stores only the chosen colour scheme in local storage (nexus.theme) until you clear site data. No register or access token is saved there.",
+      "The guest demo needs no cookies. With accounts enabled, the API sets a necessary HttpOnly sign-in cookie (__Host-nexus, or nexus_local during loopback testing) for up to one hour. Sign out to revoke it. Switching themes stores only the chosen colour scheme in local storage (nexus.theme) until you clear site data. No register or access token is saved there.",
     ],
     [
       "Session access",

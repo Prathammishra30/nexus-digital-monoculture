@@ -1,0 +1,106 @@
+"""Browser OTP endpoints. The workspace bearer remains separate from the login cookie."""
+from typing import Literal
+
+from fastapi import APIRouter, HTTPException, Request, Response
+from pydantic import BaseModel, ConfigDict, Field
+from starlette.concurrency import run_in_threadpool
+
+from backend.security.accounts import RESEND, SESSION, TTL
+
+router = APIRouter(prefix="/account", tags=["Account"])
+
+
+class Send(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    channel: Literal["email", "sms"]
+    destination: str = Field(min_length=3, max_length=320)
+
+
+class Check(Send):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    challenge: str = Field(pattern=r"^[A-Za-z0-9_-]{43}$")
+    code: str = Field(pattern=r"^[0-9]{6}$")
+
+
+def peer(request):
+    return request.client.host if request.client else "unknown"
+
+
+def authorize(request, accounts, prefix):
+    from urllib.parse import urlsplit
+    path = request.url.path.rstrip("/")
+    origin = request.headers.get("origin")
+    if accounts.local:
+        if peer(request) not in ("127.0.0.1", "::1", "testclient") or (
+                origin and urlsplit(origin).hostname not in ("localhost", "127.0.0.1")):
+            raise HTTPException(403)
+    elif request.url.scheme != "https":
+        raise HTTPException(403)
+    if request.method not in ("GET", "HEAD") and origin not in accounts.origins:
+        raise HTTPException(403)
+    if len(request.headers.getlist("origin")) > 1:
+        raise HTTPException(403)
+    account = accounts.identify(request.cookies.get(accounts.cookie))
+    request.state.login = account
+    if path in {prefix + "/account/" + op for op in ("send", "verify", "status", "logout")}:
+        return
+    if not account and accounts.mode == "required":
+        raise HTTPException(401)
+    # Synthetic read-only guest access never becomes an account's workspace.
+    if not account and path.endswith("/register/upload"):
+        raise HTTPException(403)
+    owner = account[0] if account else "guest"
+    request.state.workspace_owner = owner
+    if path.startswith(prefix + "/institutional/"):
+        return  # Institutional endpoints still require their own OIDC claims.
+    header = request.headers.get("authorization")
+    if header:
+        scheme, _, token = header.partition(" ")
+        if scheme.lower() != "bearer" or not accounts.owns(token, owner):
+            raise HTTPException(401)
+
+
+async def guard(request, accounts, prefix):
+    try:
+        await run_in_threadpool(authorize, request, accounts, prefix)
+    except HTTPException as exc:
+        return exc.status_code
+    except Exception:
+        return 503
+    return None
+
+
+@router.get("/status")
+def status(request: Request):
+    store = request.app.state.accounts
+    login = request.state.login
+    return {"required": store.mode == "required", "local": store.local,
+            "account": login[1] if login else None, "expires": login[2] if login else None}
+
+
+@router.post("/send")
+def send(data: Send, request: Request):
+    store = request.app.state.accounts
+    nonce = store.send(data.channel, data.destination, peer(request))
+    return {"challenge": nonce, "expires_in": TTL, "resend_in": RESEND}
+
+
+@router.post("/verify")
+def verify(data: Check, request: Request, response: Response):
+    store = request.app.state.accounts
+    token = store.verify(data.challenge, data.code, peer(request), data.channel, data.destination)
+    old = request.cookies.get(store.cookie)
+    if old:
+        store.logout(old)
+    response.set_cookie(store.cookie, token, max_age=SESSION, httponly=True,
+                        secure=not store.local, samesite="strict", path="/")
+    return {"verified": True}
+
+
+@router.post("/logout", status_code=204)
+def logout(request: Request):
+    store = request.app.state.accounts
+    store.logout(request.cookies.get(store.cookie, ""))
+    response = Response(status_code=204)
+    response.delete_cookie(store.cookie, path="/", httponly=True, secure=not store.local, samesite="strict")
+    return response

@@ -134,7 +134,18 @@ jobs:
       - run: npm --prefix frontend audit
       - run: |
           detect-secrets scan --exclude-files '^(?:\.[\\/])?artifacts[\\/]phase-5d[\\/](?:rollback-1c51b11|sbom-npm\.cdx)\.json$' > "$RUNNER_TEMP/scan.json"
-          python -c "import json,os; assert not json.load(open(os.environ['RUNNER_TEMP']+'/scan.json'))['results']"
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          findings = json.loads((Path(os.environ["RUNNER_TEMP"]) / "scan.json").read_text())["results"]
+          for path, hits in findings.items():
+              for hit in hits:
+                  print(f"Candidate in {path!r} at line {hit['line_number']} ({hit['type']})")
+          if findings:
+              raise SystemExit("Secret scan failed. Review the flagged lines locally.")
+          PY
       - run: python -m scripts.check_history
       - run: python -m scripts.supply_chain
       - uses: actions/upload-artifact@v4

@@ -23,6 +23,7 @@ import {
   Unplug,
 } from "lucide-react";
 import { Wordmark, ThemeSwitch } from "../components/Brand";
+import { accountsEnabled, accountMode } from "../services/api";
 import { Horizon, Illustration } from "../components/NetworkArt";
 import { Pipeline } from "../components/Pipeline";
 import { describeManifest } from "../services/agentTools";
@@ -238,6 +239,11 @@ function Navigation() {
           <Sparkles /> <span>Nexus AI</span>
         </a>
         <ThemeSwitch />
+        {accountsEnabled && (
+          <a className={s.signIn} href="/login">
+            Sign in
+          </a>
+        )}
         <a className={s.open} href="/dashboard">
           Open dashboard <ArrowUpRight />
         </a>
@@ -402,7 +408,14 @@ export default function Welcome() {
               services would go down together.
             </p>
             <div>
-              <a className={s.action} href="/dashboard">
+              <a
+                className={s.action}
+                href={
+                  accountMode === "optional"
+                    ? "/dashboard?demo=1"
+                    : "/dashboard"
+                }
+              >
                 Try the bank demo <ArrowRight />
               </a>
               <a href="#pipeline">

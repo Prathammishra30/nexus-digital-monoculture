@@ -18,6 +18,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
 
 from backend.api.cortex import router as cortex_router
+from backend.api.accounts import router as account_router
+from backend.security.accounts import configure as configure_accounts
 from backend.api.gateway import RESPONSES, install, router
 from backend.api.institutional import router as institutional_router
 from backend.api.mirror import router as mirror_router
@@ -85,11 +87,15 @@ if "*" in settings.cors_origins:
 # Wrap the gateway so allowed browser origins can read even early 413/429
 # responses. Preflight is handled by CORS before the gateway processes requests.
 install(app, settings.execution_mode)
+app.state.accounts = configure_accounts(settings)
+if app.state.accounts:
+    app.state.account_prefix = settings.api_prefix
+    app.include_router(account_router, prefix=settings.api_prefix, responses=RESPONSES)
 if settings.cors_origins:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
-        allow_credentials=False,
+        allow_credentials=app.state.accounts is not None,
         allow_methods=["GET", "POST", "DELETE"],
         allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
         expose_headers=["X-Request-ID", "Retry-After"],

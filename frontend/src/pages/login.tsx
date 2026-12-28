@@ -1,0 +1,324 @@
+import Head from "next/head";
+import { useEffect, useState } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  LockKeyhole,
+  Mail,
+  Smartphone,
+} from "lucide-react";
+import {
+  getCountries,
+  getCountryCallingCode,
+  parsePhoneNumberFromString,
+  type CountryCode,
+} from "libphonenumber-js";
+import { Wordmark, ThemeSwitch } from "../components/Brand";
+import { Horizon } from "../components/NetworkArt";
+import PadlockOtp from "../components/ui/padlock-otp";
+import { accountsEnabled, accountMode } from "../services/api";
+import {
+  sendCode,
+  signOut,
+  status,
+  verifyCode,
+  type AccountStatus,
+  type Ticket,
+} from "../services/account";
+import s from "../login.module.css";
+
+const regions = new Intl.DisplayNames("en", { type: "region" });
+const countries = getCountries()
+  .map((id) => ({
+    id,
+    name: regions.of(id) || id,
+    dial: getCountryCallingCode(id),
+  }))
+  .sort((a, b) => a.name.localeCompare(b.name, "en"));
+
+function dashboard() {
+  const query = new URLSearchParams(location.search);
+  location.replace(
+    "/dashboard" +
+      (query.get("assistant") === "open" ? "?assistant=open" : "") +
+      location.hash,
+  );
+}
+
+export default function Login() {
+  const [session, setSession] = useState<AccountStatus>();
+  const [error, setError] = useState("");
+  const [channel, setChannel] = useState<"email" | "sms">("email");
+  const [email, setEmail] = useState("");
+  const [country, setCountry] = useState<CountryCode>("IN");
+  const [phone, setPhone] = useState("");
+  const [code, setCode] = useState("");
+  const [ticket, setTicket] = useState<Ticket>();
+  const [sending, setSending] = useState(false);
+  const [recipient, setRecipient] = useState("");
+  const [destination, setDestination] = useState("");
+  const sms = channel === "sms";
+
+  useEffect(() => {
+    if (!accountsEnabled) return;
+    status()
+      .then(setSession)
+      .catch(() => setError("Sign-in is unavailable. Please try again."));
+  }, []);
+  async function send() {
+    setError("");
+    const number = sms
+      ? parsePhoneNumberFromString(phone.trim(), {
+          defaultCountry: country,
+          extract: false,
+        })
+      : undefined;
+    if (
+      sms &&
+      (!number?.isPossible() ||
+        number.ext ||
+        number.countryCallingCode !== getCountryCallingCode(country))
+    ) {
+      setError("Check the selected country and phone number.");
+      return;
+    }
+    const address = number?.number || email.trim();
+    setSending(true);
+    try {
+      const next = await sendCode(channel, address);
+      setDestination(address);
+      setRecipient(
+        sms
+          ? "••• " + address.slice(-4)
+          : address[0] + "•••@" + address.split("@").pop(),
+      );
+      setCode("");
+      setTicket(next);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not send a code.");
+    } finally {
+      setSending(false);
+    }
+  }
+  async function verify(value: string) {
+    setError("");
+    if (!ticket) return false;
+    try {
+      if (
+        (await verifyCode(ticket.challenge, value, channel, destination))
+          .verified &&
+        (await status()).account
+      )
+        return true;
+      setError(
+        "Sign-in cookie unavailable. Check browser settings and try again.",
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not verify your code.",
+      );
+    }
+    return false;
+  }
+
+  return (
+    <div className={s.page}>
+      <Head>
+        <title>Sign in · NEXUS</title>
+        <meta name="robots" content="noindex" />
+      </Head>
+      <div className={s.sky}>
+        <Horizon className={s.mesh} />
+      </div>
+      <div className={s.nav}>
+        <a href="/" aria-label="NEXUS home">
+          <Wordmark />
+        </a>
+        <ThemeSwitch />
+      </div>
+      <main className={s.wrap}>
+        {!accountsEnabled ? (
+          <div className={s.box}>
+            <h1>Sign-in is off</h1>
+            <p>This installation runs the synthetic demo without accounts.</p>
+            <a href="/dashboard">Open dashboard</a>
+          </div>
+        ) : !session ? (
+          <div className={s.box}>
+            {error ? (
+              <button onClick={() => location.reload()}>Retry sign-in</button>
+            ) : (
+              <p role="status">Checking sign-in…</p>
+            )}
+          </div>
+        ) : session.account ? (
+          <div className={s.box}>
+            <h1>You're signed in</h1>
+            <p>Account {session.account}</p>
+            <button className={s.primary} onClick={dashboard}>
+              Open dashboard <ArrowRight />
+            </button>
+            <button
+              className={s.change}
+              onClick={() =>
+                signOut()
+                  .then(() => location.replace("/"))
+                  .catch(() => setError("Sign out failed. Please retry."))
+              }
+            >
+              Sign out
+            </button>
+          </div>
+        ) : ticket ? (
+          <>
+            <h1 className={s.sr}>Verify your sign-in</h1>
+            <PadlockOtp
+              key={ticket.challenge}
+              value={code}
+              onValueChange={setCode}
+              disabled={sending}
+              onVerify={verify}
+              onOpen={() => setTimeout(dashboard, 850)}
+              onResend={send}
+              expiresIn={ticket.expires_in}
+              resendIn={ticket.resend_in}
+              copy={{
+                description: session.local
+                  ? "Read the 6 digits in local-inbox.txt."
+                  : "6 digits sent to " + recipient,
+                openDescription: "Opening your workspace…",
+                resend: sending ? "Sending…" : "Resend code",
+              }}
+            />
+            <button
+              className={s.change}
+              disabled={sending || code.length === 6}
+              onClick={() => {
+                setTicket(undefined);
+                setError("");
+                setCode("");
+              }}
+            >
+              <ArrowLeft /> Change {sms ? "phone number" : "email"}
+            </button>
+          </>
+        ) : (
+          <form
+            className={s.box}
+            onSubmit={(event) => {
+              event.preventDefault();
+              void send();
+            }}
+          >
+            <div className={s.mark}>
+              <LockKeyhole />
+            </div>
+            <h1>Sign in to NEXUS</h1>
+            <p>Get a one-time code for your personal workspace.</p>
+            <div
+              className={s.options}
+              role="group"
+              aria-label="Delivery method"
+            >
+              {(["email", "sms"] as const).map((item) => (
+                <button
+                  type="button"
+                  key={item}
+                  aria-pressed={channel === item}
+                  disabled={sending}
+                  onClick={() => {
+                    setChannel(item);
+                    setError("");
+                  }}
+                >
+                  {item === "email" ? (
+                    <>
+                      <Mail /> Email
+                    </>
+                  ) : (
+                    <>
+                      <Smartphone /> Phone
+                    </>
+                  )}
+                </button>
+              ))}
+            </div>
+            {sms ? (
+              <>
+                <label>
+                  Country or region
+                  <select
+                    disabled={sending}
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value as CountryCode)}
+                  >
+                    {countries.map(({ id, name, dial }) => (
+                      <option key={id} value={id}>
+                        {name} (+{dial})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Phone number
+                  <input
+                    type="tel"
+                    disabled={sending}
+                    autoComplete="tel-national"
+                    value={phone}
+                    required
+                    maxLength={30}
+                    placeholder="National number"
+                    onChange={(e) => setPhone(e.target.value)}
+                  />
+                </label>
+              </>
+            ) : (
+              <label>
+                Email address
+                <input
+                  type="text"
+                  inputMode="email"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  required
+                  maxLength={254}
+                  disabled={sending}
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </label>
+            )}
+            {session.local && (
+              <p className={s.note}>
+                Local test only.{" "}
+                {sms
+                  ? "Choose United States (+1) and use 202 555 0112."
+                  : "Use an address like judge@example.test."}{" "}
+                No message leaves this device.
+              </p>
+            )}
+            <button type="submit" className={s.primary} disabled={sending}>
+              {sending ? "Requesting code…" : "Send code"} <ArrowRight />
+            </button>
+            {!session.required && accountMode !== "required" && (
+              <a className={s.change} href="/dashboard?demo=1">
+                Explore the synthetic demo as a guest
+              </a>
+            )}
+          </form>
+        )}
+        {error && (
+          <div className={s.error} role="alert">
+            {error}
+          </div>
+        )}
+        <a className={s.home} href="/">
+          <ArrowLeft /> Back to home
+        </a>
+      </main>
+    </div>
+  );
+}
