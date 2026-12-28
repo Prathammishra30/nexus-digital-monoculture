@@ -12,6 +12,18 @@ export const colors: Record<string, string> = {
   sub_vendor: "#f5b963",
   region: "#42d2a4",
 };
+const ink = {
+  recovered: "#38d6a1",
+  outage: "#ff5268",
+  uncertain: "#f0b45c",
+  path: "#5ee0c2",
+  capability: "#a78bfa",
+  focusLight: "#005581",
+  recoveredLight: "#00633d",
+  outageLight: "#ba1737",
+  uncertainLight: "#a85500",
+  pathLight: "#006556",
+};
 export type Network = {
   nodes: { id: string; type: string; label: string }[];
   edges: { id: string; source: string; target: string; kind: string }[];
@@ -111,7 +123,8 @@ function layout(
             : label,
         full: n.label.length > 32 ? n.label.slice(0, 30) + "…" : n.label,
         color:
-          colors[n.type] || (n.type === "capability" ? "#a78bfa" : "#36d9ef"),
+          colors[n.type] ||
+          (n.type === "capability" ? ink.capability : colors.vendor),
       },
       position: grouped?.get(n.id) || position,
     };
@@ -191,7 +204,7 @@ const style: StylesheetJson = [
   },
   {
     selector: 'edge[kind="ALTERNATIVE"]',
-    style: { "line-style": "dotted", width: 3, "line-color": "#a78bfa" },
+    style: { "line-style": "dotted", width: 3, "line-color": ink.capability },
   },
   {
     selector:
@@ -213,8 +226,8 @@ const style: StylesheetJson = [
     selector: "edge.adjacent",
     style: {
       width: 4.5,
-      "line-color": "#5ee0c2",
-      "target-arrow-color": "#5ee0c2",
+      "line-color": ink.path,
+      "target-arrow-color": ink.path,
       opacity: 1,
     },
   },
@@ -236,8 +249,8 @@ const style: StylesheetJson = [
   {
     selector: "node.unknown",
     style: {
-      "background-color": "#f0b45c",
-      "outline-color": "#f0b45c",
+      "background-color": ink.uncertain,
+      "outline-color": ink.uncertain,
       shape: "diamond",
       width: 16,
       height: 16,
@@ -246,11 +259,11 @@ const style: StylesheetJson = [
   {
     selector: ".failed",
     style: {
-      "background-color": "#ff5268",
-      "outline-color": "#ff5268",
-      "underlay-color": "#ff5268",
-      "line-color": "#ff5268",
-      "target-arrow-color": "#ff5268",
+      "background-color": ink.outage,
+      "outline-color": ink.outage,
+      "underlay-color": ink.outage,
+      "line-color": ink.outage,
+      "target-arrow-color": ink.outage,
       opacity: 1,
       "z-index": 15,
     },
@@ -267,10 +280,10 @@ const style: StylesheetJson = [
   {
     selector: ".restored",
     style: {
-      "background-color": "#38d6a1",
-      "line-color": "#38d6a1",
-      "outline-color": "#38d6a1",
-      "target-arrow-color": "#38d6a1",
+      "background-color": ink.recovered,
+      "line-color": ink.recovered,
+      "outline-color": ink.recovered,
+      "target-arrow-color": ink.recovered,
       opacity: 1,
       width: 4,
     },
@@ -286,19 +299,15 @@ const style: StylesheetJson = [
   { selector: ".hide", style: { display: "none" } },
 ];
 function graphStyle(): StylesheetJson {
+  const routeColor =
+    document.documentElement.dataset.theme === "light" ? "#994800" : "#ffca65";
   const path: StylesheetJson = [
     {
       selector: "edge.route",
       style: {
         width: 8,
-        "line-color":
-          document.documentElement.dataset.theme === "light"
-            ? "#994800"
-            : "#ffca65",
-        "target-arrow-color":
-          document.documentElement.dataset.theme === "light"
-            ? "#994800"
-            : "#ffca65",
+        "line-color": routeColor,
+        "target-arrow-color": routeColor,
         opacity: 1,
         "z-index": 50,
       },
@@ -337,42 +346,48 @@ function graphStyle(): StylesheetJson {
         'edge[kind="OBSERVES"], edge[kind="OBSERVED_PROVIDER"], edge[kind="INVOKES"], edge[kind="VERIFIES"], edge[kind="STORES"], edge[kind="EXPERIMENTAL"]',
       style: { "line-color": "#51487a" },
     },
-    { selector: "edge.focus", style: { "line-color": "#005581" } },
+    { selector: "edge.focus", style: { "line-color": ink.focusLight } },
     {
       selector: "edge.adjacent",
       style: {
-        "line-color": "#006556",
-        "target-arrow-color": "#006556",
+        "line-color": ink.pathLight,
+        "target-arrow-color": ink.pathLight,
       },
     },
     {
       selector: "node.unknown",
       style: {
-        "background-color": "#a85500",
-        "outline-color": "#a85500",
+        "background-color": ink.uncertainLight,
+        "outline-color": ink.uncertainLight,
       },
     },
     {
       selector: "edge.failed",
-      style: { "line-color": "#ba1737", "target-arrow-color": "#ba1737" },
+      style: {
+        "line-color": ink.outageLight,
+        "target-arrow-color": ink.outageLight,
+      },
     },
     {
       selector: "edge.restored",
-      style: { "line-color": "#00633d", "target-arrow-color": "#00633d" },
+      style: {
+        "line-color": ink.recoveredLight,
+        "target-arrow-color": ink.recoveredLight,
+      },
     },
     {
       selector: "node.restored",
       style: {
-        "background-color": "#00633d",
-        "outline-color": "#00633d",
+        "background-color": ink.recoveredLight,
+        "outline-color": ink.recoveredLight,
       },
     },
     ...path,
     {
       selector: "node.picked",
       style: {
-        "outline-color": "#005581",
-        "border-color": "#005581",
+        "outline-color": ink.focusLight,
+        "border-color": ink.focusLight,
       },
     },
   ];

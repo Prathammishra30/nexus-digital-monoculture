@@ -20,7 +20,7 @@ export const kind = (type: string) =>
 export function NetworkKey({ graph: g }: { graph: Graph }) {
   const types = [...new Set(g.nodes.map((n) => n.entity_type))];
   return (
-    <div className="netKey" aria-label="Network legend">
+    <div className="netKey" role="group" aria-label="Network legend">
       {types.map((t) => (
         <span key={t}>
           <i className={t} />
@@ -172,10 +172,12 @@ export function NodeDetails({
 }
 
 export function NodeTable({
+  selected,
   nodes,
   w,
   choose,
 }: {
+  selected: string;
   nodes: Vertex[];
   w: Workspace;
   choose: (id: string) => void;
@@ -206,7 +208,7 @@ export function NodeTable({
               (s) => s.dependency_id === n.node_id,
             );
             return (
-              <tr key={n.node_id}>
+              <tr key={n.node_id} data-current={selected === n.node_id}>
                 <th scope="row">
                   <button className="link" onClick={() => choose(n.node_id)}>
                     {nameOf(g, n.node_id)}

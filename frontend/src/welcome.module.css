@@ -241,7 +241,9 @@
 }
 .welcome .manifest {
   width: min(92%, 490px);
-  height: auto;
+  height: fit-content;
+  max-height: 90dvh;
+  overflow: auto;
   margin: auto;
   padding: 32px;
   border-radius: 12px;
@@ -271,8 +273,41 @@
   width: 100%;
   padding: 10px;
 }
-.manifest a {
+.repoReview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 2rem 0 4rem;
+  padding: 1.25rem;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  color: var(--muted);
+}
+.repoReview .action,
+.repoReview .manifest a {
+  background: var(--panel);
   color: var(--accent);
+  border: 1px solid var(--edge);
+  padding: 0 14px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 9px;
+}
+.repoReview .manifest a {
+  width: 100%;
+  font-size: 0.94rem;
+  font-weight: 580;
+}
+.repoReview .action:hover,
+.repoReview .manifest a:hover {
+  color: var(--fg);
+  background: var(--bg);
+  border-color: var(--accent);
 }
 .welcome .hero + section {
   padding-top: 56px;
@@ -1189,10 +1224,10 @@
   line-height: 1.5;
   letter-spacing: normal;
 }
-.welcome .intro a {
+.welcome .intro > div > a:not(.action) {
   background: light-dark(#0052b1ba, #123e78cc);
 }
-.welcome .intro a:hover {
+.welcome .intro > div > a:not(.action):hover {
   background: #074e9f;
 }
 .welcome .intro .action:hover {

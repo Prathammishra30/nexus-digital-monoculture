@@ -40,8 +40,8 @@ const features = [
     "Trace a service back to its vendor and the providers behind it.",
   ],
   [
-    "Digital Monoculture Index",
-    "A proposed measure of reliance on a few providers. The demo uses HHI.",
+    "Vendor concentration (HHI)",
+    "See which services rely on the smallest pool of providers.",
   ],
   [
     "Failure Simulation",
@@ -49,11 +49,11 @@ const features = [
   ],
 ];
 const more = [
-  [ChartPie, "HHI", "Compare vendor concentration across services."],
+  [ChartPie, "Service exposure", "See which banks share a critical provider."],
   [
     TrendingUp,
-    "Monoculture Velocity",
-    "A research concept for tracking concentration over time.",
+    "Research",
+    "The Digital Monoculture Index and Monoculture Velocity are proposed measures. The demo uses HHI.",
   ],
   [
     ScanSearch,
@@ -79,7 +79,7 @@ const faq = [
   ],
   [
     "Can I analyse a GitHub repository?",
-    "Choose Analyse a repo and select a local package.json. NEXUS counts direct and development dependencies in your browser. It does not fetch GitHub URLs, run scripts or discover hidden vendors.",
+    "Choose Review package.json and select a local package.json. NEXUS counts direct and development dependencies in your browser. It does not fetch GitHub URLs, run scripts or discover hidden vendors.",
   ],
   [
     "Where does the banking data come from?",
@@ -118,7 +118,7 @@ function Inspect() {
   return (
     <>
       <button className={s.action} onClick={() => dialog.current?.showModal()}>
-        Analyse a repo <ArrowRight />
+        Review package.json <ArrowRight />
       </button>
       <dialog
         ref={dialog}
@@ -133,7 +133,7 @@ function Inspect() {
           <X />
         </button>
         <FileJson />
-        <h2 id="manifest-title">Review a local repository</h2>
+        <h2 id="manifest-title">Review package.json</h2>
         <p>
           Choose a package.json file up to 64 KiB. This check counts declared
           dependencies in your browser. No upload, GitHub scan or script
@@ -168,7 +168,7 @@ function Inspect() {
         </label>
         <p role="status">{result}</p>
         <a href="/dashboard">
-          Explore the synthetic bank demo <ArrowRight />
+          Open synthetic demo <ArrowRight />
         </a>
       </dialog>
     </>
@@ -182,7 +182,10 @@ function Navigation() {
     if (!menu) return;
     // WebKit may blur the button before dispatching a tap on a menu link.
     function outside(event: Event) {
-      if (event.target instanceof Node && !header.current?.contains(event.target))
+      if (
+        event.target instanceof Node &&
+        !header.current?.contains(event.target)
+      )
         set(false);
     }
     function escape(event: KeyboardEvent) {
@@ -227,7 +230,11 @@ function Navigation() {
         ))}
       </nav>
       <div>
-        <a className={s.ai} aria-label="Nexus AI" href="/dashboard?assistant=open">
+        <a
+          className={s.ai}
+          aria-label="Nexus AI"
+          href="/dashboard?assistant=open"
+        >
           <Sparkles /> <span>Nexus AI</span>
         </a>
         <ThemeSwitch />
@@ -391,11 +398,13 @@ export default function Welcome() {
               <br /> before it breaks everything.
             </h1>
             <p>
-              Trace shared dependencies, simulate a failure and see which
+              Trace a shared bank vendor, simulate an outage and see which
               services would go down together.
             </p>
             <div>
-              <Inspect />
+              <a className={s.action} href="/dashboard">
+                Try the bank demo <ArrowRight />
+              </a>
               <a href="#pipeline">
                 How it works <ArrowDown />
               </a>
@@ -427,6 +436,13 @@ export default function Welcome() {
                 <p>{line}</p>
               </article>
             ))}
+          </div>
+          <div className={s.repoReview}>
+            <span>
+              Checking software dependencies? Review a local manifest in your
+              browser.
+            </span>
+            <Inspect />
           </div>
           <Preview graph />
           <Preview graph={false} />

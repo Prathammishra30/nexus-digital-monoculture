@@ -83,7 +83,7 @@ if (process.env.SCREENING === "1") {
     await btn(p, "Run experiment").click();
     await expect(p.locator("main")).toContainText("FALLBACK_DETERMINISTIC");
     await at(115);
-    await btn(p, "NEXUS home").click();
+    await btn(p, "NEXUS workspace overview").click();
     await expect(p.locator(".mission h1")).toBeVisible();
     await at(120);
     expect(errors).toEqual([]);

@@ -294,7 +294,7 @@
   width: 100%;
   padding-inline-start: 42px;
 }
-.observatoryView > .tools > select {
+.observatoryView > .tools select {
   flex: 1 1 11rem;
   min-width: 0;
 }
@@ -496,7 +496,7 @@
 .backupResults .path svg {
   color: var(--muted);
 }
-.backupResults .impactChange {
+.fixtureNote .impactChange {
   display: flex;
   gap: 14px;
   align-items: center;
@@ -748,8 +748,15 @@
   margin-top: 14px;
 }
 
-.observatoryView .backupResults section:has(.tag.green) .impactChange b {
-  color: var(--green);
+.fixtureNote .impactChange b {
+  color: var(--fg);
+  white-space: nowrap;
+}
+.netTable thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel);
 }
 @media (max-width: 700px) {
   .mission .lead .exposure p {
@@ -760,5 +767,125 @@
   }
   .observatoryView > .impact > div {
     padding-inline: 10px;
+  }
+}
+
+.tracePath,
+.netTable tr[data-current="true"] {
+  color: var(--fg);
+  background: var(--wash);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.tracePath {
+  font-weight: 580;
+  font-size: 0.94rem;
+  padding: 10px 14px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.filterToggle {
+  display: none;
+}
+#node-options {
+  display: contents;
+}
+.outageTools #duration-rule {
+  flex: 1 1 14rem;
+}
+.mission .exposure .eyeline {
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+.previewControls {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  margin-block: 12px;
+}
+.previewControls label,
+.claimFilter {
+  display: grid;
+  gap: 6px;
+  margin-block: 6px;
+  min-width: 0;
+  width: min(100%, 24rem);
+}
+.previewControls select,
+.claimFilter select {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+}
+#evidence-registry {
+  scroll-margin-top: 120px;
+}
+.editQuestion {
+  align-self: flex-start;
+  width: fit-content;
+}
+.policy nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.policy nav {
+  gap: 20px;
+}
+@media (max-width: 700px) {
+  .observatoryView > .synapseTools {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 8px;
+  }
+  .synapseTools .filterToggle {
+    display: inline-flex;
+    padding-inline: 10px;
+  }
+  #node-options[data-expanded="false"] {
+    display: none;
+  }
+  #node-options > * {
+    grid-column: 1/-1;
+  }
+  .synapseTools input {
+    min-width: 0;
+  }
+  .shell[data-view="Synapse"] .panelHead {
+    gap: 4px;
+    padding-block: 10px;
+  }
+  .shell[data-view="Synapse"] .obsTitle h1 {
+    font-size: 1.55rem;
+  }
+  .shell[data-view="Synapse"] .obsTitle {
+    gap: 10px;
+  }
+  .shell[data-view="Synapse"] .obsTitle p {
+    margin-top: 4px;
+  }
+  .shell[data-view="Synapse"] .observatoryView {
+    gap: 12px;
+  }
+  .shell[data-view="Kill Switch"] .impact > div:last-child {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .previewRows .line {
+    display: grid;
+    gap: 4px;
+  }
+  .previewControls .chips {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .previewControls .chips button {
+    padding-inline: 10px;
+  }
+  .claimFilter select {
+    font-size: 1rem;
   }
 }

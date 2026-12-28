@@ -49,23 +49,39 @@ export function Risk({
           <h2>Concentration by service</h2>
           {highest && (
             <div className="riskLeader">
-              <strong>{highest.hhi?.toFixed(0)}</strong> Highest HHI ·{" "}
-              {highest.service_category}
-              {w.hhi.filter((h) => h.hhi === highest.hhi).length > 1
-                ? " (tied)"
-                : ""}
+              <strong>
+                {highest.hhi?.toLocaleString("en-US", {
+                  maximumFractionDigits: 0,
+                })}
+              </strong>
+              <div>
+                Highest HHI
+                <p>
+                  {w.hhi
+                    .filter((h) => h.hhi === highest.hhi)
+                    .map((h) => h.service_category)
+                    .join(" · ")}
+                </p>
+              </div>
             </div>
           )}
           <p>
-            HHI = sum of squared percentage shares, on a 0–10,000 scale.
-            Denominator is verified primary service instances, not transaction
-            volume.
+            HHI measures how much a service relies on a few vendors. It adds the
+            squared percentage shares of verified primary service instances on a
+            scale of 0–10,000. A higher score means more concentration. Each
+            instance counts equally, regardless of transaction volume.
           </p>
           {w.hhi.map((h) => (
             <details key={h.service_category}>
               <summary>
                 {h.service_category} · {h.denominator} allocations{" "}
-                <b>{h.hhi === null ? "Unknown" : h.hhi.toFixed(0)}</b>
+                <b>
+                  {h.hhi === null
+                    ? "Unknown"
+                    : h.hhi.toLocaleString("en-US", {
+                        maximumFractionDigits: 0,
+                      })}
+                </b>
                 {h.hhi !== null && (
                   <span className="meter">
                     <i style={{ width: h.hhi / 100 + "%" }} />
@@ -169,6 +185,21 @@ export function Sources({
 }) {
   const [file, set] = useState<File>();
   const g = w.graph;
+  const [bank, setBank] = useState("");
+  const [page, setPage] = useState(0);
+  const perPage = 6;
+  const serviceIds = new Set(
+    g.edges
+      .filter(
+        (e) => e.source_id === bank && e.relationship_type === "OFFERS_SERVICE",
+      )
+      .map((e) => e.target_id),
+  );
+  const services = g.nodes.filter(
+    (n) => n.entity_type === "service" && (!bank || serviceIds.has(n.node_id)),
+  );
+  const start = page * perPage;
+  const end = Math.min(start + perPage, services.length);
   return (
     <>
       <Title
@@ -285,22 +316,57 @@ export function Sources({
           Export graph JSON
         </button>
         <h3>Register preview</h3>
-        <div className="scroller">
-          {g.nodes
-            .filter((n) => n.entity_type === "service")
-            .map((n) => (
-              <div key={n.node_id} className="row line">
-                <span>{nameOf(g, n.node_id)}</span>
-                <span>
-                  Linked to{" "}
-                  {g.edges
-                    .filter((e) => e.source_id === n.node_id)
-                    .map((e) => nameOf(g, e.target_id))
-                    .join(", ")}
-                </span>
-                <small>{n.verification_status}</small>
-              </div>
-            ))}
+        <div className="previewControls">
+          <label>
+            Filter by bank
+            <select
+              value={bank}
+              onChange={(e) => {
+                setBank(e.target.value);
+                setPage(0);
+              }}
+            >
+              <option value="">All banks</option>
+              {g.nodes
+                .filter((n) => n.entity_type === "institution")
+                .map((n) => (
+                  <option key={n.node_id} value={n.node_id}>
+                    {nameOf(g, n.node_id)}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <div className="chips">
+            <button disabled={!page} onClick={() => setPage(page - 1)}>
+              Previous
+            </button>
+            <span role="status">
+              {services.length
+                ? start + 1 + "–" + end + " of " + services.length
+                : "No services"}
+            </span>
+            <button
+              disabled={end >= services.length}
+              onClick={() => setPage(page + 1)}
+            >
+              Next
+            </button>
+          </div>
+        </div>
+        <div className="scroller previewRows">
+          {services.slice(start, end).map((n) => (
+            <div key={n.node_id} className="row line">
+              <span>{nameOf(g, n.node_id)}</span>
+              <span>
+                Linked to{" "}
+                {g.edges
+                  .filter((e) => e.source_id === n.node_id)
+                  .map((e) => nameOf(g, e.target_id))
+                  .join(", ")}
+              </span>
+              <small>{n.verification_status}</small>
+            </div>
+          ))}
         </div>
       </section>
     </>
@@ -375,50 +441,15 @@ export function Reports({
             return (
               <>
                 <section>
-                  <div className="row wrap">
-                    <Tag>
-                      {report.result.classification} ·{" "}
-                      {report.result.dataset_id}
-                    </Tag>
-                    <div className="chips">
-                      <button onClick={() => window.print()}>Print</button>
-                      {["html", "json"].map((format) => (
-                        <button
-                          disabled={busy}
-                          key={format}
-                          className={format === "html" ? "primary" : ""}
-                          onClick={() =>
-                            download(async (s) => {
-                              mark("");
-                              save(
-                                await api.request<Blob>(
-                                  path + "&format=" + format,
-                                  s,
-                                  undefined,
-                                  true,
-                                ),
-                                "nexus-report." + format,
-                              );
-                              mark(
-                                format.toUpperCase() + " download requested.",
-                              );
-                            })
-                          }
-                        >
-                          <Download />
-                          Export {format.toUpperCase()}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div role="status">{saved}</div>
+                  <Tag>
+                    {report.result.classification} · {report.result.dataset_id}
+                  </Tag>
                   <h2>
                     Failure of{" "}
                     {before.failed_dependency_ids
                       .map((id) => nameOf(useBackup ? m!.graph : w.graph, id))
                       .join(", ")}
                   </h2>
-                  <code>{result.snapshot_hash}</code>
                   <Impact data={before} />
                   {pair && (
                     <>
@@ -427,6 +458,39 @@ export function Reports({
                     </>
                   )}
                   <p>{before.limitations.join(" ")}</p>
+                  <details>
+                    <summary>Snapshot ID</summary>
+                    <code>{result.snapshot_hash}</code>
+                  </details>
+                  <div className="chips">
+                    <button onClick={() => window.print()}>Print</button>
+                    {["html", "json"].map((format) => (
+                      <button
+                        disabled={busy}
+                        key={format}
+                        className={format === "html" ? "primary" : ""}
+                        onClick={() =>
+                          download(async (s) => {
+                            mark("");
+                            save(
+                              await api.request<Blob>(
+                                path + "&format=" + format,
+                                s,
+                                undefined,
+                                true,
+                              ),
+                              "nexus-report." + format,
+                            );
+                            mark(format.toUpperCase() + " download requested.");
+                          })
+                        }
+                      >
+                        <Download />
+                        Export {format.toUpperCase()}
+                      </button>
+                    ))}
+                  </div>
+                  <div role="status">{saved}</div>
                   <details>
                     <summary>Source evidence</summary>
                     {pair ? (
@@ -456,7 +520,9 @@ export function Reports({
       ) : (
         <section>
           <Empty>
-            No simulation selected. Run a scenario to generate a report.
+            No simulation selected. Run an outage in Kill Switch for a register
+            report, or test the separate UPI example in Mitigation for a backup
+            report.
           </Empty>
           <button className="primary" onClick={() => go("Kill Switch")}>
             Open Kill Switch
