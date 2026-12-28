@@ -14,6 +14,8 @@ import httpx
 from dotenv import dotenv_values
 from fastapi.testclient import TestClient
 
+from backend.security.secrets import EnvSecretProvider
+
 PRIVATE = Path(__file__).resolve().parents[1] / ".nexus"
 ORIGIN = "https://nexus.test"
 API = "/api/v1"
@@ -85,7 +87,8 @@ def configure(config):
         NEXUS_STATE_DIR=str(state), NEXUS_LOG_DIR=str(state / "logs"),
         AUTH_MODE="demo", NEXUS_PLANNER="offline", DEBUG="false", LOG_LEVEL="WARNING",
         TLS_ENABLED="true", CORS_ORIGINS=json.dumps([ORIGIN]), RATE_LIMIT_BACKEND="memory",
-        SECRET_PROVIDER="env", NEXUS_ACCOUNT_MODE="required", NEXUS_OTP_PROVIDER="supabase",
+        SECRET_PROVIDER=EnvSecretProvider.provider_name,
+        NEXUS_ACCOUNT_MODE="required", NEXUS_OTP_PROVIDER="supabase",
         NEXUS_ACCOUNT_SECRET=secret.read_text().strip(), SUPABASE_URL=origin,
         SUPABASE_PUBLISHABLE_KEY=key, GEMINI_API_KEY="", ANTHROPIC_API_KEY="",
     )
