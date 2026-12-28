@@ -409,6 +409,35 @@ export function NexusAI({
       finish("FIX · " + message(e) + " No further steps were run.");
     }
   }
+  const primary = sim
+    ? ["Compare backup", "Now show that one"]
+    : page === "Synapse" && selected
+      ? ["Fail it", "Focus neighborhood"]
+      : page === "Reports"
+        ? ["Generate a report", "Risk summary"]
+        : ["Risk summary", "Explain the graph"];
+  const more = [
+    "Explain the graph",
+    "What is broken",
+    "Fail the biggest vendor",
+    "Generate a report",
+    "Investigate largest exposure",
+    ...(developmentReview ? ["Propose fix"] : []),
+  ].filter((q) => !primary.includes(q));
+  function suggestion(q: string) {
+    return (
+      <button
+        key={q}
+        disabled={busy || running}
+        onClick={() => {
+          setInput(q);
+          void execute(q);
+        }}
+      >
+        {q}
+      </button>
+    );
+  }
   return (
     <>
       <button
@@ -467,7 +496,7 @@ export function NexusAI({
             ref={field}
             aria-label="Nexus command"
             value={input}
-            placeholder="Nexus, fail the biggest vendor"
+            placeholder="Try “Risk summary”"
             maxLength={240}
             autoComplete="off"
             onChange={(e) => setInput(e.target.value)}
@@ -494,30 +523,11 @@ export function NexusAI({
               Retry
             </button>
           )}
-          {[
-            ...(sim
-              ? ["Compare backup", "Now show that one"]
-              : page === "Synapse"
-                ? ["Fail it", "Focus neighborhood"]
-                : ["Risk summary"]),
-            "Explain the graph",
-            "What is broken",
-            "Fail the biggest vendor",
-            "Generate a report",
-            "Investigate largest exposure",
-            ...(developmentReview ? ["Propose fix"] : []),
-          ].map((q) => (
-            <button
-              key={q}
-              disabled={busy || running}
-              onClick={() => {
-                setInput(q);
-                void execute(q);
-              }}
-            >
-              {q}
-            </button>
-          ))}
+          {primary.map(suggestion)}
+          <details className="morePrompts">
+            <summary>More actions</summary>
+            <div className="chips">{more.map(suggestion)}</div>
+          </details>
         </div>
         <div role="status">
           {trace && <small>{trace}</small>}

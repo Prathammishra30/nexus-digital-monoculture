@@ -145,7 +145,7 @@ test("welcome keyboard navigation, pipeline, FAQ, and local manifest", async ({
     await expect(question.locator("..")).toHaveAttribute("open", "");
     await question.click();
   }
-  await p.getByRole("button", { name: "Analyse a repo" }).click();
+  await p.getByRole("button", { name: "Review package.json" }).click();
   const file = p.getByLabel("Local package.json");
   for (const [text, expected] of [
     ["{}", "Could not read"],

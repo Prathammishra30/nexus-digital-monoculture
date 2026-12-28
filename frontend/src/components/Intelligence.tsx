@@ -166,7 +166,12 @@ export function Cases({
       (id) => nameOf(w.graph, id),
     );
   }
-  const refs = r?.claims.flatMap((c) => c.evidence_ids) || [];
+  const [editing, edit] = useState("");
+  const [claimId, selectClaim] = useState("");
+  const claim = r?.claims.find((c) => c.claim_id === claimId);
+  const refs =
+    claim?.evidence_ids ?? r?.claims.flatMap((c) => c.evidence_ids) ?? [];
+  const evidence = w.graph.evidence.filter((e) => refs.includes(e.evidence_id));
   return (
     <>
       <Title
@@ -184,7 +189,22 @@ export function Cases({
           </button>
         )}
       </Title>
-      {!aegis ? (
+      {!aegis && r && editing !== r.investigation_id && (
+        <button
+          className="editQuestion"
+          onClick={() => {
+            edit(r.investigation_id);
+            requestAnimationFrame(() =>
+              document
+                .querySelector<HTMLTextAreaElement>(".prompt textarea")
+                ?.focus(),
+            );
+          }}
+        >
+          Edit question
+        </button>
+      )}
+      {!aegis && (!r || editing === r.investigation_id) ? (
         <section className="prompt">
           <div className="row">
             <h2>Ask about your network</h2>
@@ -246,7 +266,12 @@ export function Cases({
       ) : null}
       {!r ? (
         <section>
-          <Empty>No investigation recorded for this session.</Empty>
+          <Empty>
+            No investigation recorded for this session.{" "}
+            {aegis
+              ? "Run an investigation to compare its claims with the records behind them."
+              : "Choose a question above to start."}
+          </Empty>
           {aegis && (
             <button onClick={() => go("Cortex")}>Start in Cortex</button>
           )}
@@ -335,11 +360,23 @@ export function Cases({
                     ))}
                   <code>{c.subject}</code>
                   <code>{r.snapshot_hash}</code>
-                  <EvidenceList
-                    items={w.graph.evidence.filter((e) =>
-                      c.evidence_ids.includes(e.evidence_id),
-                    )}
-                  />
+                  {aegis && (
+                    <button
+                      onClick={() => {
+                        selectClaim(c.claim_id);
+                        document.getElementById("evidence-registry")?.focus();
+                      }}
+                    >
+                      View supporting records
+                    </button>
+                  )}
+                  {!aegis && (
+                    <EvidenceList
+                      items={w.graph.evidence.filter((e) =>
+                        c.evidence_ids.includes(e.evidence_id),
+                      )}
+                    />
+                  )}
                 </details>
               ))}
               <p>
@@ -350,12 +387,32 @@ export function Cases({
           </div>
           <div className="stack">
             {aegis && (
-              <section>
+              <section id="evidence-registry" tabIndex={-1}>
                 <h2>Evidence registry</h2>
+                <label className="claimFilter">
+                  Filter by claim
+                  <select
+                    value={claim?.claim_id || ""}
+                    onChange={(e) => selectClaim(e.target.value)}
+                  >
+                    <option value="">All claims</option>
+                    {r.claims.map((c) => (
+                      <option key={c.claim_id} value={c.claim_id}>
+                        {human(c.subject)} · {clean(c.metric)} · {c.value}{" "}
+                        {c.unit}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {claim && (
+                  <p>
+                    {human(claim.subject)} · {claim.status}
+                  </p>
+                )}
                 <EvidenceList
-                  items={w.graph.evidence.filter((e) =>
-                    refs.includes(e.evidence_id),
-                  )}
+                  key={claim?.claim_id || "all"}
+                  items={evidence}
+                  limit={5}
                 />
               </section>
             )}
@@ -432,6 +489,7 @@ export function Reflection({
         text="Mirror · AI resilience"
         info="Test whether an investigation can finish when an AI dependency fails. These are controlled trials."
       />
+      {exp && picked === exp.experiment_id && <ExperimentView x={exp} />}
       <section>
         <div className="row wrap">
           <div>
@@ -465,7 +523,6 @@ export function Reflection({
           <p>Load the synthetic register first.</p>
         )}
       </section>
-      {exp && picked === exp.experiment_id && <ExperimentView x={exp} />}
       <Resource
         key={exp?.fault.investigation_id}
         load={async (s) => {
@@ -623,14 +680,27 @@ function ExperimentView({ x }: { x: Experiment }) {
               : "Values differ"}
         </Tag>
       </div>
+      <p>
+        {a.equal === null
+          ? "There is not enough verified evidence to compare the two runs."
+          : a.equal
+            ? "The verified results stayed the same during the test fault."
+            : "The test fault changed the verified results. Compare the runs below."}{" "}
+        {a.fallback
+          ? "The trial switched to a fallback."
+          : "The trial did not switch to a fallback."}
+      </p>
       <div className="twocol">
         {[x.baseline, x.fault].map((r, i) => (
           <div key={r.investigation_id}>
             <h3>{i ? "Fault injected" : "Baseline"}</h3>
-            <b>{r.findings.oracle?.strategy || r.mode}</b>
-            <p>
-              {r.status || "Controlled ranking"} · Telemetry {r.telemetry}
-            </p>
+            <details>
+              <summary>Execution details</summary>
+              <b>{r.findings.oracle?.strategy || r.mode}</b>
+              <p>
+                {r.status || "Controlled ranking"} · Telemetry {r.telemetry}
+              </p>
+            </details>
             {r.findings.oracle ? (
               <PairsTable data={r.findings.oracle} />
             ) : (
@@ -645,16 +715,20 @@ function ExperimentView({ x }: { x: Experiment }) {
           </div>
         ))}
       </div>
-      <p>
-        Fallback {a.fallback ? "activated" : "not activated"}.{" "}
-        {a.impacted?.map((k) => k + " · " + a.modeled_after[k]).join(", ")}
-      </p>
-      {a.preserved && (
+      <details>
+        <summary>Modeled capabilities</summary>
         <p>
-          Modeled as preserved · {a.preserved.join(", ")}. Language equivalence
-          is unproven.
+          {a.impacted
+            ?.map((k) => clean(k) + " · " + clean(a.modeled_after[k]))
+            .join(", ")}
         </p>
-      )}
+        {a.preserved && (
+          <p>
+            Modeled as preserved · {a.preserved.join(", ")}. Language
+            equivalence is unproven.
+          </p>
+        )}
+      </details>
       <details>
         <summary>Fault execution spans</summary>
         <Timeline events={x.fault.events} />
@@ -716,19 +790,15 @@ export function Oracle({
                 <Tag tone="orange">
                   {card.status} · {bench.eligible ? "Review required" : "NO-GO"}
                 </Tag>
-                <h2>
-                  {!card.eligible && "Not approved for default neural ranking"}
-                </h2>
+                <h2>Default method · {clean(status.default)}</h2>
                 <p>
-                  {clean(status.default)} · Neural runtime{" "}
-                  {status.neural_enabled ? "enabled" : "disabled"}. Recorded
-                  checkpoint{" "}
-                  {card.checkpoint_present
-                    ? "present, not loaded"
-                    : "unavailable"}
-                  . Deterministic pruning was chosen for its higher Recall@4 on
-                  both complete evaluation splits.
+                  Deterministic pruning found more of the highest-impact pairs
+                  on both complete evaluation splits. Only exact simulations
+                  determine reported impact.
                 </p>
+                {!card.eligible && (
+                  <p>Not approved for default neural ranking</p>
+                )}
               </section>
               {pairs && (
                 <section>
@@ -750,7 +820,10 @@ export function Oracle({
                       ))}
                     </select>
                   </div>
-                  <p>Mean across graphs · four exact simulations per method</p>
+                  <p>
+                    Recall@4 is the share of the four highest-impact pairs that
+                    a method finds in four simulations, averaged across graphs.
+                  </p>
                   {Object.entries(bench.splits[split].summary)
                     .sort((a, b) => b[1].recall.mean - a[1].recall.mean)
                     .map(([k, v]) => (
@@ -794,28 +867,40 @@ export function Oracle({
                     {model.name} · {model.parameters.toLocaleString("en-US")}{" "}
                     parameters
                   </h2>
-                  <p>{card.architecture}</p>
-                  <p>
-                    {card.dataset.graphs} graphs ·{" "}
-                    {card.dataset.pairs.toLocaleString("en-US")} exact pairs
-                  </p>
-                  <p>
-                    Whole-graph splits ·{" "}
-                    {Object.entries(card.config.splits)
-                      .map(([k, v]) => k + " " + v)
-                      .join(" / ")}
-                  </p>
-                  <p>
-                    Batch {card.config.batch} · learning rate {card.config.lr} ·
-                    seeds {card.config.seeds.join(", ")}
-                  </p>
                   <details>
-                    <summary>Checkpoint identifiers</summary>
-                    {card.runs.map((m) => (
-                      <code key={m.name}>
-                        {m.name} · {m.sha256}
-                      </code>
-                    ))}
+                    <summary>Research setup and training data</summary>
+                    <p>
+                      Neural runtime{" "}
+                      {status.neural_enabled ? "enabled" : "disabled"}. Recorded
+                      checkpoint{" "}
+                      {card.checkpoint_present
+                        ? "present, not loaded"
+                        : "unavailable"}
+                      .
+                    </p>
+                    <p>{card.architecture}</p>
+                    <p>
+                      {card.dataset.graphs} graphs ·{" "}
+                      {card.dataset.pairs.toLocaleString("en-US")} exact pairs
+                    </p>
+                    <p>
+                      Whole-graph splits ·{" "}
+                      {Object.entries(card.config.splits)
+                        .map(([k, v]) => k + " " + v)
+                        .join(" / ")}
+                    </p>
+                    <p>
+                      Batch {card.config.batch} · learning rate {card.config.lr}{" "}
+                      · seeds {card.config.seeds.join(", ")}
+                    </p>
+                    <details>
+                      <summary>Checkpoint identifiers</summary>
+                      {card.runs.map((m) => (
+                        <code key={m.name}>
+                          {m.name} · {m.sha256}
+                        </code>
+                      ))}
+                    </details>
                   </details>
                   <h3>Loss by epoch</h3>
                   <Loss model={model} />

@@ -43,7 +43,7 @@ test("overview, concentration, vendor and network paths", async ({
   await go(p, "Risk Analysis");
   await p.locator("main details summary").last().click();
   await btn(p, "View in Synapse").click();
-  await btn(p, "NEXUS home").click();
+  await btn(p, "NEXUS workspace overview").click();
   await p.locator(".strip").click();
   await expect(p).toHaveTitle(/Cortex/);
   await p.locator("footer a").first().click();

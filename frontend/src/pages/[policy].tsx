@@ -98,10 +98,32 @@ export default function Policy({ slug }: { slug: string }) {
         Skip navigation
       </a>
       <main id="policy" className="policy">
-        <a href="/dashboard#Overview">NEXUS · Return to Overview</a>
+        <nav className="chips" aria-label="Return links">
+          <a href="/">NEXUS home</a>
+          <a href="/dashboard#Overview">Return to Overview</a>
+        </nav>
         <p className="orange">Synthetic demo · Draft 1 · 19 December 2026</p>
         <h1>{title}</h1>
         <p>Effective date pending owner and legal approval.</p>
+        {slug === "privacy-policy" && (
+          <p>
+            <b>AI processing</b> · The public demo plans offline. In a local
+            demo, an enabled cloud provider may receive your question.
+          </p>
+        )}
+        {slug === "terms-and-conditions" && (
+          <p>
+            <b>Use fictional data only.</b> Keep real bank records and personal
+            details out of the demo.
+          </p>
+        )}
+        {slug === "cookie-policy" && (
+          <p>
+            <b>Saved on this device</b> · Theme preference
+            <br />
+            <b>Temporary</b> · Session access in browser memory
+          </p>
+        )}
         {sections.map(([label, copy]) => (
           <section key={label}>
             <h2>{label}</h2>

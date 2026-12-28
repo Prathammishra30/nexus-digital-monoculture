@@ -100,11 +100,18 @@ export function Tag({
 export function Empty({ children }: { children: React.ReactNode }) {
   return <p className="empty">{children}</p>;
 }
-export function EvidenceList({ items }: { items: Evidence[] }) {
+export function EvidenceList({
+  items,
+  limit,
+}: {
+  items: Evidence[];
+  limit?: number;
+}) {
+  const [all, showAll] = useState(false);
   return (
     <div className="scroller">
       {!items.length && <Empty>No matching evidence on this snapshot.</Empty>}
-      {items.map((i) => (
+      {items.slice(0, all ? undefined : limit).map((i) => (
         <details key={i.evidence_id}>
           <summary>{i.description}</summary>
           <code>{i.evidence_id}</code>
@@ -113,6 +120,11 @@ export function EvidenceList({ items }: { items: Evidence[] }) {
           </p>
         </details>
       ))}
+      {limit && items.length > limit && (
+        <button onClick={() => showAll(!all)} aria-expanded={all}>
+          {all ? "Show fewer records" : "Show all " + items.length + " records"}
+        </button>
+      )}
     </div>
   );
 }
@@ -306,7 +318,10 @@ export function Overview({
             <header className="lead">
               <div className="exposure" aria-live="polite">
                 <div className="eyeline">
-                  <TriangleAlert /> If this vendor fails
+                  <TriangleAlert />{" "}
+                  {path
+                    ? "If " + nameOf(g, path.target_id) + " fails"
+                    : "No vendor selected"}
                 </div>
                 {lead ? (
                   <>
@@ -404,7 +419,27 @@ export function Overview({
               <Network />
               Dependency network
             </h2>
-            <button className="link" onClick={() => showTable(!table)}>
+            <button
+              className="link"
+              onClick={() => {
+                showTable(!table);
+                requestAnimationFrame(() => {
+                  const section = document.getElementById("overview-network");
+                  section?.scrollIntoView({
+                    block: "start",
+                    behavior: "instant",
+                  });
+                  const grid = section?.querySelector(".netTable");
+                  const row = grid?.querySelector('[data-current="true"]');
+                  if (grid && row)
+                    grid.scrollTop +=
+                      row.getBoundingClientRect().top -
+                      grid.getBoundingClientRect().top -
+                      (grid.querySelector("thead")?.getBoundingClientRect()
+                        .height ?? 0);
+                });
+              }}
+            >
               {table ? "View as graph" : "View as table"}
             </button>
             <button className="link" onClick={() => go("Synapse")}>
@@ -455,12 +490,29 @@ export function Overview({
               Reset
             </button>
           </div>
+          {trail.length > 0 && (
+            <p className="tracePath" role="status">
+              {trail
+                .map((id) => {
+                  const node = g.nodes.find((n) => n.node_id === id);
+                  return node?.entity_type === "service"
+                    ? node.label
+                    : nameOf(g, id);
+                })
+                .join(" → ")}
+            </p>
+          )}
           {!matches.length ? (
             <p className="empty" role="status">
               No matching nodes. Try a different name or reset the filters.
             </p>
           ) : table ? (
-            <NodeTable w={w} nodes={matches} choose={activate} />
+            <NodeTable
+              w={w}
+              nodes={matches}
+              choose={activate}
+              selected={selected}
+            />
           ) : (
             <GraphView
               key={reset}
@@ -694,8 +746,10 @@ export function Synapse({
   const [q, query] = useState(""),
     [filter, setFilter] = useState("");
   const [version, bump] = useState(0);
+  const [expanded, expand] = useState(false);
   function choose(next: string) {
     query("");
+    expand(false);
     setFilter("");
     pick(next);
   }
@@ -709,7 +763,7 @@ export function Synapse({
       <Title
         label="Synapse"
         text="Explore the dependency graph"
-        info="Select a node to highlight its direct connections and trace longer paths."
+        info="Select a node to trace its connections."
       >
         <button
           className="primary"
@@ -720,7 +774,7 @@ export function Synapse({
           <ArrowUpRight />
         </button>
       </Title>
-      <div className="tools">
+      <div className="tools synapseTools">
         <label>
           <Search />
           <input
@@ -729,50 +783,63 @@ export function Synapse({
             placeholder="Search nodes…"
             aria-label="Search nodes"
             value={q}
-            onChange={(e) => query(e.target.value)}
+            onChange={(e) => {
+              query(e.target.value);
+              expand(true);
+            }}
           />
         </label>
-        <select
-          aria-label="Node type"
-          value={filter}
-          onChange={(e) => {
-            setFilter(e.target.value);
-            pick("");
-            query("");
-          }}
-        >
-          <option value="">All node types</option>
-          {[...new Set(g.nodes.map((n) => n.entity_type))].map((t) => (
-            <option key={t} value={t}>
-              {clean(t)}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Select graph node"
-          value={nodes.some((n) => n.node_id === id) ? id : ""}
-          onChange={(e) => choose(e.target.value)}
-        >
-          <option disabled value="">
-            {nodes.length} matching nodes
-          </option>
-          {nodes.map((n) => (
-            <option value={n.node_id} key={n.node_id}>
-              {nameOf(g, n.node_id)}
-            </option>
-          ))}
-        </select>
         <button
-          onClick={() => {
-            choose("");
-            bump((n) => n + 1);
-          }}
+          className="filterToggle"
+          aria-controls="node-options"
+          aria-expanded={expanded}
+          onClick={() => expand(!expanded)}
         >
-          <RotateCcw /> Reset view
+          {expanded ? "Hide filters" : filter ? "Filters (1)" : "Filters"}
         </button>
-        {!targets(g).some((n) => n.node_id === id) && (
-          <small>Select a vendor or region to simulate.</small>
-        )}
+        <div id="node-options" data-expanded={expanded}>
+          <select
+            aria-label="Node type"
+            value={filter}
+            onChange={(e) => {
+              setFilter(e.target.value);
+              pick("");
+              query("");
+            }}
+          >
+            <option value="">All node types</option>
+            {[...new Set(g.nodes.map((n) => n.entity_type))].map((t) => (
+              <option key={t} value={t}>
+                {clean(t)}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Select graph node"
+            value={nodes.some((n) => n.node_id === id) ? id : ""}
+            onChange={(e) => choose(e.target.value)}
+          >
+            <option disabled value="">
+              {nodes.length} matching nodes
+            </option>
+            {nodes.map((n) => (
+              <option value={n.node_id} key={n.node_id}>
+                {nameOf(g, n.node_id)}
+              </option>
+            ))}
+          </select>
+          <button
+            onClick={() => {
+              choose("");
+              bump((n) => n + 1);
+            }}
+          >
+            <RotateCcw /> Reset view
+          </button>
+          {!targets(g).some((n) => n.node_id === id) && (
+            <small>Select a vendor or region to simulate.</small>
+          )}
+        </div>
       </div>
       <div className="split">
         <section className="graphPanel large">
@@ -905,7 +972,8 @@ export function Kill({
         text="Simulate an outage"
         info="Choose a vendor or region to see which banks and services would be affected."
       />
-      <div className="tools">
+      {r && <Impact data={r} />}
+      <div className="tools outageTools">
         <label>
           Dependency
           <select
@@ -938,7 +1006,9 @@ export function Kill({
             }}
           />
         </label>
-        <small id="duration-rule">1–8,760 whole hours</small>
+        <small id="duration-rule">
+          1–8,760 whole hours. Scenario context only, no recovery forecast.
+        </small>
         <button
           className={r ? "" : "primary"}
           disabled={
@@ -950,7 +1020,6 @@ export function Kill({
           Run simulation
         </button>
       </div>
-      {r && <Impact data={r} />}
       <div className="split">
         <section className="graphPanel large">
           <div className="panelHead">
@@ -1012,7 +1081,7 @@ export function Kill({
                 ? "Illustrative propagation · " +
                   r.duration_hours +
                   " h scenario · final counts shown throughout · affected banks may retain other services"
-                : "Select a provider or region. Duration supplies context, not a recovery forecast."}
+                : "Select a provider or region to preview its connections."}
             </small>
           </div>
         </section>
@@ -1030,8 +1099,15 @@ export function Kill({
                 <summary>Model limitations</summary>
                 {r.limitations.join(" ")}
               </details>
-              <p>Backup comparison uses a separate UPI example.</p>
-              <button className="primary" onClick={() => go("Mitigation")}>
+              <p id="backup-context">
+                The backup test uses a separate synthetic UPI example. Your
+                register stays unchanged.
+              </p>
+              <button
+                className="primary"
+                aria-describedby="backup-context"
+                onClick={() => go("Mitigation")}
+              >
                 Compare mitigation
                 <ArrowUpRight />
               </button>
@@ -1159,6 +1235,15 @@ export function Backup({
             This comparison does not change or predict outcomes for your
             register.
           </span>
+          {pair && m && (
+            <div className="impactChange">
+              Weighted impact with a shared region vs. an independent provider
+              <b>
+                {pair.baseline.criticality_weighted_impact} &rarr;{" "}
+                {pair.modified.criticality_weighted_impact}
+              </b>
+            </div>
+          )}
         </div>
       </div>
       {pair && m ? (
@@ -1198,13 +1283,6 @@ export function Backup({
                     : "No verified improvement"}
               </Tag>
               <h2>Hypothetical independent provider</h2>
-              <div className="impactChange">
-                Weighted impact{" "}
-                <b>
-                  {pair.baseline.criticality_weighted_impact} &rarr;{" "}
-                  {pair.modified.criticality_weighted_impact}
-                </b>
-              </div>
               <p>
                 {pair.impact_reduction} points removed ·{" "}
                 {pair.restored_service_ids.length}{" "}

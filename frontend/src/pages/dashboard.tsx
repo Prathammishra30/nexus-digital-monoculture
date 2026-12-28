@@ -407,7 +407,8 @@ export default function Home() {
     <aside>
       <button
         className="brand"
-        aria-label="NEXUS home"
+        aria-label="NEXUS workspace overview"
+        title="NEXUS workspace overview"
         onClick={() => go("Overview")}
       >
         <Wordmark />
@@ -825,6 +826,7 @@ export default function Home() {
               )}
               {page === "Data Sources" && (
                 <Sources
+                  key={w.graph.snapshot_hash}
                   trace={(id) => {
                     pick(id);
                     go("Synapse");

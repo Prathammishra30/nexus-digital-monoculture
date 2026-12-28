@@ -21,7 +21,7 @@ const widths = [
 test("navigation, routes, custom 404 and history", async ({ page: p }) => {
   await p.goto("/#Synapse");
   await expect(p.locator(".canvas")).toBeVisible();
-  await btn(p, "NEXUS home").click();
+  await btn(p, "NEXUS workspace overview").click();
   await expect(p).toHaveTitle(/Overview/);
   await p.goBack();
   await expect(p).toHaveTitle(/Synapse/);
