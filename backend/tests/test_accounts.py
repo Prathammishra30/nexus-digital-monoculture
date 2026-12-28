@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from backend.api import accounts, gateway
 from backend.security.accounts import configure, normalize, Supabase
+from backend.security.secrets import EnvSecretProvider
 
 P = "/api/v1"
 A = P + "/account"
@@ -160,7 +161,7 @@ def test_international_input():
 
 def test_https_cookie_and_provider_failure(site, monkeypatch):
     origin = "https://app.example.test"
-    settings = SimpleNamespace(secret_provider="env", secrets_dir="", vault_addr="",
+    settings = SimpleNamespace(secret_provider=EnvSecretProvider.provider_name, secrets_dir="", vault_addr="",
                                vault_mount="secret", cors_origins=[origin])
     monkeypatch.setenv("NEXUS_OTP_PROVIDER", "supabase")
     monkeypatch.setenv("NEXUS_ACCOUNT_SECRET", uuid4().hex + uuid4().hex)
