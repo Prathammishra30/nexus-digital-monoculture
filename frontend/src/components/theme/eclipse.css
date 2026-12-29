@@ -1,0 +1,340 @@
+/* Resting geometry also works before hydration, using the blocking theme script. */
+button.themeSwitch {
+  --track: 116px;
+  --depth: 38px;
+  --lens: 50px;
+  --height: 56px;
+  --sky: 22px;
+  --blur: 7px;
+  --travel: 0;
+  --night: 0;
+  --rays: 1;
+  --dayLabel: 1;
+  --nightLabel: 0;
+  --occultX: -16px;
+  --occultY: -13px;
+  --compression: 0;
+  position: relative;
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+  flex: none;
+  width: var(--track);
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 99px;
+  overflow: visible;
+  font-size: 13px;
+  font-weight: 580;
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+button.themeSwitch,
+button.themeSwitch:not(:disabled):hover {
+  background: transparent;
+  border: none;
+}
+/* Compress only the lens. The 44px hit area must survive touch :active. */
+button.themeSwitch:not(:disabled):active {
+  scale: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .themeSwitch:active .eclipseGlass {
+    scale: 0.97;
+  }
+}
+html[data-theme="dark"] button.themeSwitch {
+  --night: 1;
+  --travel: 1;
+  --rays: 0;
+  --dayLabel: 0;
+  --nightLabel: 1;
+  --occultX: 4.6px;
+  --occultY: -3.7px;
+}
+button.themeSwitch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: max(3px, calc((var(--height) - 40px) / 2));
+  box-shadow: 0 0 0 2px white;
+}
+.themeSwitch span,
+.themeSwitch svg {
+  pointer-events: none;
+}
+.eclipseTrack {
+  position: absolute;
+  inset: 50% 0 auto;
+  transform: translateY(-50%);
+  height: var(--depth);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: calc((var(--track) - var(--lens) - 2.5em) / 2);
+  border-radius: 999px;
+  color: #223449;
+  background: linear-gradient(#d8e1edeb, #f6f9fdef);
+  box-shadow:
+    inset 0 0 0 1px #4a617d40,
+    inset 0 2px 5px #24375929,
+    0 1px 1px #ffffff54;
+}
+.eclipseTrack::before,
+.eclipseTrack::after,
+.eclipseGlass::before,
+.eclipseGlass::after,
+.eclipseLens::before,
+.eclipseLens::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.eclipseTrack::before {
+  background: linear-gradient(#0b111bf0, #263142f2);
+  box-shadow:
+    inset 0 0 0 1px #bcd7f43d,
+    inset 0 3px 6px #04091399;
+  opacity: var(--night);
+}
+.eclipseTrack::after {
+  inset: 1px;
+  border-top: 1px solid #ffffff40;
+  border-bottom: 1px solid #ffffff30;
+}
+.eclipseTrack span:first-child {
+  color: #f5f9ff;
+  opacity: var(--nightLabel);
+  position: relative;
+}
+.eclipseTrack span:last-child {
+  opacity: var(--dayLabel);
+  position: relative;
+}
+.eclipseRail {
+  position: absolute;
+  inset: 50% auto auto 0;
+  width: var(--lens);
+  transform: translateX(calc(var(--travel) * (var(--track) - var(--lens))));
+}
+.eclipseGlass {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  width: var(--lens);
+  height: var(--height);
+  border-radius: 52% / 46%;
+  transform: translateY(-50%) scale(calc(1 - var(--compression) * 0.03));
+  background: linear-gradient(
+    145deg,
+    #fffffff7,
+    #f5f8fe80 38%,
+    #879ebe59 72%,
+    #fcfdffcf
+  );
+  box-shadow:
+    0 6px 10px -4px #08152c55,
+    0 2px 4px #182a4629,
+    inset 0 0 0 1px #ffffffdf;
+  overflow: hidden;
+}
+.eclipseGlass::before {
+  background: linear-gradient(
+    135deg,
+    #677892b8,
+    #142031e3 43%,
+    #070e18f2 72%,
+    #566173be
+  );
+  opacity: var(--night);
+}
+.eclipseGlass::after {
+  box-shadow:
+    inset 1px 1px 1px white,
+    inset -1px -1px 1px #f5fbff9c,
+    inset 2px 0 3px #ffffff50,
+    inset -2px -2px 4px #03112644;
+  background:
+    radial-gradient(ellipse 47% 11% at 50% 96%, #fff9, transparent),
+    linear-gradient(118deg, #fff8, transparent 23%, transparent 80%, #ffffff85);
+}
+.eclipseLens {
+  position: absolute;
+  inset: 3px;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle,
+    rgb(246 174 66 / calc(0.88 - 0.88 * var(--night))),
+    rgb(231 162 58 / calc(0.54 - 0.54 * var(--night))) 32%,
+    rgb(255 234 195 / calc(0.29 - 0.29 * var(--night))) 55%,
+    transparent 72%
+  );
+}
+.eclipseLens::before {
+  opacity: calc(1 - 0.83 * var(--night));
+  inset: calc((var(--height) - var(--depth)) * 0.5) -2px;
+  border-radius: 42%;
+  border-block: 1px solid #fff8;
+  background: linear-gradient(180deg, #302a3518, transparent 45%, #fff4);
+}
+.eclipseLens::after {
+  opacity: calc(1 - 0.53 * var(--night));
+  inset: -1px 10% 61%;
+  background: linear-gradient(165deg, white, transparent 76%);
+  transform: translateX(
+      calc(20% * var(--travel) - 10% + 6% * var(--compression))
+    )
+    rotate(calc(35deg * var(--travel) - 25deg));
+}
+@supports (backdrop-filter: blur(1px)) {
+  .eclipseTrack {
+    backdrop-filter: blur(6px) saturate(125%);
+  }
+  .eclipseGlass {
+    backdrop-filter: blur(var(--blur)) saturate(125%);
+  }
+}
+button.themeSwitch .eclipseSky {
+  position: relative;
+  width: var(--sky);
+  height: var(--sky);
+  overflow: visible;
+  filter: drop-shadow(0 0 3px rgb(166 207 255 / calc(0.68 * var(--night))));
+}
+.eclipseSky .sunRays {
+  transform: scale(calc(0.6 + 0.4 * var(--rays)));
+  opacity: var(--rays);
+  filter: drop-shadow(0 0 1px #b0650b);
+}
+.eclipseSky .occult {
+  transform: translate(var(--occultX), var(--occultY));
+}
+.eclipseSky .orb {
+  transform: scale(calc(1 - 0.4 * var(--rays)));
+}
+.eclipseSky .umbra {
+  opacity: var(--umbra, 0);
+}
+.eclipseSky .corona {
+  opacity: var(--corona, 0);
+}
+.eclipseSky .diamond {
+  opacity: var(--glint, 0);
+  filter: drop-shadow(0 0 2px #ffcf80);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .eclipseGlass {
+    transition: translate 160ms ease;
+  }
+  .themeSwitch:hover .eclipseGlass {
+    translate: 0 -1px;
+  }
+  .themeSwitch:active .eclipseGlass {
+    translate: 0 0;
+  }
+}
+
+/* The dashboard header reserves 44px. Let the lens extend into its padding. */
+@media (max-width: 1250px) {
+  button.themeSwitch {
+    --track: 94px;
+    --depth: 33px;
+    --lens: 41px;
+    --height: 47px;
+    --sky: 20px;
+  }
+}
+@media (max-width: 700px) {
+  button.themeSwitch {
+    --track: 81px;
+    --depth: 30px;
+    --lens: 35px;
+    --height: 41px;
+    --sky: 18px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 440px) {
+  button.themeSwitch {
+    --track: 55px;
+    --depth: 26px;
+    --lens: 31px;
+    --height: 37px;
+  }
+  .eclipseTrack span {
+    display: none;
+  }
+}
+@media (max-width: 332px) {
+  button.themeSwitch {
+    --track: 45px;
+    --lens: 29px;
+    --height: 35px;
+  }
+}
+@media (forced-colors: active) {
+  .eclipseTrack,
+  .eclipseGlass {
+    border: 1px solid ButtonText;
+  }
+  .eclipseGlass {
+    background: Canvas;
+  }
+  .eclipseSky {
+    forced-color-adjust: none;
+    background: #344158;
+    border-radius: 50%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-eclipse="reveal"] .themeSwitch {
+    view-transition-name: nexus-eclipse;
+  }
+  html[data-eclipse="reveal"]::view-transition {
+    pointer-events: none;
+  }
+  html[data-eclipse="reveal"]::view-transition-group(*) {
+    animation: none;
+  }
+  html[data-eclipse="reveal"]::view-transition-old(root),
+  html[data-eclipse="reveal"]::view-transition-new(root),
+  html[data-eclipse="reveal"]::view-transition-new(nexus-eclipse) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  html[data-eclipse="reveal"]::view-transition-old(nexus-eclipse) {
+    display: none;
+  }
+  html[data-eclipse="reveal"]::view-transition-new(root) {
+    animation: solarReveal 280ms cubic-bezier(0.32, 0, 0.34, 1) both;
+  }
+  html[data-eclipse="fade"]
+    :is(
+      body,
+      main,
+      header,
+      nav,
+      aside,
+      article,
+      section,
+      dialog,
+      .card,
+      .panel,
+      .graph,
+      table
+    ) {
+    transition:
+      background-color 200ms,
+      border-color 200ms,
+      color 200ms;
+  }
+}
+@keyframes solarReveal {
+  from {
+    clip-path: circle(0 at var(--eclipse-origin));
+  }
+  to {
+    clip-path: circle(145vmax at var(--eclipse-origin));
+  }
+}

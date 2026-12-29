@@ -1,4 +1,4 @@
-import { Moon, Sun } from "lucide-react";
+export { EclipseThemeToggle as ThemeSwitch } from "./theme/EclipseThemeToggle";
 
 export function Wordmark() {
   return (
@@ -15,19 +15,5 @@ export function Wordmark() {
       </svg>
       <span>NEXUS</span>
     </>
-  );
-}
-
-export function ThemeSwitch() {
-  return (
-    <button
-      className="plain themeSwitch"
-      title="Switch light or dark theme"
-      aria-label="Switch light or dark theme"
-      onClick={() => document.dispatchEvent(new Event("nexus-theme"))}
-    >
-      <Sun />
-      <Moon />
-    </button>
   );
 }

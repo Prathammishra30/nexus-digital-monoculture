@@ -125,7 +125,7 @@
 .welcome .bar > div {
   gap: 10px;
 }
-.bar button,
+.bar button:not(:global(.themeSwitch)),
 .intro a,
 .welcome .open,
 .welcome .action,
@@ -141,14 +141,14 @@
   font-weight: 580;
   white-space: nowrap;
 }
-.welcome .bar button {
+.welcome .bar button:not(:global(.themeSwitch)) {
   color: white;
   background: none;
   border: none;
   min-width: 44px;
   padding: 0;
 }
-.welcome .bar button:hover,
+.welcome .bar button:not(:global(.themeSwitch)):hover,
 .welcome .open:hover,
 .intro a:hover {
   background: #ffffff24;
@@ -896,6 +896,9 @@
   }
   .welcome .bar > div {
     gap: 2px;
+  }
+  .welcome .bar :global(.themeSwitch) {
+    margin-inline-end: 6px;
   }
   .welcome .open {
     padding: 0 10px;

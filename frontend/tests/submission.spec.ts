@@ -69,7 +69,7 @@ for (const mode of ["dark", "light"] as const) {
         await btn(p, "Fullscreen").click();
       }
       await audit(p, mode + " Synapse");
-      const sw = btn(p, "Switch light or dark theme");
+      const sw = p.getByRole("switch", { name: "Dark mode" });
       await sw.click();
       await expect(p.locator("html")).toHaveAttribute(
         "data-theme",
