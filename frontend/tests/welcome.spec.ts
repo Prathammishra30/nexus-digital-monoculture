@@ -168,7 +168,7 @@ test("welcome links, theme, and pointer preview", async ({ page }) => {
   await page.goto("/welcome");
   const before = await page.locator("html").getAttribute("data-theme");
   await page
-    .getByRole("button", { name: "Switch light or dark theme" })
+    .getByRole("switch", { name: "Dark mode" })
     .click();
   await expect(page.locator("html")).not.toHaveAttribute("data-theme", before!);
   await page.locator("header nav").getByText("How it works").click();

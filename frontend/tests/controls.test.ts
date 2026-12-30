@@ -317,7 +317,7 @@ test("workspace theme follows the system until a keyboard choice is saved", asyn
   page: p,
 }) => {
   const root = p.locator("html");
-  const toggle = btn(p, "Switch light or dark theme");
+  const toggle = p.getByRole("switch", { name: "Dark mode" });
   await p.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await expect(root).toHaveAttribute("data-theme", "dark");
   await p.emulateMedia({ colorScheme: "light" });

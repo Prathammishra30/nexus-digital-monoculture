@@ -2009,20 +2009,6 @@ button.endSession {
   }
 }
 
-.themeSwitch svg:last-child,
-html[data-theme="light"] .themeSwitch svg:first-child {
-  display: none;
-}
-html[data-theme="light"] .themeSwitch svg:last-child {
-  display: block;
-}
-.themeSwitch {
-  padding: 8px;
-  min-width: 44px;
-  min-height: 44px;
-  justify-content: center;
-}
-
 .backToHome {
   display: flex;
   align-items: center;

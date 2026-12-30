@@ -7,6 +7,7 @@ import "../interactions.css";
 import "../submission.css";
 import "../overview.css";
 import "../observatory.css";
+import "../components/theme/eclipse.css";
 class Boundary extends Component<{ children: ReactNode }> {
   state = { failed: false };
   static getDerivedStateFromError() {
