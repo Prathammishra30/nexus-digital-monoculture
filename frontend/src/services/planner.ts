@@ -237,6 +237,7 @@ export async function prepare(
     throw Error("Please split that into at most five actions.");
   // Keep approvals and source selection entirely local. Never offer these to a remote model.
   if (
+    !w.publicDemo &&
     !pieces.every(({ q }) =>
       [
         "control",
