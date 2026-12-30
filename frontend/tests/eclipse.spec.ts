@@ -145,6 +145,9 @@ test("rapid toggles leave selected bank, service, graph and scroll intact withou
   // Locator.click scrolls a sticky header back to its document position
   // before dispatching pointerdown. Use the actual visible client coordinates.
   const clickVisibleSwitch = async () => {
+    // A finished transition can still have a compositor snapshot for one
+    // frame. Check the hit target after paint, before sending a real press.
+    await waitForPaint(page);
     await expect
       .poll(() =>
         toggle(page).evaluate((button) => {
@@ -159,7 +162,9 @@ test("rapid toggles leave selected bank, service, graph and scroll intact withou
       )
       .toBe(true);
     const box = (await toggle(page).boundingBox())!;
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, {
+      delay: 65,
+    });
   };
   await clickVisibleSwitch();
   expect(await page.evaluate(() => localStorage.getItem("nexus.theme"))).toBe(
@@ -174,6 +179,9 @@ test("rapid toggles leave selected bank, service, graph and scroll intact withou
   });
   await settled(page, "dark");
   await clickVisibleSwitch();
+  expect(await page.evaluate(() => localStorage.getItem("nexus.theme"))).toBe(
+    "light",
+  );
   await settled(page, "light");
   expect(await state()).toEqual(before);
   expect(await canvas!.evaluate((el) => el.isConnected)).toBe(true);
