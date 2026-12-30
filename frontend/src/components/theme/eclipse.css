@@ -22,9 +22,10 @@ button.themeSwitch {
   height: 44px;
   min-height: 44px;
   padding: 0;
-  border-radius: 99px;
+  /* Match the workspace focus frame. The glass track keeps its pill shape. */
+  border-radius: 10px;
   overflow: visible;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 580;
   letter-spacing: -0.01em;
   line-height: 1;
