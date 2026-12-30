@@ -83,7 +83,7 @@ const groups = [
 const screenOrder: string[] = groups.flatMap((group) =>
   group.items.map((item) => item[0]),
 );
-const steps = [
+const fullSteps = [
   "Overview",
   "Synapse",
   "Kill Switch",
@@ -94,7 +94,7 @@ const steps = [
   "Mirror",
   "Reports",
 ];
-const guide = [
+const fullGuide = [
   "Review the synthetic register",
   "Inspect Shared TSP C",
   "Review the failure target",
@@ -105,6 +105,9 @@ const guide = [
   "Inspect controlled fallback",
   "Read the executive report",
 ];
+const identityViews = new Set(["Cortex", "Aegis", "Mirror", "Oracle"]);
+const guestSteps = fullSteps.filter((view) => !identityViews.has(view));
+const guestGuide = fullGuide.filter((_, i) => !identityViews.has(fullSteps[i]));
 const available = (page: string) =>
   groups.find((g) => g.items.some(([n]) => n === page));
 export default function Home() {
@@ -125,6 +128,9 @@ function Workspace({ account }: { account: string | null }) {
   const [mitigation, setM] = useState<Mitigation>(),
     [run, setRun] = useState<Run>(),
     [experiment, setExp] = useState<Experiment>();
+  const steps = w?.publicDemo ? guestSteps : fullSteps;
+  const guide = w?.publicDemo ? guestGuide : fullGuide;
+  const restricted = w?.publicDemo && identityViews.has(page);
   const [demo, stage] = useState(-1),
     [busy, loading] = useState(true),
     [error, fail] = useState(""),
@@ -329,6 +335,8 @@ function Workspace({ account }: { account: string | null }) {
     return result;
   }
   async function ask(s: AbortSignal, q: string) {
+    if (w?.publicDemo)
+      throw Error("Investigations require an authorized workspace.");
     const r = await w!.api.request<Run>("/intelligence/investigate", s, {
       question: q,
     });
@@ -342,6 +350,8 @@ function Workspace({ account }: { account: string | null }) {
     return r;
   }
   async function trial(s: AbortSignal, id: string) {
+    if (w?.publicDemo)
+      throw Error("Experiments require an authorized workspace.");
     if (!faults.includes(id)) throw Error("Invalid experiment");
     const exp = await w!.api.request<Experiment>(
       "/mirror/experiments/" + id + "/run",
@@ -374,9 +384,9 @@ function Workspace({ account }: { account: string | null }) {
         )
           await kill(s, 12, w!.target);
       }
-      if (i === 5 && !run) await ask(s, outageQ);
+      if (steps[i] === "Cortex" && !run) await ask(s, outageQ);
       if (i === 4 && !mitigation) await backup(s);
-      if (i === 7 && experiment?.experiment_id !== faults[0])
+      if (steps[i] === "Mirror" && experiment?.experiment_id !== faults[0])
         await trial(s, faults[0]);
       if (!s.aborted) {
         stage(i);
@@ -722,7 +732,17 @@ function Workspace({ account }: { account: string | null }) {
           {!w && !busy && !error && (
             <button onClick={() => boot()}>Start new session</button>
           )}
-          {w && (
+          {restricted && (
+            <section className="panel">
+              <h1>{page}</h1>
+              <p>
+                This view requires an authorized workspace. The public demo
+                uses synthetic data and offline commands.
+              </p>
+              <button onClick={() => go("Kill Switch")}>Open Kill Switch</button>
+            </section>
+          )}
+          {w && !restricted && (
             <div
               className={
                 group?.name === "Observatory"

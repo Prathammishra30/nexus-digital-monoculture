@@ -192,6 +192,7 @@ export type Experiment = {
   };
 };
 export type Workspace = {
+  publicDemo?: boolean;
   provider: string;
   api: Client;
   graph: Graph;
@@ -402,16 +403,23 @@ export async function workspace(signal: AbortSignal, file?: File) {
     !Array.isArray(common.findings)
   )
     throw Error("Incomplete risk response.");
-  const [model, cap, scenarios] = await Promise.all([
-    api
-      .request<{ gemini_configured: boolean }>(
-        "/intelligence/models/status",
-        signal,
-      )
-      .catch(() => null),
-    api.request<{ uploads: boolean }>("/system/capabilities", signal),
+  const [cap, scenarios] = await Promise.all([
+    api.request<{ uploads: boolean; mode: string }>(
+      "/system/capabilities",
+      signal,
+    ),
     api.request<{ id: string; target: string }[]>("/scenarios", signal),
   ]);
+  // Public sessions have no institutional identity for the protected AI routes.
+  const publicDemo = cap.mode === "PUBLIC_DEMO";
+  const model = publicDemo
+    ? null
+    : await api
+        .request<{ gemini_configured: boolean }>(
+          "/intelligence/models/status",
+          signal,
+        )
+        .catch(() => null);
   const target =
     (file
       ? null
@@ -421,11 +429,14 @@ export async function workspace(signal: AbortSignal, file?: File) {
   return {
     api,
     graph: data,
-    provider: model
-      ? model.gemini_configured
-        ? "Gemini configured"
-        : "Offline engine"
-      : "Provider unknown",
+    publicDemo,
+    provider: publicDemo
+      ? "Offline commands"
+      : model
+        ? model.gemini_configured
+          ? "Gemini configured"
+          : "Offline engine"
+        : "Provider unknown",
     summary: summary.findings,
     hhi: hhi.findings,
     common: common.findings,
