@@ -89,6 +89,7 @@ def configure(config):
         TLS_ENABLED="true", CORS_ORIGINS=json.dumps([ORIGIN]), RATE_LIMIT_BACKEND="memory",
         SECRET_PROVIDER=EnvSecretProvider.provider_name,
         NEXUS_ACCOUNT_MODE="required", NEXUS_OTP_PROVIDER="supabase",
+        NEXUS_EMAIL_OTP_DIGITS=config.get("NEXUS_EMAIL_OTP_DIGITS") or os.getenv("NEXUS_EMAIL_OTP_DIGITS") or "6",
         NEXUS_ACCOUNT_SECRET=secret.read_text().strip(), SUPABASE_URL=origin,
         SUPABASE_PUBLISHABLE_KEY=key, GEMINI_API_KEY="", ANTHROPIC_API_KEY="",
     )
@@ -113,7 +114,7 @@ def check(client, address, prompt):
         code = prompt()
         if not code:
             return "Cancelled. Delivery and verification are unconfirmed."
-        if not re.fullmatch(r"[0-9]{6}", code):
+        if len(code) != send.json().get("digits", 6) or not re.fullmatch(r"[0-9]{6,8}", code):
             continue
         result = client.post(prefix + "/verify", json={**data, "code": code})
         if result.status_code == 401:
@@ -198,7 +199,7 @@ def main():
                 print("Supabase accepted the request. Waiting for sign-in.", flush=True)
                 first = False
             return simpledialog.askstring(title,
-                "Enter the six digits from the new NEXUS email.\n"
+                "Enter the code from the new NEXUS email.\n"
                 "If asked again, the prior code was not accepted.\n"
                 "Check spam or cancel if no email arrived.", parent=root, show="*")
         with TestClient(app, base_url=ORIGIN, headers={"Origin": ORIGIN}) as client:

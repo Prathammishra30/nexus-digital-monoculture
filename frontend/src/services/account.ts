@@ -8,6 +8,7 @@ export type AccountStatus = {
 };
 export type Ticket = {
   challenge: string;
+  digits?: 6 | 7 | 8;
   expires_in: number;
   resend_in: number;
 };

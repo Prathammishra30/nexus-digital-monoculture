@@ -296,7 +296,7 @@ dialog.aiDesk {
 .agentEvents {
   padding: 0;
   list-style: none;
-  font-size: 0.9rem;
+  font-size: var(--body);
   line-height: 1.45;
 }
 .agentEvents li {

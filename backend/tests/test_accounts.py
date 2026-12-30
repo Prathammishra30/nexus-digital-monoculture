@@ -159,7 +159,9 @@ def test_international_input():
             normalize(value, "email")
 
 
-def test_https_cookie_and_provider_failure(site, monkeypatch):
+@pytest.mark.parametrize("digits", [6, 8])
+def test_https_cookie_and_provider_failure(site, monkeypatch, digits):
+    monkeypatch.setenv("NEXUS_EMAIL_OTP_DIGITS", str(digits))
     origin = "https://app.example.test"
     settings = SimpleNamespace(secret_provider=EnvSecretProvider.provider_name, secrets_dir="", vault_addr="",
                                vault_mount="secret", cors_origins=[origin])
@@ -180,8 +182,12 @@ def test_https_cookie_and_provider_failure(site, monkeypatch):
             "id": uid, "email_confirmed_at": "confirmed", "email": MAIL["destination"]}}
 
     monkeypatch.setattr(app.state.accounts.delivery, "call", response)
-    challenge = client.post(A + "/send", json=MAIL).json()["challenge"]
-    result = client.post(A + "/verify", json=dict(MAIL, challenge=challenge, code="123456"))
+    ticket = client.post(A + "/send", json=MAIL).json()
+    assert ticket.get("digits", 6) == digits
+    challenge = ticket["challenge"]
+    wrong_length = "012345" if digits == 8 else "01234567"
+    assert client.post(A + "/verify", json=dict(MAIL, challenge=challenge, code=wrong_length)).status_code == 422
+    result = client.post(A + "/verify", json=dict(MAIL, challenge=challenge, code="01234567"[:digits]))
     cookie = result.headers["set-cookie"]
     assert cookie.startswith("__Host-nexus=") and "Secure" in cookie and "Domain=" not in cookie
     assert "HttpOnly" in cookie and "SameSite=strict" in cookie and "Path=/" in cookie

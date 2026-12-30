@@ -87,9 +87,20 @@ test("measure real pointer and touch contact, viewport alignment and cleanup", a
     }),
   );
   await top.click();
+  // Firefox may scroll the graph's top edge above the viewport to show
+  // the selected row. Start the real drag on visible graph background.
+  await canvas.evaluate((el) =>
+    el.scrollIntoView({ block: "center", behavior: "instant" }),
+  );
   await waitForPaint(p);
   const panStart = await origin();
   const b = (await canvas.boundingBox())!;
+  expect(
+    await canvas.evaluate((el) => {
+      const { x, y } = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(x + 20, y + 20));
+    }),
+  ).toBe(true);
   await p.mouse.move(b.x + 20, b.y + 20);
   await p.mouse.down();
   await p.mouse.move(b.x + 60, b.y + 50, { steps: 6 });

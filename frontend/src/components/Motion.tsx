@@ -178,13 +178,11 @@ export function useReflow(order: string[]) {
         const id = el.dataset.row!,
           old = prior.current.get(id);
         if (old === tops[i] || el.hasAttribute("data-dragging")) return;
-        const from =
-          old === undefined
-            ? { opacity: 0, transform: "translateY(-8px)" }
-            : { transform: "translateY(" + (old - tops[i]) + "px)" };
+        // Keep table labels at full contrast while rows enter or reorder.
+        const offset = old === undefined ? -8 : old - tops[i];
         running.set(
           id,
-          el.animate([from, { transform: "none", opacity: 1 }], {
+          el.animate([{ transform: `translateY(${offset}px)` }, { transform: "none" }], {
             duration: 220,
             easing: "cubic-bezier(.2,.75,.25,1)",
           }),
