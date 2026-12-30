@@ -54,6 +54,7 @@ export default function Login() {
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [ticket, setTicket] = useState<Ticket>();
+  const digits = ticket?.digits ?? 6;
   const [sending, setSending] = useState(false);
   const [recipient, setRecipient] = useState("");
   const [destination, setDestination] = useState("");
@@ -174,6 +175,7 @@ export default function Login() {
             <h1 className={s.sr}>Verify your sign-in</h1>
             <PadlockOtp
               key={ticket.challenge}
+              length={digits}
               value={code}
               onValueChange={setCode}
               disabled={sending}
@@ -185,14 +187,14 @@ export default function Login() {
               copy={{
                 description: session.local
                   ? "Read the 6 digits in local-inbox.txt."
-                  : "6 digits sent to " + recipient,
+                  : digits + " digits sent to " + recipient,
                 openDescription: "Opening your workspace…",
                 resend: sending ? "Sending…" : "Resend code",
               }}
             />
             <button
               className={s.change}
-              disabled={sending || code.length === 6}
+              disabled={sending || code.length === digits}
               onClick={() => {
                 setTicket(undefined);
                 setError("");

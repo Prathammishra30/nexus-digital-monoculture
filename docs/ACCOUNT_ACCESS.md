@@ -23,7 +23,7 @@ After the normal Python and frontend installs, run `python scripts/demo.py --acc
      ```
 
    - Under **Sign In / Providers → Phone**, enable [phone sign-in](https://supabase.com/docs/guides/auth/phone-login). Configure your SMS provider and enable only approved destination countries at the provider. Confirm sender registration and test-number restrictions. The phone picker lists numbering regions and does not guarantee delivery.
-   - Match six digits and a 600-second lifetime on each delivery service. Check [Auth rate limits](https://supabase.com/docs/guides/auth/rate-limits), including a 60-second minimum send interval. Use provider spending controls. A fixed test code or an accepted send request cannot verify delivery.
+   - Set backend `NEXUS_EMAIL_OTP_DIGITS` to the project's Email OTP length (6, 7 or 8, default 6). Local test codes and SMS stay at six digits. NEXUS challenges expire after 600 seconds. Check [Auth rate limits](https://supabase.com/docs/guides/auth/rate-limits), including a 60-second minimum send interval. Use provider spending controls. A fixed test code or an accepted send request cannot verify delivery.
 2. Set these values using the backend environment or secret provider. Never commit credentials. Set `SUPABASE_URL` to your hosted HTTPS project origin and `SUPABASE_PUBLISHABLE_KEY` to its [publishable key](https://supabase.com/docs/guides/getting-started/api-keys). No service-role key or database access is needed. Set `NEXUS_ACCOUNT_SECRET` to at least 32 random bytes encoded as text using the existing secret provider. Keep it stable. Replacing it invalidates sessions and changes pseudonymous identity mappings.
 3. Set backend `NEXUS_ACCOUNT_MODE=optional` and `NEXUS_OTP_PROVIDER=supabase`. Build the frontend with `NEXT_PUBLIC_ACCOUNT_MODE=optional`. Optional means a separate guest demo is allowed. For a fully closed demo use `required` on both. Omit the variables to keep the original account-free demo. Do not use the local launcher flag for real providers.
 4. Use same-origin HTTPS with a gateway for `/api/v1` or HTTPS subdomains on the same site. Set `CORS_ORIGINS` to the exact frontend origin in a JSON array, and `NEXT_PUBLIC_API_URL` before building if needed. The ASGI server must see HTTPS via trusted infrastructure. Unrelated default Vercel and Render domains will not work with a SameSite Strict login cookie. Never trust arbitrary forwarding headers.
@@ -50,7 +50,7 @@ Use the Chrome profile that owns the test project. Confirm its name before savin
 
 ### Receive a real email on your own test account
 
-Run this separately from the fictional inbox. Your project must have email sign-in and custom SMTP enabled. Set six-digit codes and check both templates above.
+Run this separately from the fictional inbox. Your project must have email sign-in and custom SMTP enabled. Match the project's OTP length with `NEXUS_EMAIL_OTP_DIGITS` in the ignored `.nexus/supabase.env` and check both templates above.
 
 1. In your Supabase project's **Connect** dialog find the project URL and publishable key. The test can prompt for both and save them in the Git-ignored `.nexus/supabase.env` when that file is empty or missing. Alternatively, set just these two values in that file manually. Do not enter SMTP credentials, service-role keys or a database password.
 

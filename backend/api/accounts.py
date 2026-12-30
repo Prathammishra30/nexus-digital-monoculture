@@ -1,4 +1,5 @@
 """Browser OTP endpoints. The workspace bearer remains separate from the login cookie."""
+import os
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -19,7 +20,16 @@ class Send(BaseModel):
 class Check(Send):
     model_config = ConfigDict(extra="forbid", strict=True)
     challenge: str = Field(pattern=r"^[A-Za-z0-9_-]{43}$")
-    code: str = Field(pattern=r"^[0-9]{6}$")
+    code: str = Field(pattern=r"^[0-9]{6,8}$")
+
+
+def code_digits(store, channel):
+    if store.local or channel != "email":
+        return 6
+    digits = os.getenv("NEXUS_EMAIL_OTP_DIGITS") or "6"
+    if digits not in {"6", "7", "8"}:
+        raise HTTPException(503)
+    return int(digits)
 
 
 def peer(request):
@@ -81,13 +91,19 @@ def status(request: Request):
 @router.post("/send")
 def send(data: Send, request: Request):
     store = request.app.state.accounts
+    digits = code_digits(store, data.channel)
     nonce = store.send(data.channel, data.destination, peer(request))
-    return {"challenge": nonce, "expires_in": TTL, "resend_in": RESEND}
+    ticket = {"challenge": nonce, "expires_in": TTL, "resend_in": RESEND}
+    if digits != 6:
+        ticket["digits"] = digits
+    return ticket
 
 
 @router.post("/verify")
 def verify(data: Check, request: Request, response: Response):
     store = request.app.state.accounts
+    if len(data.code) != code_digits(store, data.channel):
+        raise HTTPException(422)
     token = store.verify(data.challenge, data.code, peer(request), data.channel, data.destination)
     old = request.cookies.get(store.cookie)
     if old:
