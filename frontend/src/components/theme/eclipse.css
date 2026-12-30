@@ -273,6 +273,15 @@ button.themeSwitch .eclipseSky {
     --height: 35px;
   }
 }
+/* Workspace labels share the register type scale. Reserve room for the lens. */
+.shell button.themeSwitch {
+  font-size: var(--body);
+}
+@media (min-width: 441px) and (max-width: 1250px) {
+  .shell button.themeSwitch {
+    --track: 100px;
+  }
+}
 @media (forced-colors: active) {
   .eclipseTrack,
   .eclipseGlass {
