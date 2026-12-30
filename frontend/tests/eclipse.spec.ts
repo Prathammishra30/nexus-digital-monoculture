@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { waitForPaint } from "./rehearse";
 
 const toggle = (p: Page) => p.getByRole("switch", { name: "Dark mode" });
 async function settled(p: Page, theme: "dark" | "light") {
@@ -14,8 +15,11 @@ test("follows system until saved, persists and syncs keyboard selections across 
   page,
   context,
 }) => {
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
   await page.goto("/welcome");
-  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await settled(page, "light");
+  await waitForPaint(page);
+  await page.emulateMedia({ colorScheme: "dark" });
   await settled(page, "dark");
   const other = await context.newPage();
   await other.goto("/login");
@@ -32,6 +36,27 @@ test("follows system until saved, persists and syncs keyboard selections across 
   await settled(page, "dark");
   await settled(other, "dark");
   expect(await page.locator("html").getAttribute("data-eclipse")).toBeNull();
+});
+
+test("a suspended animation frame cannot strand the requested theme", async ({
+  page,
+}) => {
+  await page.emulateMedia({
+    colorScheme: "light",
+    reducedMotion: "no-preference",
+  });
+  await page.goto("/login");
+  await settled(page, "light");
+  await toggle(page).evaluate((button: HTMLButtonElement) => {
+    const original = window.requestAnimationFrame;
+    try {
+      window.requestAnimationFrame = () => 0;
+      button.click();
+    } finally {
+      window.requestAnimationFrame = original;
+    }
+  });
+  await settled(page, "dark");
 });
 
 test("compact switch stays at least 44px even while pressed", async ({
@@ -111,6 +136,7 @@ test("rapid toggles leave selected bank, service, graph and scroll intact withou
     await page.evaluate(() => scrollY),
   ];
   await page.evaluate(() => window.scrollTo({ top: 170, behavior: "instant" }));
+  await waitForPaint(page);
   const before = await state();
   const requests: string[] = [];
   page.on("request", (r) => {
@@ -119,10 +145,26 @@ test("rapid toggles leave selected bank, service, graph and scroll intact withou
   // Locator.click scrolls a sticky header back to its document position
   // before dispatching pointerdown. Use the actual visible client coordinates.
   const clickVisibleSwitch = async () => {
+    await expect
+      .poll(() =>
+        toggle(page).evaluate((button) => {
+          const box = button.getBoundingClientRect();
+          return (
+            document.elementFromPoint(
+              box.x + box.width / 2,
+              box.y + box.height / 2,
+            ) === button
+          );
+        }),
+      )
+      .toBe(true);
     const box = (await toggle(page).boundingBox())!;
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   };
   await clickVisibleSwitch();
+  expect(await page.evaluate(() => localStorage.getItem("nexus.theme"))).toBe(
+    "dark",
+  );
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await toggle(page).evaluate((el: HTMLButtonElement) => {
     el.click();

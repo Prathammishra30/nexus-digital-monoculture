@@ -53,6 +53,7 @@ export function bindEclipse(button: HTMLButtonElement, speed?: EclipseSpeed) {
   let target = root.dataset.theme === "dark" ? 1 : 0;
   let position = target;
   let frame = 0;
+  let deadline: number | undefined;
   let previous = 0;
   let transition: ViewTransition | undefined;
 
@@ -63,8 +64,10 @@ export function bindEclipse(button: HTMLButtonElement, speed?: EclipseSpeed) {
 
   // The live switch gets its own snapshot group. Only the page underneath
   // is revealed, so the SVG continues to move while the graph repaints.
-  function reveal(theme: Theme) {
-    if (!document.startViewTransition) {
+  function reveal(theme: Theme, frameTime: number) {
+    // A stalled renderer should not queue a costly viewport snapshot on top
+    // of the canvas redraw. Keep the same playhead and use the surface fade.
+    if (!document.startViewTransition || frameTime > 50) {
       root.dataset.eclipse = "fade";
       commit(theme);
       return;
@@ -90,6 +93,7 @@ export function bindEclipse(button: HTMLButtonElement, speed?: EclipseSpeed) {
     root.style.removeProperty("--eclipse-origin");
   }
   function settle() {
+    window.clearTimeout(deadline);
     cancelAnimationFrame(frame);
     frame = 0;
     clearReveal();
@@ -102,7 +106,8 @@ export function bindEclipse(button: HTMLButtonElement, speed?: EclipseSpeed) {
     delete button.dataset.moving;
   }
   function tick(now: number) {
-    const dt = Math.max(0, now - previous) / duration;
+    const frameTime = Math.max(0, now - previous);
+    const dt = frameTime / duration;
     previous = now;
     position = target ? Math.min(1, position + dt) : Math.max(0, position - dt);
     if (position === target) return settle();
@@ -111,7 +116,8 @@ export function bindEclipse(button: HTMLButtonElement, speed?: EclipseSpeed) {
       ? position >= eclipse.totalStart
       : position <= eclipse.totalEnd;
     const theme = target ? "dark" : "light";
-    if (crossing && !transition && root.dataset.theme !== theme) reveal(theme);
+    if (crossing && !transition && root.dataset.theme !== theme)
+      reveal(theme, frameTime);
     frame = requestAnimationFrame(tick);
   }
   function request(event: Event) {
@@ -125,6 +131,13 @@ export function bindEclipse(button: HTMLButtonElement, speed?: EclipseSpeed) {
     if (transition) clearReveal();
     previous = performance.now();
     button.dataset.moving = "true";
+    // Some browsers suspend frame callbacks while capturing a view transition.
+    // Bound the wait to this trip, replacing the deadline on every reversal.
+    window.clearTimeout(deadline);
+    deadline = window.setTimeout(
+      settle,
+      Math.abs(target - position) * duration + 100,
+    );
     if (!frame) frame = requestAnimationFrame(tick);
   }
   settle();
