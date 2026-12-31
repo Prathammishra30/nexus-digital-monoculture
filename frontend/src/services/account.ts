@@ -21,7 +21,10 @@ async function call<T>(operation: string, body?: object): Promise<T> {
     cache: "no-store",
     redirect: "error",
     signal: AbortSignal.timeout(
-      hostedAccounts && operation === "status" ? 90_000 : 14_000,
+      // Both login discovery requests can be the first visit after Render sleeps.
+      hostedAccounts && ["status", "providers", "exchange"].includes(operation)
+        ? 90_000
+        : 14_000,
     ),
     ...(body && {
       method: "POST",
