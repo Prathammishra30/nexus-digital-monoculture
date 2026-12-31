@@ -172,6 +172,14 @@ def test_https_cookie_and_provider_failure(site, monkeypatch, digits):
     app = site.client().app
     app.state.accounts = configure(settings)
     assert site.client().get(A + "/status").status_code == 403
+    gateway_key = uuid4().hex + uuid4().hex
+    monkeypatch.setenv("NEXUS_GATEWAY_SECRET", gateway_key)
+    proxied = site.client()
+    assert proxied.get(A + "/status", headers={"x-forwarded-proto": "https"}).status_code == 403
+    assert proxied.get(A + "/status", headers={"x-nexus-gateway": "invalid"}).status_code == 403
+    proof = {"x-nexus-gateway": gateway_key}
+    assert proxied.get(A + "/status", headers=proof).status_code == 200
+    assert proxied.post(A + "/send", headers=proof, json=MAIL).status_code == 403
     client = TestClient(app, base_url="https://api.example.test", headers={"origin": origin})
     uid = str(uuid4())
 
@@ -182,6 +190,10 @@ def test_https_cookie_and_provider_failure(site, monkeypatch, digits):
             "id": uid, "email_confirmed_at": "confirmed", "email": MAIL["destination"]}}
 
     monkeypatch.setattr(app.state.accounts.delivery, "call", response)
+    monkeypatch.setenv("NEXUS_TEST_INBOX", MAIL["destination"])
+    assert client.get(A + "/status").json()["test_sender"]
+    assert client.post(A + "/send", json=PHONE).status_code == 403
+    assert client.post(A + "/send", json=dict(MAIL, destination="other@example.test")).status_code == 403
     ticket = client.post(A + "/send", json=MAIL).json()
     assert ticket.get("digits", 6) == digits
     challenge = ticket["challenge"]

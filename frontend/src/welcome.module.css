@@ -1224,9 +1224,19 @@
 
 .welcome .bar .signIn {
   min-height: 44px;
-  padding: 0 10px;
-  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: white;
+  color: #064cae;
+  font-weight: 650;
   white-space: nowrap;
+}
+.welcome .bar .signIn:hover {
+  background: #edf6ff;
+  color: #003880;
 }
 @media (max-width: 1080px) {
   .welcome .bar > div:has(.signIn) .ai span {
@@ -1241,7 +1251,7 @@
     border: 1px solid #ffffff65;
     border-radius: 10px;
     padding: 0 14px;
-    background: #ffffff14;
+    background: white;
   }
 }
 

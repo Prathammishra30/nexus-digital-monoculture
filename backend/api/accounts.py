@@ -1,4 +1,5 @@
 """Browser OTP endpoints. The workspace bearer remains separate from the login cookie."""
+import hmac
 import os
 from typing import Literal
 
@@ -36,6 +37,15 @@ def peer(request):
     return request.client.host if request.client else "unknown"
 
 
+def trusted_gateway(request):
+    # The Vercel server connects only to our fixed HTTPS Render address.
+    # No forwarding header or browser-provided origin can assert TLS.
+    key = os.getenv("NEXUS_GATEWAY_SECRET", "")
+    proofs = request.headers.getlist("x-nexus-gateway")
+    return (len(key) >= 32 and len(proofs) == 1 and
+            hmac.compare_digest(key.encode(), proofs[0].encode()))
+
+
 def authorize(request, accounts, prefix):
     from urllib.parse import urlsplit
     path = request.url.path.rstrip("/")
@@ -44,7 +54,7 @@ def authorize(request, accounts, prefix):
         if peer(request) not in ("127.0.0.1", "::1", "testclient") or (
                 origin and urlsplit(origin).hostname not in ("localhost", "127.0.0.1")):
             raise HTTPException(403)
-    elif request.url.scheme != "https":
+    elif request.url.scheme != "https" and not trusted_gateway(request):
         raise HTTPException(403)
     if request.method not in ("GET", "HEAD") and origin not in accounts.origins:
         raise HTTPException(403)
@@ -85,12 +95,16 @@ def status(request: Request):
     store = request.app.state.accounts
     login = request.state.login
     return {"required": store.mode == "required", "local": store.local,
+            **({"test_sender": True} if os.getenv("NEXUS_TEST_INBOX") else {}),
             "account": login[1] if login else None, "expires": login[2] if login else None}
 
 
 @router.post("/send")
 def send(data: Send, request: Request):
     store = request.app.state.accounts
+    inbox = os.getenv("NEXUS_TEST_INBOX", "")
+    if inbox and (data.channel != "email" or data.destination.strip().lower() != inbox.lower()):
+        raise HTTPException(403)
     digits = code_digits(store, data.channel)
     nonce = store.send(data.channel, data.destination, peer(request))
     ticket = {"challenge": nonce, "expires_in": TTL, "resend_in": RESEND}

@@ -16,7 +16,7 @@ import {
 import { Wordmark, ThemeSwitch } from "../components/Brand";
 import { Horizon } from "../components/NetworkArt";
 import PadlockOtp from "../components/ui/padlock-otp";
-import { accountsEnabled, accountMode } from "../services/api";
+import { accountsEnabled, accountMode, hostedAccounts } from "../services/api";
 import {
   sendCode,
   signOut,
@@ -149,7 +149,16 @@ export default function Login() {
             {error ? (
               <button onClick={() => location.reload()}>Retry sign-in</button>
             ) : (
-              <p role="status">Checking sign-in…</p>
+              <p role="status">
+                Checking sign-in…{" "}
+                {hostedAccounts &&
+                  "After inactivity the server can take about a minute to start."}
+              </p>
+            )}
+            {accountMode === "optional" && (
+              <a className={s.change} href="/dashboard?demo=1">
+                Try the bank demo
+              </a>
             )}
           </div>
         ) : session.account ? (
@@ -216,35 +225,41 @@ export default function Login() {
               <LockKeyhole />
             </div>
             <h1>Sign in to NEXUS</h1>
-            <p>Get a one-time code for your personal workspace.</p>
-            <div
-              className={s.options}
-              role="group"
-              aria-label="Delivery method"
-            >
-              {(["email", "sms"] as const).map((item) => (
-                <button
-                  type="button"
-                  key={item}
-                  aria-pressed={channel === item}
-                  disabled={sending}
-                  onClick={() => {
-                    setChannel(item);
-                    setError("");
-                  }}
-                >
-                  {item === "email" ? (
-                    <>
-                      <Mail /> Email
-                    </>
-                  ) : (
-                    <>
-                      <Smartphone /> Phone
-                    </>
-                  )}
-                </button>
-              ))}
-            </div>
+            <p>
+              {session.test_sender
+                ? "Email codes are currently limited to the project owner. Anyone can explore the synthetic bank demo below."
+                : "Get a one-time code for your personal workspace."}
+            </p>
+            {!session.test_sender && (
+              <div
+                className={s.options}
+                role="group"
+                aria-label="Delivery method"
+              >
+                {(["email", "sms"] as const).map((item) => (
+                  <button
+                    type="button"
+                    key={item}
+                    aria-pressed={channel === item}
+                    disabled={sending}
+                    onClick={() => {
+                      setChannel(item);
+                      setError("");
+                    }}
+                  >
+                    {item === "email" ? (
+                      <>
+                        <Mail /> Email
+                      </>
+                    ) : (
+                      <>
+                        <Smartphone /> Phone
+                      </>
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
             {sms ? (
               <>
                 <label>
