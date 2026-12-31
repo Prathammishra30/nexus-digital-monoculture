@@ -65,9 +65,14 @@ export function bindEclipse(button: HTMLButtonElement, speed?: EclipseSpeed) {
   // The live switch gets its own snapshot group. Only the page underneath
   // is revealed, so the SVG continues to move while the graph repaints.
   function reveal(theme: Theme, frameTime: number) {
-    // A stalled renderer should not queue a costly viewport snapshot on top
-    // of the canvas redraw. Keep the same playhead and use the surface fade.
-    if (!document.startViewTransition || frameTime > 50) {
+    // A live graph redraws its canvases when the theme changes. Avoid a
+    // competing page capture, which can stall a rapid reversal in WebKit.
+    // The switch still follows the same timeline during the surface fade.
+    if (
+      !document.startViewTransition ||
+      frameTime > 50 ||
+      document.querySelector(".canvas canvas")
+    ) {
       root.dataset.eclipse = "fade";
       commit(theme);
       return;
