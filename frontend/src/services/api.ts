@@ -2,6 +2,11 @@ export const accountMode = process.env.NEXT_PUBLIC_ACCOUNT_MODE;
 export const accountsEnabled =
   accountMode === "optional" || accountMode === "required";
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || "/api/v1";
+// The hosted app and API have unrelated site names. Keep Strict cookies
+// first-party, and keep direct loopback and custom gateways unchanged.
+export const hostedAccounts =
+  accountsEnabled &&
+  apiUrl === "https://nexus-digital-monoculture.onrender.com/api/v1";
 export function guestDemo() {
   return (
     accountMode === "optional" &&
@@ -9,7 +14,7 @@ export function guestDemo() {
     new URLSearchParams(window.location.search).get("demo") === "1"
   );
 }
-export const BASE = (
+const directBase = (
   accountsEnabled &&
   typeof window !== "undefined" &&
   ["localhost", "127.0.0.1"].includes(window.location.hostname)
@@ -19,12 +24,16 @@ export const BASE = (
       )
     : apiUrl
 ).replace(/\/$/, "");
-export const hostedGuest = !accountsEnabled && BASE.startsWith("https://");
+export const BASE = hostedAccounts ? "/api/nexus" : directBase;
+export const hostedGuest =
+  hostedAccounts || (!accountsEnabled && BASE.startsWith("https://"));
 
 // A sleeping web service can take a minute to answer the first preflight.
 // Wait for the original sample session rather than retrying a POST.
 export function requestTimeoutMs(path: string, hosted = hostedGuest) {
-  return hosted && path === "/sessions?dataset_id=register-v1" ? 90_000 : 12_000;
+  return hosted && path === "/sessions?dataset_id=register-v1"
+    ? 90_000
+    : 12_000;
 }
 
 export type Vertex = {

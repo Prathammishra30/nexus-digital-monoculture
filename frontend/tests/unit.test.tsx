@@ -271,3 +271,75 @@ test("session-changing commands require a standalone request", async () => {
     /separately/,
   );
 });
+
+import { Readable } from "node:stream";
+import process from "node:process";
+import { randomBytes } from "node:crypto";
+import gateway from "../src/pages/api/nexus/[...path]";
+
+test("hosted gateway pins Render, isolates cookies and rejects invalid requests", async (t) => {
+  const before = process.env.NEXUS_GATEWAY_SECRET;
+  t.after(() => {
+    if (before === undefined) delete process.env.NEXUS_GATEWAY_SECRET;
+    else process.env.NEXUS_GATEWAY_SECRET = before;
+  });
+  const secret = randomBytes(32).toString("hex");
+  process.env.NEXUS_GATEWAY_SECRET = secret;
+  const login = randomBytes(32).toString("base64url");
+  const cookie = "__Host-nexus=" + login;
+  const upstream = t.mock.method(
+    globalThis,
+    "fetch",
+    async (url: URL, options: RequestInit) => {
+      assert.equal(
+        String(url),
+        "https://nexus-digital-monoculture.onrender.com/api/v1/account/verify",
+      );
+      assert.equal(options.redirect, "error");
+      const sent = new Headers(options.headers);
+      assert.ok(sent.get("x-nexus-gateway") === secret);
+      assert.equal(sent.get("cookie"), cookie);
+      return new Response("{}", {
+        headers: {
+          "set-cookie": cookie + "; Secure; HttpOnly; SameSite=Strict; Path=/",
+        },
+      });
+    },
+  );
+  async function post(origin: string, path = ["account", "verify"]) {
+    const req = Object.assign(Readable.from([]), {
+      method: "POST",
+      url: "/api/nexus/account/verify",
+      query: { path },
+      headers: { host: "nexus.test", origin, "x-nexus-gateway": "invalid" },
+      cookies: { "__Host-nexus": login, other: "ignore" },
+    });
+    let statusCode = 0;
+    const headers = new Headers();
+    const res = {
+      setHeader: (k: string, v: string) => headers.set(k, v),
+      status(code: number) {
+        statusCode = code;
+        return this;
+      },
+      end() {},
+    };
+    await gateway(
+      req as unknown as Parameters<typeof gateway>[0],
+      res as unknown as Parameters<typeof gateway>[1],
+    );
+    return { statusCode, headers };
+  }
+  assert.equal((await post("https://other.test")).statusCode, 403);
+  assert.equal(
+    (await post("https://nexus.test", ["..", "other"])).statusCode,
+    400,
+  );
+  const verified = await post("https://nexus.test");
+  assert.equal(verified.statusCode, 200);
+  assert.ok(verified.headers.get("set-cookie")?.startsWith(cookie));
+  assert.equal(verified.headers.get("cache-control"), "private, no-store");
+  delete process.env.NEXUS_GATEWAY_SECRET;
+  assert.equal((await post("https://nexus.test")).statusCode, 404);
+  assert.equal(upstream.mock.callCount(), 1);
+});

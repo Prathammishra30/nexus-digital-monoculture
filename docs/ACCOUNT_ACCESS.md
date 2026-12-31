@@ -68,3 +68,11 @@ Run this separately from the fictional inbox. Your project must have email sign-
 Run `python -m pytest -q backend/tests/test_accounts.py`. The suite checks mocked Supabase replies, HTTPS cookies, rate limits, ownership, replay, expiry and invalid inputs. No live provider is contacted.
 
 For the Chrome check start `python scripts/demo.py --accounts --frontend-port 3001 --backend-port 8001`. From `frontend`, set `PW_CHANNEL=chrome` and run `node tests/accounts.mjs` with the same absolute state directory if customized. Allow a full minute for resend. Use a fresh private test state directory for repeated runs to avoid real cooldowns. The test refuses to proceed without the local inbox notice.
+
+## Hosted synthetic demo
+
+On Render set NEXUS_ACCOUNT_MODE to optional, NEXUS_OTP_PROVIDER to supabase, NEXUS_EMAIL_OTP_DIGITS to the configured OTP length and CORS_ORIGINS to the exact HTTPS frontend origins as a JSON array. Supply SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and a random NEXUS_ACCOUNT_SECRET on the backend only. When using the Resend test sender set NEXUS_TEST_INBOX to the single permitted recipient. This restricts the NEXUS send route to that address and disables SMS there. Also enforce quotas at Supabase. Switch senders and verify delivery before lifting this restriction.
+
+Set a separate random NEXUS_GATEWAY_SECRET of at least 32 bytes on both hosts, server-side only. Build the Vercel frontend with NEXT_PUBLIC_ACCOUNT_MODE set to optional and NEXT_PUBLIC_API_URL set to https://nexus-digital-monoculture.onrender.com/api/v1. This pairing uses the same-origin Next.js gateway so the secure Strict session cookie stays on the NEXUS site. Keep the fixed destination and disallow redirects. Check /api/nexus/account/status, email sign-in, sign-out and /dashboard?demo=1 on each configured origin. The guest route omits cookies.
+
+A free service restart can discard local SQLite sessions and rate counters. Keep this deployment synthetic and single-instance. Provide durable storage and shared abuse controls before opening access more widely.

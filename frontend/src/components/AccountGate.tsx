@@ -15,15 +15,21 @@ export function AccountGate({
       generation = 0;
     let timer: ReturnType<typeof setTimeout>;
     async function check() {
+      // The optional guest path never sends a login cookie. Access to each
+      // sample and session is still enforced by the API.
+      if (guestDemo()) {
+        setSession({
+          account: null,
+          expires: null,
+          required: false,
+          local: false,
+        });
+        return;
+      }
       const current = ++generation;
       try {
         const next = await status();
         if (closed || current !== generation) return;
-        if (guestDemo() && !next.required) {
-          setFailed(false);
-          setSession({ ...next, account: null, expires: null });
-          return;
-        }
         if (!next.account) {
           const assistant =
             new URLSearchParams(location.search).get("assistant") === "open";

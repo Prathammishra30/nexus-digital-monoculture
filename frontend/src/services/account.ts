@@ -1,10 +1,11 @@
-import { BASE } from "./api";
+import { BASE, hostedAccounts } from "./api";
 
 export type AccountStatus = {
   account: string | null;
   expires: number | null;
   required: boolean;
   local: boolean;
+  test_sender?: boolean;
 };
 export type Ticket = {
   challenge: string;
@@ -18,7 +19,9 @@ async function call<T>(operation: string, body?: object): Promise<T> {
     credentials: "include",
     cache: "no-store",
     redirect: "error",
-    signal: AbortSignal.timeout(14000),
+    signal: AbortSignal.timeout(
+      hostedAccounts && operation === "status" ? 90_000 : 14_000,
+    ),
     ...(body && {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -27,6 +30,10 @@ async function call<T>(operation: string, body?: object): Promise<T> {
   }).catch(() => null);
   if (!response?.ok) {
     const status = response?.status;
+    if (status === 403 && operation === "send")
+      throw new Error(
+        "Email delivery is restricted. Use the guest demo or the authorized test inbox.",
+      );
     if (status === 429)
       throw new Error("Too many attempts. Please wait before trying again.");
     if (status === 422)
