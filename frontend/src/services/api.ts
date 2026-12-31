@@ -19,6 +19,14 @@ export const BASE = (
       )
     : apiUrl
 ).replace(/\/$/, "");
+export const hostedGuest = !accountsEnabled && BASE.startsWith("https://");
+
+// A sleeping web service can take a minute to answer the first preflight.
+// Wait for the original sample session rather than retrying a POST.
+export function requestTimeoutMs(path: string, hosted = hostedGuest) {
+  return hosted && path === "/sessions?dataset_id=register-v1" ? 90_000 : 12_000;
+}
+
 export type Vertex = {
   node_id: string;
   entity_type: string;
@@ -287,7 +295,7 @@ export class Client {
     download = false,
   ): Promise<T> {
     const file = body instanceof File;
-    const timeout = AbortSignal.timeout(12000);
+    const timeout = AbortSignal.timeout(requestTimeoutMs(path));
     let res: Response;
     try {
       res = await fetch(BASE + path, {

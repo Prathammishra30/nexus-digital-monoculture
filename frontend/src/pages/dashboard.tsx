@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import {
   workspace,
+  hostedGuest,
   compare,
   message,
   targets,
@@ -709,8 +710,18 @@ function Workspace({ account }: { account: string | null }) {
           )}
           {busy && (
             <div role="status" className="progress">
-              <LoaderCircle /> {w ? "Running request…" : "Loading workspace…"}
+              <LoaderCircle />
+              {w ? "Running request…" : "Loading workspace…"}
             </div>
+          )}
+          {busy && !w && hostedGuest && (
+            <section className="panel">
+              <h1>Opening the synthetic demo</h1>
+              <p>
+                The server may take about a minute to wake up after a period
+                of inactivity. Keep this tab open while the register loads.
+              </p>
+            </section>
           )}
           {(error || (!online && w && !busy)) && (
             <div role="alert" className="notice red">

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { renderToStaticMarkup as html } from "react-dom/server";
 import {
   checkFile,
+  requestTimeoutMs,
   validateSnapshot,
   Client,
   type Simulation,
@@ -11,6 +12,19 @@ import {
 } from "../src/services/api";
 import { Impact, EvidenceList } from "../src/components/Visual";
 import { Timeline } from "../src/components/Intelligence";
+
+test("only the hosted sample session allows time for a cold start", () => {
+  const session = "/sessions?dataset_id=register-v1";
+  assert.equal(requestTimeoutMs(session, true), 90_000);
+  assert.equal(requestTimeoutMs(session, false), 12_000);
+  for (const path of [
+    "/sessions?dataset_id=complete-v2",
+    "/register/upload",
+    "/graph",
+    "/simulate/kill",
+  ])
+    assert.equal(requestTimeoutMs(path, true), 12_000);
+});
 
 test("file bounds are inclusive and extension is enforced", () => {
   checkFile(new File([new Uint8Array(65536)], "file.CSV"));
