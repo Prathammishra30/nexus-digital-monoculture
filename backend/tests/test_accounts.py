@@ -58,9 +58,10 @@ def bearer(client):
     return {"Authorization": "Bearer " + data["access_token"]}
 
 
-def test_guest_and_personal_isolation(site):
+@pytest.mark.parametrize("second", [PHONE, dict(MAIL, destination="friend@example.test")])
+def test_guest_and_personal_isolation(site, second):
     a, b, guest = site.client(), site.client(), site.client()
-    assert login(site, a) != login(site, b, PHONE)
+    assert login(site, a) != login(site, b, second)
     owner = bearer(a)
     assert a.get(P + "/graph", headers=owner).status_code == 200
     for other in (b, guest):
@@ -190,7 +191,14 @@ def test_https_cookie_and_provider_failure(site, monkeypatch, digits):
             "id": uid, "email_confirmed_at": "confirmed", "email": MAIL["destination"]}}
 
     monkeypatch.setattr(app.state.accounts.delivery, "call", response)
+    monkeypatch.delenv("NEXUS_SMS_ENABLED", raising=False)
+    monkeypatch.delenv("NEXUS_TEST_INBOX", raising=False)
+    assert not client.get(A + "/status").json()["sms_enabled"]
+    assert client.post(A + "/send", json=PHONE).status_code == 403
+    monkeypatch.setenv("NEXUS_SMS_ENABLED", "true")
+    assert client.get(A + "/status").json()["sms_enabled"]
     monkeypatch.setenv("NEXUS_TEST_INBOX", MAIL["destination"])
+    assert not client.get(A + "/status").json()["sms_enabled"]
     assert client.get(A + "/status").json()["test_sender"]
     assert client.post(A + "/send", json=PHONE).status_code == 403
     assert client.post(A + "/send", json=dict(MAIL, destination="other@example.test")).status_code == 403
@@ -203,7 +211,33 @@ def test_https_cookie_and_provider_failure(site, monkeypatch, digits):
     cookie = result.headers["set-cookie"]
     assert cookie.startswith("__Host-nexus=") and "Secure" in cookie and "Domain=" not in cookie
     assert "HttpOnly" in cookie and "SameSite=strict" in cookie and "Path=/" in cookie
-    assert client.get(A + "/status").json()["account"]
+    owner = client.get(A + "/status").json()["account"]
+    assert owner
+
+    # Simulate an independent Supabase identity after sender verification.
+    monkeypatch.delenv("NEXUS_TEST_INBOX")
+    monkeypatch.delenv("NEXUS_SMS_ENABLED")
+    friend = TestClient(app, base_url="https://api.example.test", headers={"origin": origin})
+    address = dict(MAIL, destination="friend@another.test")
+    friend_id = str(uuid4())
+
+    def other_provider(operation, payload):
+        assert payload["email"] == address["destination"]
+        if operation == "otp":
+            return {}
+        return {"access_token": "test", "user": {
+            "id": friend_id, "email_confirmed_at": "confirmed", "email": address["destination"]}}
+
+    monkeypatch.setattr(app.state.accounts.delivery, "call", other_provider)
+    assert friend.post(A + "/send", json=PHONE).status_code == 403
+    ticket = friend.post(A + "/send", json=address).raise_for_status().json()
+    friend.post(A + "/verify", json=dict(
+        address, challenge=ticket["challenge"], code="12345678"[:digits])).raise_for_status()
+    other = friend.get(A + "/status").json()["account"]
+    assert other and other != owner
+    assert friend.get(P + "/graph", headers=bearer(client)).status_code == 401
+    friend.post(A + "/logout").raise_for_status()
+    assert client.get(A + "/status").json()["account"] == owner
 
 
 def test_provider_unavailable(monkeypatch):
@@ -230,3 +264,71 @@ def test_per_client_and_global_limits(site):
     with pytest.raises(HTTPException) as global_limit:
         site.store.send("email", "new@example.test", "another")
     assert global_limit.value.status_code == 429
+
+
+def test_google_login_and_email_share_verified_identity(site, monkeypatch):
+    from urllib.parse import parse_qs, urlsplit
+    import base64
+    import hashlib
+
+    origin = "https://app.example.test"
+    settings = SimpleNamespace(secret_provider=EnvSecretProvider.provider_name, secrets_dir="", vault_addr="",
+                               vault_mount="secret", cors_origins=[origin])
+    monkeypatch.setenv("NEXUS_OTP_PROVIDER", "supabase")
+    monkeypatch.setenv("NEXUS_ACCOUNT_MODE", "required")
+    monkeypatch.setenv("NEXUS_ACCOUNT_SECRET", uuid4().hex + uuid4().hex)
+    monkeypatch.setenv("SUPABASE_URL", "https://unit.supabase.co")
+    monkeypatch.setenv("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test")
+    app = site.client().app
+    store = app.state.accounts = configure(settings)
+    client = TestClient(app, base_url=origin, headers={"origin": origin})
+    other = TestClient(app, base_url=origin, headers={"origin": origin})
+    uid = str(uuid4())
+    monkeypatch.setattr(httpx, "get", lambda *a, **kw: httpx.Response(
+        200, request=httpx.Request("GET", a[0]), json={"external": {"google": True}}))
+    assert client.get(A + "/providers").json() == {"google": True}
+    assert client.post(A + "/google", headers={"origin": "https://other.test"}).status_code == 403
+    start = client.post(A + "/google", json={}).raise_for_status()
+    url = urlsplit(start.json()["url"])
+    assert url.netloc == "unit.supabase.co" and url.path == "/auth/v1/authorize"
+    args = parse_qs(url.query)
+    verifier = client.cookies[accounts.PKCE]
+    assert verifier not in start.text
+    assert "HttpOnly" in start.headers["set-cookie"] and "Secure" in start.headers["set-cookie"]
+    assert args["redirect_to"] == [origin + "/login"]
+    assert args["provider"] == ["google"] and args["code_challenge_method"] == ["s256"]
+    assert args["code_challenge"] == [
+        base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")]
+    payload = {"code": str(uuid4())}
+    assert other.post(A + "/exchange", json=payload).status_code == 401
+    user = {"id": uid, "email": MAIL["destination"], "email_confirmed_at": "confirmed",
+            "identities": [{"provider": "email"}]}
+
+    def fake_exchange(operation, data):
+        if operation == "token?grant_type=pkce":
+            assert data == {"auth_code": payload["code"], "code_verifier": verifier}
+        return {"access_token": "never exposed", "user": user}
+
+    monkeypatch.setattr(store.delivery, "call", fake_exchange)
+    assert client.post(A + "/exchange", json=payload).status_code == 401
+    user["identities"].append({"provider": "google"})
+    result = client.post(A + "/exchange", json=payload)
+    assert result.json() == {"verified": True}
+    assert accounts.PKCE not in client.cookies
+    assert client.post(A + "/exchange", json=payload).status_code == 401
+    monkeypatch.delenv("NEXUS_TEST_INBOX", raising=False)
+    ticket = other.post(A + "/send", json=MAIL).raise_for_status().json()
+    other.post(A + "/verify", json=dict(MAIL, challenge=ticket["challenge"],
+               code="0" * ticket.get("digits", 6))).raise_for_status()
+    assert other.cookies[store.cookie] != client.cookies[store.cookie]
+    assert other.get(A + "/status").json()["account"] == client.get(A + "/status").json()["account"]
+    assert client.get(P + "/graph", headers=bearer(client)).status_code == 200
+    assert client.post(A + "/logout").status_code == 204
+    assert client.get(A + "/status").json()["account"] is None
+
+
+def test_no_google_when_local(site):
+    c = site.client()
+    assert c.get(A + "/providers").json() == {"google": False}
+    assert c.post(A + "/google").status_code == 403
+    assert c.post(A + "/exchange", json={"code": str(uuid4())}).status_code == 401

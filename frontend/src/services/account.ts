@@ -6,6 +6,7 @@ export type AccountStatus = {
   required: boolean;
   local: boolean;
   test_sender?: boolean;
+  sms_enabled?: boolean;
 };
 export type Ticket = {
   challenge: string;
@@ -36,6 +37,8 @@ async function call<T>(operation: string, body?: object): Promise<T> {
       );
     if (status === 429)
       throw new Error("Too many attempts. Please wait before trying again.");
+    if (operation === "exchange" || operation === "google")
+      throw new Error("Google sign-in could not finish. Please start again.");
     if (status === 422)
       throw new Error("Check your email address or phone number.");
     if (status === 401)
@@ -49,6 +52,22 @@ async function call<T>(operation: string, body?: object): Promise<T> {
     throw new Error("Invalid sign-in response. Please retry.");
   }
 }
+export const providers = () => call<{ google: boolean }>("providers");
+export async function googleLogin() {
+  const { url } = await call<{ url: string }>("google", {});
+  const target = new URL(url);
+  if (
+    !/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(target.origin) ||
+    target.pathname !== "/auth/v1/authorize" ||
+    target.searchParams.get("provider") !== "google" ||
+    target.searchParams.get("redirect_to") !== location.origin + "/login"
+  )
+    throw new Error("Unexpected Google sign-in destination.");
+  location.assign(target.href);
+}
+export const exchangeGoogle = (code: string) =>
+  call<{ verified: boolean }>("exchange", { code });
+
 export const status = () => call<AccountStatus>("status");
 export const sendCode = (channel: "email" | "sms", destination: string) =>
   call<Ticket>("send", { channel, destination });
