@@ -1,6 +1,7 @@
 """Passwordless workspace access. A verified channel is one account, never a bank role."""
 from uuid import UUID
 import hmac
+from threading import Lock
 import os
 from pathlib import Path
 import re
@@ -49,13 +50,45 @@ class Supabase:
             raise RuntimeError("Configure the Supabase project URL and publishable key")
         self.url = origin + "/auth/v1/"
 
+        self._settings_lock = Lock()
+        self._google = False
+        self._refresh = 0.0
+
+    def google_enabled(self):
+        # Provider discovery is separate from account status and never blocks OTP.
+        with self._settings_lock:
+            if time.monotonic() < self._refresh:
+                return self._google
+            self._google = False
+            self._refresh = time.monotonic() + 60
+            try:
+                r = httpx.get(self.url + "settings", headers={"apikey": self.key},
+                              timeout=3, follow_redirects=False, trust_env=False)
+                r.raise_for_status()
+                external = r.json().get("external")
+                self._google = isinstance(external, dict) and external.get("google") is True
+            except (httpx.HTTPError, ValueError, AttributeError):
+                pass
+            return self._google
+
+    def exchange_google(self, code, verifier):
+        result = self.call("token?grant_type=pkce", {"auth_code": code, "code_verifier": verifier})
+        user = result.get("user")
+        if (not result.get("access_token") or not isinstance(user, dict)
+                or not user.get("email_confirmed_at") or not user.get("email")
+                or user.get("is_anonymous") or not isinstance(user.get("identities"), list)
+                or not any(isinstance(i, dict) and i.get("provider") == "google"
+                           for i in user["identities"])):
+            raise HTTPException(401)
+        return self.identity(user)
+
     def call(self, operation, data):
         try:
             response = httpx.post(self.url + operation, json=data, headers={"apikey": self.key},
                                   timeout=5, follow_redirects=False, trust_env=False)
             if response.status_code == 429:
                 raise HTTPException(429)
-            if operation == "verify" and response.status_code in {400, 401, 403, 422}:
+            if operation in {"verify", "token?grant_type=pkce"} and response.status_code in {400, 401, 403, 422}:
                 raise HTTPException(401)
             response.raise_for_status()
             obj = response.json()
@@ -82,6 +115,9 @@ class Supabase:
             actual = "+" + actual.lstrip("+")
         if actual.lower() != destination.lower():
             raise HTTPException(401)
+        return self.identity(user)
+
+    def identity(self, user):
         try:
             return self.url + str(UUID(str(user.get("id"))))
         except ValueError:
@@ -184,11 +220,15 @@ class Accounts:
         subject, ref = row[:2]
         self.reserve([("verify:" + subject, 600, 10)])
         subject = self.digest("identity", self.delivery.approve(ref, code, destination))
+        return self.issue(subject, challenge)
+
+    def issue(self, subject, challenge=None):
         token = secrets.token_urlsafe(32)
         with self.transaction() as db:
-            consumed = db.execute("DELETE FROM challenge WHERE id=? AND expires>?", (challenge, time.time()))
-            if consumed.rowcount != 1:
-                raise HTTPException(401)
+            if challenge is not None:
+                consumed = db.execute("DELETE FROM challenge WHERE id=? AND expires>?", (challenge, time.time()))
+                if consumed.rowcount != 1:
+                    raise HTTPException(401)
             db.execute("INSERT OR IGNORE INTO account VALUES (?,?)", (subject, secrets.token_hex(8)))
             db.execute("INSERT INTO login VALUES (?,?,?)",
                        (self.digest("session", token), subject, int(time.time()) + SESSION))

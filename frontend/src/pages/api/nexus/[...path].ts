@@ -31,9 +31,13 @@ export default async function gateway(
     const value = req.headers[name];
     if (typeof value === "string") headers.set(name, value);
   }
-  const login = req.cookies["__Host-nexus"];
-  if (login && /^[\w-]{43}$/.test(login))
-    headers.set("cookie", "__Host-nexus=" + login);
+  const route = path.join("/");
+  const names = ["__Host-nexus"];
+  if (route === "account/exchange") names.push("__Host-nexus-pkce");
+  const cookies = names
+    .filter((name) => /^[\w-]{43}$/.test(req.cookies[name] ?? ""))
+    .map((name) => name + "=" + req.cookies[name]);
+  if (cookies.length) headers.set("cookie", cookies.join("; "));
   const url = new URL(path.join("/"), upstream);
   url.search = new URL(req.url || "/", "https://localhost").search;
   try {
@@ -62,12 +66,16 @@ export default async function gateway(
       const value = result.headers.get(name);
       if (value) res.setHeader(name, value);
     }
-    const cookie = result.headers.get("set-cookie");
-    if (
-      cookie?.startsWith("__Host-nexus=") &&
-      /^account\/(verify|logout)$/.test(path.join("/"))
-    )
-      res.setHeader("Set-Cookie", cookie);
+    const allowed = result.headers
+      .getSetCookie()
+      .filter(
+        (cookie) =>
+          (cookie.startsWith("__Host-nexus=") &&
+            /^account\/(verify|logout|exchange)$/.test(route)) ||
+          (cookie.startsWith("__Host-nexus-pkce=") &&
+            /^account\/(google|exchange)$/.test(route)),
+      );
+    if (allowed.length) res.setHeader("Set-Cookie", allowed);
     res.status(result.status).end(Buffer.from(await result.arrayBuffer()));
   } catch {
     res.status(502).end();

@@ -18,6 +18,9 @@ import { Horizon } from "../components/NetworkArt";
 import PadlockOtp from "../components/ui/padlock-otp";
 import { accountsEnabled, accountMode, hostedAccounts } from "../services/api";
 import {
+  providers,
+  googleLogin,
+  exchangeGoogle,
   sendCode,
   signOut,
   status,
@@ -46,6 +49,7 @@ function dashboard() {
 }
 
 export default function Login() {
+  const [google, setGoogle] = useState(false);
   const [session, setSession] = useState<AccountStatus>();
   const [error, setError] = useState("");
   const [channel, setChannel] = useState<"email" | "sms">("email");
@@ -62,9 +66,37 @@ export default function Login() {
 
   useEffect(() => {
     if (!accountsEnabled) return;
-    status()
-      .then(setSession)
-      .catch(() => setError("Sign-in is unavailable. Please try again."));
+    // Remove the short-lived code before other requests or navigation.
+    const query = new URLSearchParams(location.search);
+    const code = query.get("code");
+    const denied =
+      query.has("error") ||
+      new URLSearchParams(location.hash.slice(1)).has("error");
+    if (code || denied) history.replaceState(history.state, "", "/login");
+    if (denied) setError("Google sign-in was cancelled or declined.");
+    if (hostedAccounts)
+      void providers()
+        .then((p) => setGoogle(p.google))
+        .catch(() => setGoogle(false));
+    async function load() {
+      if (code && !denied && hostedAccounts) {
+        try {
+          if (
+            (await exchangeGoogle(code)).verified &&
+            (await status()).account
+          ) {
+            dashboard();
+            return;
+          }
+        } catch {
+          setError("Google sign-in could not finish. Please start again.");
+        }
+      }
+      setSession(await status());
+    }
+    void load().catch(() =>
+      setError("Sign-in is unavailable. Please try again."),
+    );
   }, []);
   async function send() {
     setError("");
@@ -224,13 +256,46 @@ export default function Login() {
             <div className={s.mark}>
               <LockKeyhole />
             </div>
-            <h1>Sign in to NEXUS</h1>
+            <h1>
+              {session.test_sender ? "Welcome to NEXUS" : "Sign in to NEXUS"}
+            </h1>
+            {google && (
+              <button
+                type="button"
+                className={s.primary}
+                disabled={sending}
+                onClick={async () => {
+                  setSending(true);
+                  setError("");
+                  try {
+                    await googleLogin();
+                  } catch {
+                    setError(
+                      "Unable to start Google sign-in. Please try again.",
+                    );
+                    setSending(false);
+                  }
+                }}
+              >
+                Continue with Google <ArrowRight />
+              </button>
+            )}
+            {session.test_sender &&
+              !session.required &&
+              accountMode === "optional" && (
+                <a
+                  className={google ? s.change : s.primary}
+                  href="/dashboard?demo=1"
+                >
+                  Try the bank demo <ArrowRight />
+                </a>
+              )}
             <p>
               {session.test_sender
-                ? "Email codes are currently limited to the project owner. Anyone can explore the synthetic bank demo below."
-                : "Get a one-time code for your personal workspace."}
+                ? "Email sign-in is currently limited to the project owner."
+                : "New here? Your first verified code creates your account. Use the same email to sign in again."}
             </p>
-            {!session.test_sender && (
+            {session.sms_enabled && !session.test_sender && (
               <div
                 className={s.options}
                 role="group"
@@ -320,11 +385,13 @@ export default function Login() {
             <button type="submit" className={s.primary} disabled={sending}>
               {sending ? "Requesting code…" : "Send code"} <ArrowRight />
             </button>
-            {!session.required && accountMode !== "required" && (
-              <a className={s.change} href="/dashboard?demo=1">
-                Explore the synthetic demo as a guest
-              </a>
-            )}
+            {!session.test_sender &&
+              !session.required &&
+              accountMode !== "required" && (
+                <a className={s.change} href="/dashboard?demo=1">
+                  Explore the synthetic demo as a guest
+                </a>
+              )}
           </form>
         )}
         {error && (
